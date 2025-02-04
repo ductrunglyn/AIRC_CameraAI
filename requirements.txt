@@ -1,0 +1,17 @@
+Flask == 3.0.3
+imutils == 0.5.4
+Flask-SocketIO == 5.4.1
+opencv-python == 4.10.0.84
+ultralytics == 8.2.26
+tensorflow == 2.15.0
+keras == 2.15.0
+pygame == 2.6.0
+mediapipe == 0.10.14
+torchmetrics
+pytorch_lightning
+
+pymongo
+pytz
+pydantic
+fastapi
+uvicorn
