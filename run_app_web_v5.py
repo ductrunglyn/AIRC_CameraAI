@@ -176,7 +176,6 @@ def process_frame(frame, frame_number, chunk_number, models, pose, point_history
         )
         
         list_frame.append(frame_dbo)
-        # print(f"Processed frame {frame_number}")
 
 def process_video(cap, models):
     """Hàm xử lý video và chạy mô hình"""
@@ -184,6 +183,7 @@ def process_video(cap, models):
     #  keypoint_classifier_labels, lstm_classifier, device) = models
     saving_thread = threading.Thread(target=save_chunks_worker, daemon=True)
     saving_thread.start()
+    
     mp_pose = mp.solutions.pose
     pose = mp_pose.Pose(min_detection_confidence=0.5, min_tracking_confidence=0.5)
 
@@ -491,40 +491,6 @@ def login():
 def query():
     return render_template('query.html')
 
-# Trang query
-# @app.route('/show_query')
-# def show_query():
-#     return Response(show_video_query(), mimetype='multipart/x-mixed-replace; boundary=frame')
-# @app.route('/show_query', methods=['POST'])
-# def show_query():
-#     data = request.get_json()
-#     datetime_str = data.get('datetime')
-
-#     if datetime_str:
-#         # Chuyển đổi định dạng từ datetime(yyyy, mm, dd, hh, mm, ss, ms) sang datetime object
-#         datetime_str = datetime_str.replace("datetime(", "").replace(")", "")
-#         datetime_values = list(map(int, datetime_str.split(", ")))
-#         initial_time = datetime(*datetime_values)
-
-#         return Response(show_video_query(initial_time), mimetype='multipart/x-mixed-replace; boundary=frame')
-#     else:
-#         return {"error": "No datetime provided"}, 400
-
-# @app.route('/show_query')
-# def handle_video_request(data):
-#     """Xử lý yêu cầu phát video từ frontend."""
-#     datetime_str = data.get('datetime')
-
-#     if datetime_str:
-#         # Chuyển đổi định dạng từ datetime(yyyy, mm, dd, hh, mm, ss, ms) sang datetime object
-#         datetime_str = datetime_str.replace("datetime(", "").replace(")", "")
-#         datetime_values = list(map(int, datetime_str.split(", ")))
-#         initial_time = datetime(*datetime_values)
-
-#         # Bắt đầu phát video với thời gian ban đầu
-#         show_video_query(initial_time)
-#     else:
-#         socketio.emit('error', {'message': 'No datetime provided'})
 
 @app.route('/show_query', methods=['GET'])
 def show_query():
