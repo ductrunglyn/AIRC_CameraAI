@@ -14,9 +14,10 @@ from patterns.base_dbo import BaseDBO
 
 class PersonDBO(BaseDBO):
     id: Optional[ObjectId] = Field(default=None, alias="_id")
-    keypoints: List[int]
-    action: str
-    bounding_box: List[int]  # [x, y, w, h]
+    full_name: str
+    face_features: List[float]
+    # created_at: datetime = Field(default_factory=datetime.utcnow)
+    # updated_at: datetime = Field(default_factory=datetime.utcnow)
 
     @field_validator("id", mode="before")
     def convert_to_object_id(cls, value):

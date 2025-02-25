@@ -12,11 +12,23 @@ sys.path.append(project_root)
 
 from patterns.base_dbo import BaseDBO
 
-class PersonDBO(BaseDBO):
+class CameraSSDBO(BaseDBO):
+    id: Optional[ObjectId]
+    detection_time: datetime
+    type: str
+
+class DetectionSSDBO(BaseDBO):
+    id: Optional[ObjectId]
+    detection_time: datetime
+    type: str
+
+class VideoDBO(BaseDBO):
     id: Optional[ObjectId] = Field(default=None, alias="_id")
-    keypoints: List[int]
-    action: str
-    bounding_box: List[int]  # [x, y, w, h]
+    camera: CameraSSDBO
+    start_time: datetime
+    end_time: datetime
+    url: str
+    detection: DetectionSSDBO
 
     @field_validator("id", mode="before")
     def convert_to_object_id(cls, value):

@@ -12,17 +12,21 @@ sys.path.append(project_root)
 
 from patterns.base_dbo import BaseDBO
 
-class FaceDBO(BaseDBO):
+class CameraDBO(BaseDBO):
     id: Optional[ObjectId] = Field(default=None, alias="_id")
-    face: str
-    bounding_box: List[int]  # [x, y, w, h]
-    emotion_id: int
-
+    ip_address: str
+    location: str
+    resolution: str
+    fps: int
+    status: str
+    
     @field_validator("id", mode="before")
     def convert_to_object_id(cls, value):
         if isinstance(value, str):
             return ObjectId(value)
         return value
+    
+    
 
     model_config = ConfigDict(arbitrary_types_allowed=True, json_encoders={ObjectId: str})
 

@@ -8,9 +8,8 @@ load_dotenv()
 # db_config.py
 CONNECT = {
     "mongo": {
-        "URL": os.getenv("URL"),  # Replace with your MongoDB URI
-        "DATABASE": "SmartCamera",
-        # "DATABASE": "test_data",
+        "URL": os.getenv("URL"),
+        "DATABASE": "CameraAnNinh",
     }
 }
 
@@ -18,12 +17,8 @@ CONNECT = {
 
 SCHEMA = {
     "CAMERAS": "cameras",
-    "FRAMES": "frames",
     "DETECTIONS": "detections",
     "PERSONS": "persons",
-    "FACE_DETECTIONS": "face_detections",
-    "TRACKS": "tracks",
-    "FACES": "faces",
-    "CHUNKS": "chunks"
+    "VIDEO": "video",
 }
 
