@@ -11,7 +11,7 @@ project_root = os.path.abspath(os.path.join(current_dir, "../../"))
 sys.path.append(project_root)
 
 from logger.logger import Logger
-from database.dbo.detections_dbo import DetectionsDBO as Detections
+from ssc.database.dbo.detection_dbo import DetectionsDBO as Detections
 from database.dba.mongo_dba import MongoDBA
 from configs import db_config
 from utils.util import (

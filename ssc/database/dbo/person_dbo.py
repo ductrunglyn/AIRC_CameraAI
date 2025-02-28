@@ -13,11 +13,14 @@ sys.path.append(project_root)
 from patterns.base_dbo import BaseDBO
 
 class PersonDBO(BaseDBO):
-    id: Optional[ObjectId] = Field(default=None, alias="_id")
-    full_name: str
-    face_features: List[float]
-    # created_at: datetime = Field(default_factory=datetime.utcnow)
-    # updated_at: datetime = Field(default_factory=datetime.utcnow)
+    person_id: Optional[ObjectId] = Field(default=None, alias="_id")
+    person_name: str
+    bith_date: datetime
+    email: str
+    phone_number: str
+    face_feature: List[float]
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
 
     @field_validator("id", mode="before")
     def convert_to_object_id(cls, value):

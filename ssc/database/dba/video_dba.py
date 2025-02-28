@@ -11,7 +11,7 @@ project_root = os.path.abspath(os.path.join(current_dir, "../../"))
 sys.path.append(project_root)
 
 from logger.logger import Logger
-from database.dbo.video_dbo import VideoDBO as Video
+from ssc.database.dbo.video_metadata_dbo import VideoDBO as Video
 from database.dba.mongo_dba import MongoDBA
 from configs import db_config
 from utils.util import (
