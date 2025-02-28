@@ -12,11 +12,21 @@ sys.path.append(project_root)
 
 from patterns.base_dbo import BaseDBO
 
-class FaceDBO(BaseDBO):
-    id: Optional[ObjectId] = Field(default=None, alias="_id")
-    face: str
-    bounding_box: List[int]  # [x, y, w, h]
-    emotion_id: int
+class CameraSSDBO(BaseDBO):
+    id: Optional[ObjectId]
+    detection_time: datetime
+
+class DetectionSSDBO(BaseDBO):
+    id: Optional[ObjectId]
+    detection_time: datetime
+    
+class VideoMetadataDBO(BaseDBO):
+    video_id: Optional[ObjectId] = Field(default=None, alias="_id")
+    camera: CameraSSDBO
+    start_time: datetime
+    end_time: datetime
+    url: str
+    detections: DetectionSSDBO
 
     @field_validator("id", mode="before")
     def convert_to_object_id(cls, value):

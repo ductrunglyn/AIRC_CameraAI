@@ -11,7 +11,7 @@ project_root = os.path.abspath(os.path.join(current_dir, "../../"))
 sys.path.append(project_root)
 
 from logger.logger import Logger
-from database.dbo.frame_dbo import FrameDBO as Frame
+from database.dbo.camera_dbo import CameraDBO as Camera
 from database.dba.mongo_dba import MongoDBA
 from configs import db_config
 from utils.util import (
@@ -22,79 +22,58 @@ from utils.util import (
 from pymongo.errors import PyMongoError
 
 
-class FrameDBA(MongoDBA):
+class CameraDBA(MongoDBA):
     def __init__(self):
-        super().__init__(db_config.SCHEMA["FRAMES"])
+        super().__init__(db_config.SCHEMA["CAMERAS"])
 
     # Các phương thức private cho việc truy vấn dữ liệu
-    def __find_one(self, condition: Dict[str, Any], session=None) -> Frame:
+    def __find_one(self, condition: Dict[str, Any], session=None) -> Camera:
         try:
             validated_condition = validate_condition(condition)
             result = self.collection.find_one(validated_condition, session=session)
             if result:
-                return Frame(**result)
+                return Camera(**result)
             return None
         except ValueError as err:
-            Logger("FrameDBA").log_error(f"Error when find one: {err}")
+            Logger("CameraDBA").log_error(f"Error when finding one: {err}")
             return None
 
-    # def __find_many(self, condition: Dict[str, Any], n: int = None, session=None) -> List[Frame]:
-    #     try:
-    #         validated_condition = validate_condition(condition)
-    #         cursor = self.collection.find(validated_condition, session=session).limit(n)
-    #         return [Frame.from_json_obj(data) for data in cursor]
-    #     except ValueError as err:
-    #         Logger("FrameDBA").log_error(f"Error when find many: {err}")
-    #         return []
-        
-    def __find_many(self, condition: Dict[str, Any], n: int = None, session=None) -> List[Frame]:
+    def __find_many(self, condition: Dict[str, Any], n: int = None, session=None) -> List[Camera]:
         try:
             validated_condition = validate_condition(condition)
             cursor = self.collection.find(validated_condition, session=session).limit(n)
-            return [Frame(**data) for data in cursor]
+            return [Camera(**data) for data in cursor]
         except ValueError as err:
-            Logger("FrameDBA").log_error(f"Error when find many: {err}")
+            Logger("CameraDBA").log_error(f"Error when finding many: {err}")
             return []
 
-    def __find_by_id(self, id, session=None) -> Frame:
+    def __find_by_id(self, id, session=None) -> Camera:
         try:
             normalized_id = normalize_id(id)
             result = self.collection.find_one({"_id": normalized_id}, session=session)
             if result:
-                return Frame(**result)
+                return Camera(**result)
             return None
         except ValueError as err:
-            Logger("FrameDBA").log_error(f"Error when find by id: {err}")
+            Logger("CameraDBA").log_error(f"Error when finding by id: {err}")
             return None
 
-    def __find_by_ids(self, ids: List[Any], session=None) -> List[Frame]:
-        try:
-            normalized_ids = [normalize_id(id) for id in ids]
-            pipeline = [
-                {"$match": {"_id": {"$in": normalized_ids}}}
-            ]
-            results = self.collection.aggregate(pipeline, session=session)
-            return [Frame(**result) for result in results]
-        except ValueError as err:
-            Logger("FrameDBA").log_error(f"Error when finding by ids: {err}")
-            return []
-
-    def __insert_one(self, obj: Frame, session=None) -> ObjectId:
+    def __insert_one(self, obj: Camera, session=None) -> ObjectId:
         try:
             data = obj.model_dump(exclude_defaults=True)
             result = self.collection.insert_one(data, session=session)
             return result.inserted_id
         except ValueError as err:
-            Logger("FrameDBA").log_error(f"Error when insert: {err}")
+            Logger("CameraDBA").log_error(f"Error when inserting: {err}")
             return None
 
-    def __insert_many(self, objs: List[Frame], session=None) -> List[ObjectId]:
+    def __insert_many(self, objs: List[Camera], session=None) -> List[ObjectId]:
         try:
             data = [obj.model_dump(exclude_defaults=True) for obj in objs]
             result = self.collection.insert_many(data, session=session)
             return result.inserted_ids
         except ValueError as err:
-            Logger("FrameDBA").log_error(f"Error when insert many: {err}")
+            Logger("CameraDBA").log_error(f"Error when inserting many: {err}")
             return []
 
     def __update_one(self, condition: Dict[str, Any], new_value: Dict[str, Any], session=None) -> bool:
@@ -102,7 +81,7 @@ class FrameDBA(MongoDBA):
             result = self.collection.update_one(condition, {"$set": new_value}, session=session)
             return result.modified_count > 0
         except ValueError as err:
-            Logger("FrameDBA").log_error(f"Error when update one: {err}")
+            Logger("CameraDBA").log_error(f"Error when updating one: {err}")
             return False
 
     def __update_many(self, condition: Dict[str, Any], new_values: Dict[str, Any], session=None) -> bool:
@@ -110,27 +89,7 @@ class FrameDBA(MongoDBA):
             result = self.collection.update_many(condition, {"$set": new_values}, session=session)
             return result.modified_count > 0
         except ValueError as err:
-            Logger("FrameDBA").log_error(f"Error when update many: {err}")
-            return False
-
-    def __update_by_id(self, id, new_value: List[Any], session=None) -> bool:
-        try:
-            normalized_id = normalize_id(id)
-            result = self.collection.update_one(
-                {"_id": normalized_id}, {"$set": new_value}, session=session
-            )
-            return result.modified_count > 0
-        except ValueError as err:
-            Logger("FrameDBA").log_error(f"Error when update by id: {err}")
-            return False
-
-    def __update_by_ids(self, ids: List[Any], new_values: List[Dict[str, Any]], session=None) -> bool:
-        try:
-            bulk_updates = MongoDBA.prepare_bulk_updates(ids, new_values)
-            result = self.collection.bulk_write(bulk_updates, session=session)
-            return result.modified_count > 0
-        except ValueError as err:
-            Logger("FrameDBA").log_error(f"Error when update many by id: {err}")
+            Logger("CameraDBA").log_error(f"Error when updating many: {err}")
             return False
 
     def __delete_one(self, condition: Dict[str, Any], session=None) -> bool:
@@ -138,7 +97,7 @@ class FrameDBA(MongoDBA):
             result = self.collection.delete_one(condition, session=session)
             return result.deleted_count > 0
         except ValueError as err:
-            Logger("FrameDBA").log_error(f"Error when delete one: {err}")
+            Logger("CameraDBA").log_error(f"Error when deleting one: {err}")
             return False
 
     def __delete_many(self, condition: Dict[str, Any], session=None) -> bool:
@@ -146,7 +105,7 @@ class FrameDBA(MongoDBA):
             result = self.collection.delete_many(condition, session=session)
             return result.deleted_count > 0
         except ValueError as err:
-            Logger("FrameDBA").log_error(f"Error when delete many: {err}")
+            Logger("CameraDBA").log_error(f"Error when deleting many: {err}")
             return False
 
     def __delete_by_id(self, id, session=None) -> bool:
@@ -155,49 +114,30 @@ class FrameDBA(MongoDBA):
             result = self.collection.delete_one({"_id": normalized_id}, session=session)
             return result.deleted_count > 0
         except ValueError as err:
-            Logger("FrameDBA").log_error(f"Error when delete by id: {err}")
+            Logger("CameraDBA").log_error(f"Error when deleting by id: {err}")
             return False
-
-    def __delete_by_ids(self, ids: List[Any], session=None) -> bool:
-        try:
-            bulk_deletes = self.prepare_bulk_deletes(ids)
-            result = self.collection.bulk_write(bulk_deletes, session=session)
-            return result.deleted_count > 0
-        except ValueError as err:
-            Logger("FrameDBA").log_error(f"Error when delete many by id: {err}")
-            return False
-
 
     # Các phương thức public cho việc gọi và thực hiện giao dịch
-    def find_one(self, condition: Dict[str, Any]) -> Frame:
+    def find_one(self, condition: Dict[str, Any]) -> Camera:
         return self.transaction(self.__find_one, condition=condition)
 
-    def find_many(self, condition: Dict[str, Any], n: int = None) -> List[Frame]:
+    def find_many(self, condition: Dict[str, Any], n: int = None) -> List[Camera]:
         return self.__find_many(condition=condition, n=n)
 
-    def find_by_id(self, id) -> Frame:
+    def find_by_id(self, id) -> Camera:
         return self.transaction(self.__find_by_id, id=id)
-
-    def find_by_ids(self, ids: List[Any]) -> List[Frame]:
-        return self.transaction(self.__find_by_ids, ids=ids)
 
     def insert_one(self, obj: Any) -> ObjectId:
         return self.__insert_one(obj)
 
     def insert_many(self, objs: Any) -> List[ObjectId]:
-        return self.__insert_many (objs)
+        return self.__insert_many(objs)
 
     def update_one(self, condition: Dict[str, Any], new_value: Dict[str, Any]) -> bool:
         return self.transaction(self.__update_one, condition=condition, new_value=new_value)
 
     def update_many(self, condition: Dict[str, Any], new_values: Dict[str, Any]) -> bool:
         return self.transaction(self.__update_many, condition=condition, new_values=new_values)
-
-    def update_by_id(self, id, new_value: Dict[str, Any]) -> bool:
-        return self.transaction(self.__update_by_id, id=id, new_value=new_value)
-
-    def update_by_ids(self, ids: List[Any], new_values: List[Dict[str, Any]]) -> bool:
-        return self.transaction(self.__update_by_ids, ids=ids, new_values=new_values)
 
     def delete_one(self, condition: Dict[str, Any]) -> bool:
         return self.transaction(self.__delete_one, condition=condition)
@@ -207,6 +147,3 @@ class FrameDBA(MongoDBA):
 
     def delete_by_id(self, id) -> bool:
         return self.transaction(self.__delete_by_id, id=id)
-
-    def delete_by_ids(self, ids: List[Any]) -> bool:
-        return self.transaction(self.__delete_by_ids, ids=ids)

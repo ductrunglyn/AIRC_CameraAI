@@ -42,10 +42,11 @@ class PersonDBA(MongoDBA):
         try:
             validated_condition = validate_condition(condition)
             cursor = self.collection.find(validated_condition, session=session).limit(n)
-            return [Person.from_json_obj(data) for data in cursor]
+            return [Person(**data) for data in cursor]
         except ValueError as err:
             Logger("PersonDBA").log_error(f"Error when find many: {err}")
             return []
+
 
     def __find_by_id(self, id, session=None) -> Person:
         try:

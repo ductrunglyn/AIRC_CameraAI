@@ -31,4 +31,4 @@ class CameraManager:
                 for source, camera in self.cameras.items():
                     if not camera.camera.isOpened():
                         camera.connect()
-            time.sleep(5)    
+            time.sleep(5)
