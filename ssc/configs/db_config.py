@@ -19,6 +19,6 @@ SCHEMA = {
     "CAMERAS": "cameras",
     "DETECTIONS": "detections",
     "PERSONS": "persons",
-    "VIDEO": "video",
+    "VIDEOS": "videos",
 }
 
