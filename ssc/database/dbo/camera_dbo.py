@@ -20,7 +20,7 @@ class CameraDBO(BaseDBO):
     resolution: str
     fps: int
     status: str
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=datetime.utcnow, frozen=True)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
     
     @field_validator("id", mode="before")

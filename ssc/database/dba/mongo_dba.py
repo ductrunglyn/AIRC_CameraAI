@@ -10,7 +10,7 @@ current_dir = os.path.dirname(__file__)
 project_root = os.path.abspath(os.path.join(current_dir, "../../"))
 sys.path.append(project_root)
 
-from utils.util import normalize_id
+from ssc.utils.util import normalize_id
 from configs.db_config import CONNECT
 from logger.logger import Logger
 from patterns.base_dba import BaseDBA

@@ -13,13 +13,39 @@ sys.path.append(project_root)
 from patterns.base_dbo import BaseDBO
 
 class CameraSSDBO(BaseDBO):
-    id_camera: Optional[ObjectId] = Field(default=None, alias="_id")
+    id: Optional[ObjectId] = Field(default=None, alias="_id")
+    camera_id: Optional[ObjectId]
     ip_address: str
     location: str
+    
+    @field_validator("camera_id", mode="before")
+    def convert_to_object_id(cls, value):
+        if isinstance(value, str):
+            return ObjectId(value)
+        return value
+
+    model_config = ConfigDict(arbitrary_types_allowed=True, json_encoders={ObjectId: str})
+
+    def validate(self):
+        # Implement validation logic if required
+        pass
 
 class PersonSSDBO(BaseDBO):
     id: Optional[ObjectId] = Field(default=None, alias="_id")
+    person_id: Optional[ObjectId]
     person_name: str
+
+    @field_validator("person_id", mode="before")
+    def convert_to_object_id(cls, value):
+        if isinstance(value, str):
+            return ObjectId(value)
+        return value
+
+    model_config = ConfigDict(arbitrary_types_allowed=True, json_encoders={ObjectId: str})
+
+    def validate(self):
+        # Implement validation logic if required
+        pass
 
 class DetectionDBO(BaseDBO):
     id: Optional[ObjectId] = Field(default=None, alias="_id")
