@@ -1,6 +1,9 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+import time
 import os
+import random
 import sys
+from typing import List, Optional
 from bson import ObjectId
 
 # Ensure the current directory and project root are correctly set
@@ -12,28 +15,34 @@ from logger.logger import Logger
 
 from database.dbo.camera_dbo import CameraDBO
 from database.dbo.person_dbo import PersonDBO
-from database.dbo.detection_dbo import DetectionDBO
+from database.dbo.image_dbo import ImageDBO
 from database.dbo.video_dbo import VideoDBO
-from database.dbo.detection_dbo import CameraSSDBO as CameraSS_Detection
-from database.dbo.detection_dbo import PersonSSDBO
-from database.dbo.video_dbo import CameraSSDBO as CameraSS_Video
-from database.dbo.video_dbo import DetectionsSSDBO
+from database.dbo.frame_dbo import FrameDBO
+
+from database.dbo.video_dbo import CameraSSDBO
+from database.dbo.frame_dbo import PersonSSDBO
 
 from database.dba.camera_dba import CameraDBA
 from database.dba.person_dba import PersonDBA
+from database.dba.image_dba import ImageDBA
+from database.dba.gridfs_dba import GridFSDBA
+from database.dba.frame_dba import FrameDBA
 from database.dba.video_dba import VideoDBA
-from database.dba.detection_dba import DetectionDBA
+
 
 camera_dba = CameraDBA()
 person_dba = PersonDBA()
+image_dba = ImageDBA()
+gridfs_dba = GridFSDBA()
+frame_dba = FrameDBA()
 video_dba = VideoDBA()
-detection_dba = DetectionDBA()
 
 # Camera
-def create_camera(ip_address: str, connection_url: str, location: str, resolution: str, fps: int, status: str, camera_id: str = None) -> CameraDBO:
+def create_camera(camera_id: str, ip_address: str, port: int, connection_url: str, location: str, resolution: str, fps: int, status: str, ) -> CameraDBO:
     return CameraDBO(
-        # camera_id=ObjectId(camera_id),
+        camera_id=camera_id,
         ip_address=ip_address,
+        port=port,
         connection_url=connection_url,
         location=location,
         resolution=resolution,
@@ -41,7 +50,7 @@ def create_camera(ip_address: str, connection_url: str, location: str, resolutio
         status=status
     )
 
-def save_camera(camera: CameraDBO) -> ObjectId:
+def insert_camera(camera: CameraDBO) -> ObjectId:
     try:
         inserted_id = camera_dba.insert_one(camera)
         if inserted_id:
@@ -54,17 +63,19 @@ def save_camera(camera: CameraDBO) -> ObjectId:
         return None
 
 # Person
-def create_person(person_name: str, birth_date: datetime, email: str, phone_number: str, face_feature: list[float], person_id: str = None) -> PersonDBO:
+def create_person(person_id: str, full_name: str, birth_date: datetime, email: str, phone_number: str, address: str, position: str, lastest_img_version: int = 0) -> PersonDBO:
     return PersonDBO(
-        # person_id=person_id,
-        person_name=person_name,
+        person_id=person_id,
+        full_name=full_name,
         birth_date=birth_date,
         email=email,
         phone_number=phone_number,
-        face_feature=face_feature
+        address=address,
+        position=position,
+        lastest_img_version=lastest_img_version
     )
 
-def save_person(person: PersonDBO) -> ObjectId:
+def insert_person(person: PersonDBO) -> ObjectId:
     try:
         inserted_id = person_dba.insert_one(person)
         if inserted_id:
@@ -76,27 +87,83 @@ def save_person(person: PersonDBO) -> ObjectId:
         Logger("save_person").log_error(f"Exception: {e}")
         return None
 
+def update_person(person_id: str, lastest_img_version: int = None) -> bool:
+    try:
+        conditon = {"person_id": person_id}
+        new_values = {"lastest_img_version": lastest_img_version, "updated_at": datetime.utcnow().replace(tzinfo=timezone.utc)}
+
+        updated = person_dba.update_one(conditon, new_values)
+        if updated:
+            return True
+        else:
+            Logger("update_person").log_error("Failed to update person.")
+            return False
+    except Exception as e:
+        Logger("update_person").log_error(f"Exception: {e}")
+        return False
+
+# Image
+def create_image(person_id: str, file_ids: list[Optional[ObjectId]], image_version: int) -> ImageDBO:
+    return ImageDBO(
+        person_id=person_id,
+        file_ids=file_ids,
+        image_version=image_version
+    )
+
+def save_image(image: ImageDBO) -> ObjectId:
+    try:
+        inserted_id = image_dba.insert_one(image)
+        if inserted_id:
+            return inserted_id
+        else:
+            Logger("save_image").log_error("Failed to insert image.")
+            return None
+    except Exception as e:
+        Logger("save_image").log_error(f"Exception: {e}")
+        return None
+    
+def gridfs_save_image(paths: list[str]):
+    try:
+        inserted_id = gridfs_dba.upload_many(paths)
+        if inserted_id:
+            return inserted_id
+        else:
+            Logger("gridfs_save_image").log_error("Failed to insert image.")
+            return None
+    except Exception as e:
+        Logger("gridfs_save_image").log_error(f"Exception: {e}")
+        return None
+
+def get_next_image_version(person_id: str) -> int:
+    try:
+        latest_image = image_dba.find_many(
+            {"person_id": person_id},
+            sort=[("image_version", -1)],  # Truyền sort vào đây
+            n=1
+        )
+
+        if latest_image:
+            return latest_image[0].image_version + 1  # Lấy version mới nhất +1
+        else:
+            return 1  # Nếu không có bản ghi nào, bắt đầu từ version 1
+    except Exception as e:
+        Logger("get_next_image_version").log_error(f"Exception: {e}")
+        return 1
+
 # Video
-def create_video(start_time: datetime = None, end_time: datetime = None, url: str = None, camera_id: str = None, detection_ids: list[str] = None) -> VideoDBO:
-    # 🔍 Tìm camera trong MongoDB
-    camera_data = camera_dba.find_one({"_id": ObjectId(camera_id)})
+def create_video(start_time: datetime, end_time: datetime, camera_id: str) -> VideoDBO:
+    camera_data = camera_dba.find_one({"camera_id": camera_id})
     if not camera_data:
         raise ValueError("Camera not found")
     
-    # 🔍 Tìm danh sách người từ `detection_ids`
-    detections_data = list(detection_dba.find_by_ids([ObjectId(pid) for pid in detection_ids]))
-    
-    # Chuyển đổi dữ liệu camera và person thành `CameraSSDBO` và `PersonSSDBO`
-    camera = CameraSS_Video(camera_id=ObjectId(camera_data.id), ip_address=camera_data.ip_address, location=camera_data.location)
-    detections = [DetectionsSSDBO(detection_id=ObjectId(detection.id), detection_time=detection.detection_time) for detection in detections_data]
+    camera = CameraSSDBO(camera_id=camera_data.camera_id, location=camera_data.location, updated_at=camera_data.updated_at)
     
     return VideoDBO(
-        # video_id=video_id,
         camera=camera,
         start_time=start_time,
         end_time=end_time,
-        url=url,
-        detections=detections,
+        url="",
+        frame_number_list=[],
     )
 
 def save_video(video: VideoDBO) -> ObjectId:
@@ -111,88 +178,172 @@ def save_video(video: VideoDBO) -> ObjectId:
         Logger("save_video").log_error(f"Exception: {e}")
         return None
 
-def create_detection(id_video: str, detection_time: datetime, bounding_box: tuple[int, int, int, int], confidence: float, camera_id: str = None, person_ids: list[str] = None) -> DetectionDBO:
-    # 🔍 Tìm camera trong MongoDB
-    camera_data = camera_dba.find_one({"_id": ObjectId(camera_id)})
-    if not camera_data:
-        raise ValueError("Camera not found")
+# Frame
+def create_frame(video_id: ObjectId, frame_number: int, timestamp: datetime, person_ids: list[PersonSSDBO]) -> FrameDBO:
+    if person_ids:
+        persons_data = person_dba.find_many({"person_id": {"$in": [pid for pid in person_ids]}}, n=len(person_ids))
+        if not persons_data:
+            raise ValueError("No persons found for the given IDs")
+        
+        persons = [PersonSSDBO(person_id=person_data.person_id, position=person_data.position, lastest_image_version=person_data.lastest_img_version, updated_at=person_data.updated_at) for person_data in persons_data]
+    elif not person_ids:
+        persons = []
 
-    # 🔍 Tìm danh sách người từ `person_ids`
-    persons_data = list(person_dba.find_by_ids([ObjectId(pid) for pid in person_ids]))
-
-    # Chuyển đổi dữ liệu camera và person thành `CameraSSDBO` và `PersonSSDBO`
-    camera = CameraSS_Detection(camera_id=ObjectId(camera_data.id), ip_address=camera_data.ip_address, location=camera_data.location)
-    persons = [PersonSSDBO(person_id=ObjectId(person.id), person_name=person.person_name) for person in persons_data]
-
-    # 📌 Tạo object `DetectionDBO`
-    detection = DetectionDBO(
-        camera=camera,
-        id_video=id_video,
-        detection_time=detection_time,
-        bounding_box=bounding_box,
-        confidence=confidence,
+    return FrameDBO(
+        video_id=video_id,
+        frame_number=frame_number,
+        timestamp=timestamp,
         person=persons
     )
 
-    return detection
-
-def save_detection(detection: DetectionDBO) -> ObjectId:
+def save_frame(frame: List[FrameDBO]) -> ObjectId:
     try:
-        inserted_id = detection_dba.insert_one(detection)
+        inserted_id = frame_dba.insert_many(frame)
         if inserted_id:
             return inserted_id
         else:
-            Logger("save_detection").log_error("Failed to insert detection.")
+            Logger("save_frame").log_error("Failed to insert frame.")
             return None
     except Exception as e:
-        Logger("save_detection").log_error(f"Exception: {e}")
+        Logger("save_frame").log_error(f"Exception: {e}")
         return None
 
+def update_frame_number_list(video_id: ObjectId, frame_list: List[int]):
+    try:
+        new_value = {"frame_number_list": frame_list}
+        updated = video_dba.update_by_id(video_id, new_value)
+        if updated:
+            return True
+        else:
+            Logger("update_frame_number_list").log_error("Failed to update video.")
+            return False
+    except Exception as e:
+        Logger("update_frame_number_list").log_error(f"Exception: {e}")
+        return False
 
+def update_end_time(video_id: ObjectId):
+    try:
+        id = video_id
+        new_value = {"end_time": datetime.utcnow().replace(tzinfo=timezone.utc)}
+        updated = video_dba.update_by_id(id, new_value)
+        if updated:
+            return True
+        else:
+            Logger("update_end_time").log_error("Failed to update video.")
+            return False
+    except Exception as e:
+        Logger("update_end_time").log_error(f"Exception: {e}")
+        return False
+
+def update_video_url(video_id: ObjectId, video_url: str):
+    try:
+        id = video_id
+        new_value = {"video_url": video_url}
+        updated = video_dba.update_by_id(id, new_value)
+        if updated:
+            return True
+        else:
+            Logger("update_enupdate_video_urld_time").log_error("Failed to update video.")
+            return False
+    except Exception as e:
+        Logger("update_video_url").log_error(f"Exception: {e}")
+        return False
+
+#--------------Main---------------#
 if __name__ == "__main__":
-    camera = create_camera(
-        ip_address="192.168.1.100",
-        connection_url="rtsp://192.168.1.100:554",
-        location="Entrance",
-        resolution="1080p",
-        fps=30,
-        status="active"
-    )
-    camera_id = save_camera(camera)
-    print("Camera saved with ID:", camera_id)
+    # camera = create_camera(
+    #     camera_id="CAM_1",
+    #     ip_address="192.168.1.100",
+    #     port=554,
+    #     connection_url="rtsp://192.168.1.100:554",
+    #     location="Entrance",
+    #     resolution="1080p",
+    #     fps=30,
+    #     status="active"
+    # )
+    # camera_id = insert_camera(camera)
+    # print("Camera saved with ID:", camera_id)
 
-    person = create_person(
-        person_name="Bob Johnson",
-        birth_date=datetime(1995, 6, 15),
-        email="bob@example.com",
-        phone_number="+123456789",
-        face_feature=[0.23, 0.56, 0.12, 0.89]
-    )
-    person_id = save_person(person)
-    print("Person saved with ID:", person_id)
+    #--------------------------------------------------#
 
-    detection = create_detection(
-        #  camera=camera,
-        id_video=ObjectId("65f2b456abcde78901234567"),
-        detection_time=datetime.utcnow(),
-        bounding_box=(100, 150, 200, 250),
-        confidence=0.95,
-        # person=persons
-        camera_id="67c2bff5fefdf1f1c983138e",
-        person_ids=["67c320ef8b575a9eabd7c244", "67c321506f12fca832a5e1b5"]
-    )
-    detection_id = save_detection(detection)
-    print("Detection saved with ID:", detection_id)
+    # person = create_person(
+    #     person_id="PER_1",
+    #     full_name="Bob Johnson",
+    #     birth_date=datetime(1995, 6, 15),
+    #     email="bob@example.com",
+    #     phone_number="+123456789",
+    #     address="123 Main St, Springfield, IL",
+    #     position="Manager",
+    # )
+    # person_id = insert_person(person)
+    # print("Person saved with ID:", person_id)
+
+    #--------------------------------------------------#
+    # person_id = "PER_1"
+
+    # image_ids = gridfs_save_image([r"C:\Users\admin\Pictures\eaut_logo.png", r"C:\Users\admin\Pictures\book.png"])
+    # print("Image saved with ID:", image_ids)
+
+    # image_version = get_next_image_version(person_id)
+
+    # image = create_image(
+    #     person_id=person_id,
+    #     file_ids=image_ids,
+    #     image_version=image_version
+    # )
+    # image_id = save_image(image)
+    # print("Image saved with ID:", image_id)
+
+    # update_person(person_id, image_version)
+    
+
+    #--------------------------------------------------#
+    def frames_generator_mock(fps=1, duration=10):
+        total_frames = fps * duration
+        for frame_number in range(1, total_frames + 1):
+            yield {
+                "frame_number": frame_number,
+                "timestamp": datetime.utcnow().replace(tzinfo=timezone.utc),
+                "person_ids": [f"PER_{random.randint(1, 5)}"] if random.random() < 0.9 else []
+            }
+
 
     video = create_video(
-        start_time=datetime(2021, 10, 14, 15, 13, 20),
-        end_time=datetime(2021, 10, 14, 15, 20, 30),
-        url = "https://res.cloudinary.com/dqfjzvq7a/video/upload/v1634170000/2021-10-14_15-13-20.mp4",
-        camera_id="67c2bff5fefdf1f1c983138e",
-        detection_ids=["67c3cc257969f13fce916d6f", "67c3425cb22c89dfb3531ddb"],
+        start_time=datetime.utcnow().replace(tzinfo=timezone.utc),
+        end_time=datetime.utcnow().replace(tzinfo=timezone.utc),
+        camera_id="CAM_1"
     )
-
     video_id = save_video(video)
     print("Video saved with ID:", video_id)
 
+    frame_list = []
+    start_time = datetime.utcnow().replace(tzinfo=timezone.utc)
 
+    frames_generator = frames_generator_mock()
+
+    for frame_info in frames_generator:
+        timestamp = datetime.utcnow().replace(tzinfo=timezone.utc)
+        frame = create_frame(video_id, frame_info["frame_number"],timestamp, frame_info["person_ids"])
+        save_frame(frame)
+
+        # print("person_ids:", frame_info["person_ids"])
+        if frame_info["person_ids"]:
+            frame_list.append(frame_info["frame_number"])
+
+        # if time.time() - start_time.timestamp() >= 10:
+        if len(frame_list) == 5:
+            update_frame_number_list(video_id, frame_list)
+            frame_list = []
+            start_time = time.time()
+
+    update_end_time(video_id)
+    update_video_url(video_id, video_url="cloudinary")
+
+    
+
+
+
+
+
+
+    #--------------------------------------------------#

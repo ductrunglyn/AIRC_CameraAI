@@ -55,14 +55,14 @@ class VideoDBA(MongoDBA):
 
     def __insert_one(self, obj: Video, session=None) -> ObjectId:
         try:
-            return self.collection.insert_one(obj.model_dump(exclude_defaults=True), session=session).inserted_id
+            return self.collection.insert_one(obj.model_dump(), session=session).inserted_id
         except ValueError as err:
             Logger("VideoDBA").log_error(f"Error when inserting: {err}")
             return None
 
     def __insert_many(self, objs: List[Video], session=None) -> List[ObjectId]:
         try:
-            return self.collection.insert_many([obj.model_dump(exclude_defaults=True) for obj in objs], session=session).inserted_ids
+            return self.collection.insert_many([obj.model_dump() for obj in objs], session=session).inserted_ids
         except ValueError as err:
             Logger("VideoDBA").log_error(f"Error when inserting many: {err}")
             return []

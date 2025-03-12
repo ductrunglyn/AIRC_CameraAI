@@ -1,9 +1,9 @@
 import os
 import sys
 from bson import ObjectId
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import ConfigDict, Field, field_validator
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 
 # Ensure the current directory and project root are correctly set
 current_dir = os.path.dirname(__file__)
@@ -13,33 +13,9 @@ sys.path.append(project_root)
 from patterns.base_dbo import BaseDBO
 
 class CameraSSDBO(BaseDBO):
-    id: Optional[ObjectId] = Field(default=None, alias="_id")
-    camera_id: Optional[ObjectId]
-    ip_address: str
+    camera_id: str
     location: str
-    
-    @field_validator("camera_id", mode="before")
-    def convert_to_object_id(cls, value):
-        if isinstance(value, str):
-            return ObjectId(value)
-        return value
-
-    model_config = ConfigDict(arbitrary_types_allowed=True, json_encoders={ObjectId: str})
-
-    def validate(self):
-        # Implement validation logic if required
-        pass
-
-class DetectionsSSDBO(BaseDBO):
-    id: Optional[ObjectId] = Field(default=None, alias="_id")
-    detection_id: Optional[ObjectId]
-    detection_time: datetime
-    
-    @field_validator("detection_id", mode="before")
-    def convert_to_object_id(cls, value):
-        if isinstance(value, str):
-            return ObjectId(value)
-        return value
+    updated_at: datetime
 
     model_config = ConfigDict(arbitrary_types_allowed=True, json_encoders={ObjectId: str})
 
@@ -48,18 +24,11 @@ class DetectionsSSDBO(BaseDBO):
         pass
     
 class VideoDBO(BaseDBO):
-    id: Optional[ObjectId] = Field(default=None, alias="_id")
     camera: CameraSSDBO
-    start_time: datetime
-    end_time: datetime
-    url: str
-    detections: List[DetectionsSSDBO]
-
-    @field_validator("id", mode="before")
-    def convert_to_object_id(cls, value):
-        if isinstance(value, str):
-            return ObjectId(value)
-        return value
+    start_time: datetime = Field(default_factory=lambda: datetime.utcnow().replace(tzinfo=timezone.utc))
+    end_time: datetime = Field(default_factory=lambda: datetime.utcnow().replace(tzinfo=timezone.utc))
+    video_url: Optional[str] = None
+    frame_number_list: List[int]
 
     model_config = ConfigDict(arbitrary_types_allowed=True, json_encoders={ObjectId: str})
 

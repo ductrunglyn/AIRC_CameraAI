@@ -55,14 +55,16 @@ class CameraDBA(MongoDBA):
 
     def __insert_one(self, obj: Camera, session=None) -> ObjectId:
         try:
-            return self.collection.insert_one(obj.model_dump(exclude_defaults=True), session=session).inserted_id
+            data = obj.model_dump()
+            return self.collection.insert_one(data, session=session).inserted_id
         except ValueError as err:
             Logger("CameraDBA").log_error(f"Error when inserting: {err}")
             return None
 
     def __insert_many(self, objs: List[Camera], session=None) -> List[ObjectId]:
         try:
-            return self.collection.insert_many([obj.model_dump(exclude_defaults=True) for obj in objs], session=session).inserted_ids
+            data = [obj.model_dump() for obj in objs]
+            return self.collection.insert_many(data, session=session).inserted_ids
         except ValueError as err:
             Logger("CameraDBA").log_error(f"Error when inserting many: {err}")
             return []
@@ -80,6 +82,26 @@ class CameraDBA(MongoDBA):
         except ValueError as err:
             Logger("CameraDBA").log_error(f"Error when updating many: {err}")
             return False
+    
+    def __update_by_id(self, id, new_value: List[Any], session=None) -> bool:
+        try:
+            normalized_id = normalize_id(id)
+            result = self.collection.update_one(
+                {"_id": normalized_id}, {"$set": new_value}, session=session
+            )
+            return result.modified_count > 0
+        except ValueError as err:
+            Logger("CameraDBA").log_error(f"Error when update by id: {err}")
+            return False
+
+    def __update_by_ids(self, ids: List[Any], new_values: List[Dict[str, Any]], session=None) -> bool:
+        try:
+            bulk_updates = MongoDBA.prepare_bulk_updates(ids, new_values)
+            result = self.collection.bulk_write(bulk_updates, session=session)
+            return result.modified_count > 0
+        except ValueError as err:
+            Logger("CameraDBA").log_error(f"Error when update many by id: {err}")
+            return False
 
     def __delete_one(self, condition: Dict[str, Any], session=None) -> bool:
         try:
@@ -93,6 +115,24 @@ class CameraDBA(MongoDBA):
             return self.collection.delete_many(condition, session=session).deleted_count > 0
         except ValueError as err:
             Logger("CameraDBA").log_error(f"Error when deleting many: {err}")
+            return False
+        
+    def __delete_by_id(self, id, session=None) -> bool:
+        try:
+            normalized_id = normalize_id(id)
+            result = self.collection.delete_one({"_id": normalized_id}, session=session)
+            return result.deleted_count > 0
+        except ValueError as err:
+            Logger("CameraDBA").log_error(f"Error when delete by id: {err}")
+            return False
+
+    def __delete_by_ids(self, ids: List[Any], session=None) -> bool:
+        try:
+            bulk_deletes = self.prepare_bulk_deletes(ids)
+            result = self.collection.bulk_write(bulk_deletes, session=session)
+            return result.deleted_count > 0
+        except ValueError as err:
+            Logger("CameraDBA").log_error(f"Error when delete many by id: {err}")
             return False
 
     # ==========================
@@ -121,21 +161,21 @@ class CameraDBA(MongoDBA):
 
     def update_many(self, condition: Dict[str, Any], new_values: Dict[str, Any]) -> bool:
         return self.transaction(self.__update_many, condition=condition, new_values=new_values)
+    
+    def update_by_id(self, id, new_value: Dict[str, Any]) -> bool:
+        return self.transaction(self.__update_by_id, id=id, new_value=new_value)
+
+    def update_by_ids(self, ids: List[Any], new_values: List[Dict[str, Any]]) -> bool:
+        return self.transaction(self.__update_by_ids, ids=ids, new_values=new_values)
 
     def delete_one(self, condition: Dict[str, Any]) -> bool:
         return self.transaction(self.__delete_one, condition=condition)
 
     def delete_many(self, condition: Dict[str, Any]) -> bool:
         return self.transaction(self.__delete_many, condition=condition)
-
-    def update_by_id(self, id: Any, new_value: Dict[str, Any]) -> bool:
-        return self.update_one({"_id": normalize_id(id)}, new_value)
-
-    def update_by_ids(self, ids: List[Any], new_values: Dict[str, Any]) -> bool:
-        return self.update_many({"_id": {"$in": [normalize_id(i) for i in ids]}}, new_values)
     
-    def delete_by_id(self, id: Any) -> bool:
-        return self.delete_one({"_id": normalize_id(id)})
+    def delete_by_id(self, id) -> bool:
+        return self.transaction(self.__delete_by_id, id=id)
 
     def delete_by_ids(self, ids: List[Any]) -> bool:
-        return self.delete_many({"_id": {"$in": [normalize_id(i) for i in ids]}})
+        return self.transaction(self.__delete_by_ids, ids=ids)

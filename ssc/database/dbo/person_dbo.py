@@ -1,9 +1,9 @@
 import os
 import sys
 from bson import ObjectId
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-from typing import List, Optional
-from datetime import datetime
+from pydantic import ConfigDict, Field, field_validator
+from typing import Optional
+from datetime import datetime, timezone
 
 # Ensure the current directory and project root are correctly set
 current_dir = os.path.dirname(__file__)
@@ -13,20 +13,16 @@ sys.path.append(project_root)
 from patterns.base_dbo import BaseDBO
 
 class PersonDBO(BaseDBO):
-    id: Optional[ObjectId] = Field(default=None, alias="_id")
-    person_name: str
+    person_id: str
+    full_name: str
     birth_date: datetime
     email: str
     phone_number: str
-    face_feature: List[float]
-    created_at: datetime = Field(default_factory=datetime.utcnow, frozen=True)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
-
-    @field_validator("id", mode="before")
-    def convert_to_object_id(cls, value):
-        if isinstance(value, str):
-            return ObjectId(value)
-        return value
+    address: str
+    position: str
+    lastest_img_version: int
+    created_at: datetime = Field(default_factory=lambda: datetime.utcnow().replace(tzinfo=timezone.utc), frozen=True)
+    updated_at: datetime = Field(default_factory=lambda: datetime.utcnow().replace(tzinfo=timezone.utc))
 
     model_config = ConfigDict(arbitrary_types_allowed=True, json_encoders={ObjectId: str})
 

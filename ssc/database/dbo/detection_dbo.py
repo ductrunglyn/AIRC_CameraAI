@@ -49,6 +49,7 @@ class PersonSSDBO(BaseDBO):
 
 class DetectionDBO(BaseDBO):
     id: Optional[ObjectId] = Field(default=None, alias="_id")
+    id_video : Optional[ObjectId]
     camera: CameraSSDBO
     id_video: ObjectId
     detection_time: datetime = Field(default_factory=datetime.utcnow)
