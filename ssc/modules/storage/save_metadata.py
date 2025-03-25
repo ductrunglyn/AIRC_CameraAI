@@ -40,6 +40,7 @@ video_dba = VideoDBA()
 # Camera
 def create_camera(camera_id: str, ip_address: str, port: int, connection_url: str, location: str, resolution: str, fps: int, status: str, ) -> CameraDBO:
     return CameraDBO(
+        _id = ObjectId(),
         camera_id=camera_id,
         ip_address=ip_address,
         port=port,
@@ -61,7 +62,6 @@ def insert_camera(camera: CameraDBO) -> ObjectId:
     except Exception as e:
         Logger("save_camera").log_error(f"Exception: {e}")
         return None
-
 # Person
 def create_person(person_id: str, full_name: str, birth_date: datetime, email: str, phone_number: str, address: str, position: str, lastest_img_version: int = 0) -> PersonDBO:
     return PersonDBO(
@@ -101,7 +101,6 @@ def update_person(person_id: str, lastest_img_version: int = None) -> bool:
     except Exception as e:
         Logger("update_person").log_error(f"Exception: {e}")
         return False
-
 # Image
 def create_image(person_id: str, file_ids: list[Optional[ObjectId]], image_version: int) -> ImageDBO:
     return ImageDBO(
@@ -251,18 +250,18 @@ def update_video_url(video_id: ObjectId, video_url: str):
 
 #--------------Main---------------#
 if __name__ == "__main__":
-    # camera = create_camera(
-    #     camera_id="CAM_1",
-    #     ip_address="192.168.1.100",
-    #     port=554,
-    #     connection_url="rtsp://192.168.1.100:554",
-    #     location="Entrance",
-    #     resolution="1080p",
-    #     fps=30,
-    #     status="active"
-    # )
-    # camera_id = insert_camera(camera)
-    # print("Camera saved with ID:", camera_id)
+    camera = create_camera(
+        camera_id="CAM_1",
+        ip_address="192.168.1.100",
+        port=554,
+        connection_url="rtsp://192.168.1.100:554",
+        location="Entrance",
+        resolution="1080p",
+        fps=30,
+        status="active"
+    )
+    camera_id = insert_camera(camera)
+    print("Camera saved with ID:", camera_id)
 
     #--------------------------------------------------#
 
@@ -298,46 +297,46 @@ if __name__ == "__main__":
     
 
     #--------------------------------------------------#
-    def frames_generator_mock(fps=1, duration=10):
-        total_frames = fps * duration
-        for frame_number in range(1, total_frames + 1):
-            yield {
-                "frame_number": frame_number,
-                "timestamp": datetime.utcnow().replace(tzinfo=timezone.utc),
-                "person_ids": [f"PER_{random.randint(1, 5)}"] if random.random() < 0.9 else []
-            }
+    # def frames_generator_mock(fps=1, duration=10):
+    #     total_frames = fps * duration
+    #     for frame_number in range(1, total_frames + 1):
+    #         yield {
+    #             "frame_number": frame_number,
+    #             "timestamp": datetime.utcnow().replace(tzinfo=timezone.utc),
+    #             "person_ids": [f"PER_{random.randint(1, 5)}"] if random.random() < 0.9 else []
+    #         }
 
 
-    video = create_video(
-        start_time=datetime.utcnow().replace(tzinfo=timezone.utc),
-        end_time=datetime.utcnow().replace(tzinfo=timezone.utc),
-        camera_id="CAM_1"
-    )
-    video_id = save_video(video)
-    print("Video saved with ID:", video_id)
+    # video = create_video(
+    #     start_time=datetime.utcnow().replace(tzinfo=timezone.utc),
+    #     end_time=datetime.utcnow().replace(tzinfo=timezone.utc),
+    #     camera_id="CAM_1"
+    # )
+    # video_id = save_video(video)
+    # print("Video saved with ID:", video_id)
 
-    frame_list = []
-    start_time = datetime.utcnow().replace(tzinfo=timezone.utc)
+    # frame_list = []
+    # start_time = datetime.utcnow().replace(tzinfo=timezone.utc)
 
-    frames_generator = frames_generator_mock()
+    # frames_generator = frames_generator_mock()
 
-    for frame_info in frames_generator:
-        timestamp = datetime.utcnow().replace(tzinfo=timezone.utc)
-        frame = create_frame(video_id, frame_info["frame_number"],timestamp, frame_info["person_ids"])
-        save_frame(frame)
+    # for frame_info in frames_generator:
+    #     timestamp = datetime.utcnow().replace(tzinfo=timezone.utc)
+    #     frame = create_frame(video_id, frame_info["frame_number"],timestamp, frame_info["person_ids"])
+    #     save_frame(frame)
 
-        # print("person_ids:", frame_info["person_ids"])
-        if frame_info["person_ids"]:
-            frame_list.append(frame_info["frame_number"])
+    #     # print("person_ids:", frame_info["person_ids"])
+    #     if frame_info["person_ids"]:
+    #         frame_list.append(frame_info["frame_number"])
 
-        # if time.time() - start_time.timestamp() >= 10:
-        if len(frame_list) == 5:
-            update_frame_number_list(video_id, frame_list)
-            frame_list = []
-            start_time = time.time()
+    #     # if time.time() - start_time.timestamp() >= 10:
+    #     if len(frame_list) == 5:
+    #         update_frame_number_list(video_id, frame_list)
+    #         frame_list = []
+    #         start_time = time.time()
 
-    update_end_time(video_id)
-    update_video_url(video_id, video_url="cloudinary")
+    # update_end_time(video_id)
+    # update_video_url(video_id, video_url="cloudinary")
 
     
 

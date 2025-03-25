@@ -2,5 +2,6 @@ __pycache__
 .env
 *.txt
 *.mp4
-*.gitignore
-*/face_recognition/
+Models/
+*.pt
+*.rar

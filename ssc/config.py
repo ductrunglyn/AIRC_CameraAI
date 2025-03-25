@@ -6,11 +6,11 @@ URL_CAM = 0
 # Độ phân giải cam 720p
 
 # Weight YOLO sử dụng để phát hiện người và mặt
-YOLO_FACE_PERSON_MODEL = "./Face_And_Person/best_weight/last_10k_img.pt"
+YOLO_FACE_PERSON_MODEL = "ssc/modules/face_model/last_10k_img.pt"
 
 # Weight FaceNet để nhận diện khuôn mặt
-FACENET_MODEL_PATH = './FaceRecognitionAIRC/Models/20180402-114759.pb'
-FACEID_AIRC_MODEL = './FaceRecognitionAIRC/Models/AIRC_Face.pkl'
+FACENET_MODEL_PATH = 'ssc/modules/face_model/Models/20180402-114759.pb'
+FACEID_AIRC_MODEL = 'ssc/modules/face_model/Models/AIRC_Face.pkl'
 
 # Đường dẫn tới mô hình và trọng số
 MODEL_EMOTION_JSON = "./Face_Emotion/src/facialemotionmodel.json"

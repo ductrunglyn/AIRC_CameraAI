@@ -9,7 +9,7 @@ current_dir = os.path.dirname(__file__)
 project_root = os.path.abspath(os.path.join(current_dir, "../../"))
 sys.path.append(project_root)
 
-from modules.face_recognition.src.face_rec_cam import main
+from modules.face_model.src.face_rec_cam import main
 import queue
 import threading
 import time
