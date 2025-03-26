@@ -220,10 +220,10 @@ def update_frame_number_list(video_id: ObjectId, frame_list: List[int]):
         Logger("update_frame_number_list").log_error(f"Exception: {e}")
         return False
 
-def update_end_time(video_id: ObjectId):
+def update_end_time(video_id: ObjectId, end_time):
     try:
         id = video_id
-        new_value = {"end_time": datetime.utcnow().replace(tzinfo=timezone.utc)}
+        new_value = {"end_time": end_time}
         updated = video_dba.update_by_id(id, new_value)
         if updated:
             return True
