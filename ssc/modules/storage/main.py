@@ -38,14 +38,23 @@ socketio = SocketIO(app)
 
 current_frame = None
 
-def dectect_person(frame, models=None):
+models = load_models()
+
+def detect_person(frame):
     list_id = []
-    list_name = get_id(frame, models=models)
+    list_name = get_id(frame, models)
     for name in list_name:
         if name == "Tong Cong Binh":
             list_id.append("PER_1")
-        else:
+        elif name == "Hoang Duc Trung":
             list_id.append("PER_2")
+        elif name == "Le Hoang Son":
+            list_id.append("PER_3")
+        elif name == "Unknown":
+            list_id.append("PER_5")
+        else:
+            list_id.append("PER_4")
+
     return list_id
 
 def upload_video(video_queue):
@@ -96,80 +105,80 @@ def upload_frame(frame_queue):
         except queue.Empty:
             continue
 
-def record_video(video_queue, frame_queue, camera_id, duration=20):
-    try:
-        print("🚀 Bắt đầu quay video...")
-        cap = cv2.VideoCapture(0)  # Mở camera một lần duy nhất
-        if not cap.isOpened():
-            print("❌ Không thể mở camera")
-            return
-        else:
-            print("✅ Đã mở camera")
+def record_video(cap, video_queue, frame_queue, camera_id, duration=20):
+    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    # Đặt FPS cố định, hoặc đo FPS thực tế nếu cần
+    desired_fps = cap.get(cv2.CAP_PROP_FPS) or 10
+    approximate_fps = 10
+    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+
+    index = 0
+    
+    print("🔍 Đang tải mô hình nhận diện...")
+    while True:
+        print(f"🎥 Bắt đầu quay video {index}...")
+        start_time = time.time()
+        video_start_time = datetime.utcnow().replace(tzinfo=timezone.utc)
+        video = create_video(start_time=video_start_time, end_time=video_start_time, camera_id=camera_id)
+        video_id = save_video(video)
+        print("Save video: ", video_id)
+
+        video_path = os.path.join(VIDEO_DIR, f"segment_{index}.mp4")
+        out = cv2.VideoWriter(video_path, fourcc, approximate_fps, (width, height))
+
+        frame_number_list = []
+
+        while (datetime.utcnow().replace(tzinfo=timezone.utc) - video_start_time).total_seconds() < duration:
             
-        width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        # Đặt FPS cố định, hoặc đo FPS thực tế nếu cần
-        desired_fps = cap.get(cv2.CAP_PROP_FPS) or 10
-        fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+            ret, frame = cap.read()
+            if not ret:
+                print("⚠️ Lỗi đọc khung hình!")
+                time.sleep(0.05)  # Đợi nhẹ cho đỡ spam read fail
+                break
 
-        index = 0
-        
-        print("🔍 Đang tải mô hình nhận diện...")
-        models = load_models()
-        while True:
-            print(f"🎥 Bắt đầu quay video {index}...")
-            start_time = time.time()
-            video_start_time = datetime.utcnow().replace(tzinfo=timezone.utc)
-            video = create_video(start_time=video_start_time, end_time=video_start_time, camera_id=camera_id)
-            video_id = save_video(video)
+            timestamp = datetime.utcnow().replace(tzinfo=timezone.utc)
+            person_ids = detect_person(frame)
 
-            video_path = os.path.join(VIDEO_DIR, f"segment_{index}.mp4")
-            out = cv2.VideoWriter(video_path, fourcc, desired_fps, (width, height))
+            if person_ids:
+                frame_number = len(frame_number_list) + 1
+                frame_number_list.append(frame_number)
+                frame_queue.put((video_id, frame_number, timestamp, person_ids))
 
-            frame_number_list = []
+            _, buffer = cv2.imencode('.jpg', frame)
+            frame_bytes = buffer.tobytes()
 
-            while time.time() - start_time < duration:
-                frame_start_time = time.time()
-                
-                ret, frame = cap.read()
-                if not ret:
-                    print("⚠️ Lỗi đọc khung hình!")
-                    break
-
-                timestamp = datetime.utcnow().replace(tzinfo=timezone.utc)
-                person_ids = dectect_person(frame, models)
-
-                if person_ids:
-                    frame_number = len(frame_number_list) + 1
-                    frame_number_list.append(frame_number)
-                    frame_queue.put((video_id, frame_number, timestamp, person_ids))
-
-                _, buffer = cv2.imencode('.jpg', frame)
-                frame_bytes = buffer.tobytes()
-
-                redis_client.set("latest_frame", frame_bytes)
-                # redis_client.set("latest_detection", json.dumps({"ids": person_ids, "timestamp": timestamp.isoformat()}))
-                
-                out.write(frame)
-                # Tính thời gian đã trôi qua và điều chỉnh thời gian chờ để đạt được FPS mong muốn
-                elapsed_time = time.time() - frame_start_time
-                sleep_time = max(0, (1.0 / desired_fps) - elapsed_time)
-                time.sleep(sleep_time)
+            redis_client.set("latest_frame", frame_bytes)
+            redis_client.set("latest_detection", json.dumps({"ids": person_ids, "timestamp": timestamp.isoformat()}))
+            
+            out.write(frame)
+            # Tính thời gian đã trôi qua và điều chỉnh thời gian chờ để đạt được FPS mong muốn
+            # elapsed_time = time.time() - frame_start_time
+            # sleep_time = max(0, (1.0 / desired_fps) - elapsed_time)
+            # time.sleep(sleep_time)
 
 
-            out.release()
-            video_end_time = datetime.utcnow().replace(tzinfo=timezone.utc)
+        out.release()
+        video_end_time = datetime.utcnow().replace(tzinfo=timezone.utc)
 
-            print(f"✅ Video đã lưu: {video_path} (Frames có người: {len(frame_number_list)})")
-            video_queue.put((video_id, video_end_time, video_path, frame_number_list))
-        
-            index += 1
-    except Exception as e:
-        print(f"❌ Lỗi: {str(e)}")
+        print(f"✅ Video đã lưu: {video_path} (Frames có người: {len(frame_number_list)})")
+        video_queue.put((video_id, video_end_time, video_path, frame_number_list))
+    
+        index += 1
     
 def main():
+    print("🚀 Bắt đầu quay video...")
+    cap = cv2.VideoCapture(URL_CAM)
+
+    if not cap.isOpened():
+        print("❌ Không thể mở camera")
+        return
+    else:
+        print("✅ Đã mở camera")
+
     video_queue = queue.Queue()
     frame_queue = queue.Queue()
+
 
     upload_thread = threading.Thread(target=upload_video, args=(video_queue,), daemon=True)
     upload_thread.start()
@@ -180,9 +189,10 @@ def main():
     upload_frame_thread.start()
     print("thread upload frame")
 
-    record_video_thread = threading.Thread(target=record_video, args=(video_queue, frame_queue, "CAM_1", 10,), daemon=True)
-    record_video_thread.start()
-    print("thread record video")
+    record_video(cap, video_queue, frame_queue, "CAM_1", 10)
+    # record_video_thread = threading.Thread(target=record_video, args=(cap, video_queue, frame_queue, "CAM_1", 10))
+    # record_video_thread.start()
+    # print("thread record video")
  
 def generate_stream():
     """Continuously fetches the latest processed frame from Redis"""
@@ -204,7 +214,7 @@ def index():
 def video_feed():
     return Response(generate_stream(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
-if __name__ == '__main__':
-    main()
-    socketio.run(app, debug=True)
+# if __name__ == '__main__':
+#     main()
+#     socketio.run(app, debug=True)
     

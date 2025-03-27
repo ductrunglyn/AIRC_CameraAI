@@ -7,11 +7,11 @@ from datetime import datetime, timezone
 from flask import Flask, Response, render_template
 from flask_socketio import SocketIO
 
-from .save_metadata import create_video, save_video, create_frame, save_frame, update_video_url, update_end_time, update_frame_number_list
+from save_metadata import create_video, save_video, create_frame, save_frame, update_video_url, update_end_time, update_frame_number_list
 import cloudinary
 import cloudinary.uploader
 from dotenv import load_dotenv
-from .face_rec_model import get_id, load_models
+from face_rec_model import get_id, load_models
 
 # Load biến môi trường
 load_dotenv()
@@ -106,6 +106,7 @@ def record_video(cap, video_queue, frame_queue, camera_id, duration=20):
         video_start_time = datetime.utcnow().replace(tzinfo=timezone.utc)
         video = create_video(start_time=video_start_time, end_time=video_start_time, camera_id=camera_id)
         video_id = save_video(video)
+        
 
         video_path = os.path.join(VIDEO_DIR, f"segment_{index}.mp4")
         out = cv2.VideoWriter(video_path, fourcc, desired_fps, (width, height))

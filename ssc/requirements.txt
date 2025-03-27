@@ -1,3 +1,10 @@
-Flask
 ultralytics
 cloudinary
+tensorflow
+flask_socketio
+redis
+scikit-learn
+bson
+pydantic
+pymongo
+dotenv
