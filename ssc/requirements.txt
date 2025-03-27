@@ -8,3 +8,4 @@ bson
 pydantic
 pymongo
 dotenv
+flask-jsonrpc
