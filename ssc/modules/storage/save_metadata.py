@@ -161,7 +161,7 @@ def create_video(start_time: datetime, end_time: datetime, camera_id: str) -> Vi
         camera=camera,
         start_time=start_time,
         end_time=end_time,
-        url="",
+        video_url="",
         frame_number_list=[],
     )
 
@@ -197,7 +197,7 @@ def create_frame(video_id: ObjectId, frame_number: int, timestamp: datetime, per
 
 def save_frame(frame: List[FrameDBO]) -> ObjectId:
     try:
-        inserted_id = frame_dba.insert_many(frame)
+        inserted_id = frame_dba.insert_one(frame)
         if inserted_id:
             return inserted_id
         else:
@@ -250,18 +250,18 @@ def update_video_url(video_id: ObjectId, video_url: str):
 
 #--------------Main---------------#
 if __name__ == "__main__":
-    camera = create_camera(
-        camera_id="CAM_1",
-        ip_address="192.168.1.100",
-        port=554,
-        connection_url="rtsp://192.168.1.100:554",
-        location="Entrance",
-        resolution="1080p",
-        fps=30,
-        status="active"
-    )
-    camera_id = insert_camera(camera)
-    print("Camera saved with ID:", camera_id)
+    # camera = create_camera(
+    #     camera_id="CAM_1",
+    #     ip_address="192.168.1.100",
+    #     port=554,
+    #     connection_url="rtsp://192.168.1.100:554",
+    #     location="Entrance",
+    #     resolution="1080p",
+    #     fps=30,
+    #     status="active"
+    # )
+    # camera_id = insert_camera(camera)
+    # print("Camera saved with ID:", camera_id)
 
     #--------------------------------------------------#
 
@@ -314,6 +314,15 @@ if __name__ == "__main__":
     # )
     # video_id = save_video(video)
     # print("Video saved with ID:", video_id)
+
+    frame = create_frame(
+        video_id=ObjectId('67e4bd434ca0908ffc851822'),
+        frame_number=1,
+        timestamp=datetime.utcnow().replace(tzinfo=timezone.utc),
+        person_ids=["PER_1"]
+    )
+    frame_id = save_frame(frame)
+    print("Video saved with ID:", frame_id)
 
     # frame_list = []
     # start_time = datetime.utcnow().replace(tzinfo=timezone.utc)
