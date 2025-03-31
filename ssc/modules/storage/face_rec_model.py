@@ -49,7 +49,7 @@ def face_recognition_model(img, model_face_person, model_face_id, class_face_id,
         results_detect_face_people = face_people_detect.predict_face_people(model_face_person, img, conf, classes)
     except Exception as e:
         print(f"Lỗi phát hiện khuôn mặt/người: {e}")
-        return img, name_f_e_list, len(name_f_e_list), face_boxes, len(person_boxes), person_boxes
+        return img, name_f_e_list, face_boxes, person_boxes
 
     # Phân loại đối tượng khuôn mặt và người
     for result in results_detect_face_people:

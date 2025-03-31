@@ -1,7 +1,6 @@
 import os
 import sys
 from bson import ObjectId
-from pydantic import BaseModel
 from typing import Any, Dict, List
 from datetime import datetime
 
