@@ -4,6 +4,7 @@ dotenv
 
 flask
 flask_socketio
+flask-jsonrpc
 
 cloudinary
 redis
