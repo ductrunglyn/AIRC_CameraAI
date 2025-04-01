@@ -4,10 +4,12 @@ import os
 import sys
 
 
+
 current_dir = os.path.dirname(__file__)
 project_root = os.path.abspath(os.path.join(current_dir, "../"))
 sys.path.append(project_root)
 
+from modules.storage.queue_worker import start_workers
 from modules.camera.camera_manager import CameraManager
 from modules.storage.queue_manager import queue_manager
 
@@ -46,6 +48,11 @@ def list_cameras() -> list:
 @jsonrpc.method("toggle_model")
 def toggle_model(camera_id: str) -> str:
     return camera_manager.toggle_model(camera_id)
+
+@jsonrpc.method("start_save_video") 
+def start_save_video() -> str:
+    start_workers(queue_manager.video_queue, queue_manager.frame_queue)
+    return "Video saving started."
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)

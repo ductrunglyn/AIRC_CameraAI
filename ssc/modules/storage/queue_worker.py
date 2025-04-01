@@ -6,13 +6,13 @@ import sys
 import cloudinary
 import cloudinary.uploader
 from dotenv import load_dotenv
-from ssc.modules.storage.main import AUTO_CLEANUP
 
 
 current_dir = os.path.dirname(__file__)
 project_root = os.path.abspath(os.path.join(current_dir, "../../"))
 sys.path.append(project_root)
 
+from modules.storage.main import AUTO_CLEANUP
 from modules.storage.save_metadata import create_frame, save_frame, update_end_time, update_frame_number_list, update_video_url
 from modules.storage import queue_manager  # ✅ Import the singleton
 
@@ -75,8 +75,8 @@ def process_frame_worker(frame_queue):
         except queue.Empty:
             continue
 
-def start_workers():
+def start_workers(video_queue, frame_queue):
     """Start background workers"""
-    threading.Thread(target=upload_video_worker, daemon=True).start()
-    threading.Thread(target=process_frame_worker, daemon=True).start()
+    threading.Thread(target=upload_video_worker, args=(video_queue,), daemon=True).start()
+    threading.Thread(target=process_frame_worker,  args=(frame_queue,),daemon=True).start()
     print("✅ Workers started.")
