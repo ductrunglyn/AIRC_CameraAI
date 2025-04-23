@@ -179,20 +179,24 @@ def save_video(video: VideoDBO) -> ObjectId:
         Logger("save_video").log_error(f"Exception: {e}")
         return None
 
-def update_video(video_id: ObjectId, end_time, video_url: str, person_list: List[object]):
+def update_video(video_id: ObjectId, end_time, video_url: str, person_list: dict[str, list]) -> bool:
     if person_list:
-        persons_data = person_dba.find_many({"person_id": {"$in": [pid for pid in person_list]}}, n=len(person_list))
+        person_ids = list(person_list.keys())
+        persons_data = person_dba.find_many({"person_id": {"$in": [pid for pid in person_ids]}}, n=len(person_ids))
         if not persons_data:
             raise ValueError("No persons found for the given IDs")
         
-        persons = [PersonSSDBO(person_id=persons_data.person_id,
-                                full_name=persons_data.full_name,
-                                position=persons_data.position, 
-                                lastest_image_version=persons_data.lastest_img_version, 
-                                updated_at=persons_data.updated_at,
-                                behavior=None,
-                                timestamps=person_list[persons_data.person_id].time_stamp)
-                                for persons_data in persons_data]
+        persons = []
+        for person_data in persons_data:
+            persons.append(PersonSSDBO(
+                person_id=person_data.person_id,
+                full_name=person_data.full_name,
+                position=person_data.position,
+                lastest_image_version=person_data.lastest_img_version,
+                updated_at=person_data.updated_at,
+                behavior=None,
+                timestamps=person_list.get(person_data.person_id, [])
+            ))
         
     else:
         persons = []

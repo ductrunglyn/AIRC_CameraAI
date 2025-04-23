@@ -26,11 +26,11 @@ URL_CAM = os.getenv("URL_CAM")
 cloudinary.config(
     cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
     api_key=os.getenv("CLOUDINARY_API_KEY"),
-    api_secret=os.getenv("CLOUDINARY_API_SECRET")
+    api_secret=os.getenv("CLOUDINARY_API_SECRET"),
 )
 
 # Redis setup
-redis_client = redis.StrictRedis(host='localhost', port=6379, db=0)
+redis_client = redis.StrictRedis(host="localhost", port=6379, db=0)
 
 # Cấu hình chung
 AUTO_CLEANUP = True
@@ -47,15 +47,18 @@ models = load_models()
 model_face_person, model_face_id, class_face_id, lstm_classifier, device = load_models()
 LABELS = config.LABELS_ACTION
 
-pose_detector = mp.solutions.pose.Pose(min_detection_confidence=0.5, min_tracking_confidence=0.5)
+pose_detector = mp.solutions.pose.Pose(
+    min_detection_confidence=0.5, min_tracking_confidence=0.5
+)
 mp_to_coco_map = config.MP_TO_COCO_MAP
 buffer_window = []
+
 
 def detect_person(frame):
     try:
         list_id = []
         list_name = process_frame(frame, models)
-        
+
         for name in list_name:
             if name == "Tong Cong Binh":
                 list_id.append("PER_1")
@@ -73,15 +76,25 @@ def detect_person(frame):
         print(f"❌ Lỗi trong hàm detect_person: {str(e)}")
         return []
 
-def detect_multi_task(frame):   
+
+def detect_multi_task(frame):
     try:
         list_id = []
-        out, name_f_e_list, face_boxes, name_action_list, person_boxes = multy_task_model(
-            frame, model_face_person, model_face_id, class_face_id,
-            pose_detector, lstm_classifier, LABELS, mp_to_coco_map, buffer_window,
-            device
+        out, name_f_e_list, face_boxes, name_action_list, person_boxes = (
+            multy_task_model(
+                frame,
+                model_face_person,
+                model_face_id,
+                class_face_id,
+                pose_detector,
+                lstm_classifier,
+                LABELS,
+                mp_to_coco_map,
+                buffer_window,
+                device,
+            )
         )
-        
+
         for name in name_f_e_list:
             if name == "Tong Cong Binh":
                 list_id.append("PER_1")
@@ -99,12 +112,15 @@ def detect_multi_task(frame):
         print(f"❌ Lỗi trong hàm detect_multi_task: {str(e)}")
         return []
 
+
 def upload_video(video_queue):
     print("🚀 Bắt đầu upload video...")
     while True:
         try:
-            video_id, video_end_time, video_path, person_list = video_queue.get(timeout=5)
-            
+            video_id, video_end_time, video_path, person_list = video_queue.get(
+                timeout=5
+            )
+
             if video_path is None:
                 break
 
@@ -113,7 +129,7 @@ def upload_video(video_queue):
                 mp4_url = response["secure_url"].replace("/upload/", "/upload/f_auto/")
 
                 update_video(video_id, video_end_time, mp4_url, person_list)
-                
+
                 print(f"✅ Upload thành công: {video_path} → {mp4_url}")
 
                 if AUTO_CLEANUP:
@@ -123,10 +139,11 @@ def upload_video(video_queue):
             except Exception as e:
                 print(f"❌ Lỗi upload: {str(e)}")
 
-            finally: 
+            finally:
                 video_queue.task_done()
         except queue.Empty:
             continue
+
 
 # def upload_frame(frame_queue):
 #     print("🚀 Bắt đầu upload frame...")
@@ -142,22 +159,25 @@ def upload_video(video_queue):
 #         except queue.Empty:
 #             continue
 
+
 def record_video(cap, video_queue, camera_id, duration):
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     # Đặt FPS cố định, hoặc đo FPS thực tế nếu cần
     desired_fps = cap.get(cv2.CAP_PROP_FPS) or 10
     approximate_fps = 10
-    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+    fourcc = cv2.VideoWriter_fourcc(*"mp4v")
 
     index = 0
-    
+
     print("🔍 Đang tải mô hình nhận diện...")
     while True:
         print(f"🎥 Bắt đầu quay video {index}...")
         start_time = time.time()
         video_start_time = datetime.utcnow().replace(tzinfo=timezone.utc)
-        video = create_video(start_time=video_start_time, end_time=video_start_time, camera_id=camera_id)
+        video = create_video(
+            start_time=video_start_time, end_time=video_start_time, camera_id=camera_id
+        )
         video_id = save_video(video)
         print("Save video: ", video_id)
 
@@ -165,16 +185,18 @@ def record_video(cap, video_queue, camera_id, duration):
         out = cv2.VideoWriter(video_path, fourcc, approximate_fps, (width, height))
 
         seen = set()
-        person_list = []
+        person_list = {}  # Initialize as empty dictionary
+        
+        while (
+            datetime.utcnow().replace(tzinfo=timezone.utc) - video_start_time
+        ).total_seconds() < duration:
 
-        while (datetime.utcnow().replace(tzinfo=timezone.utc) - video_start_time).total_seconds() < duration:
-            
             ret, frame = cap.read()
             if not ret:
                 print("⚠️ Lỗi đọc khung hình!")
                 time.sleep(0.05)  # Đợi nhẹ cho đỡ spam read fail
                 break
-            
+
             timestamp = datetime.utcnow().replace(tzinfo=timezone.utc)
             try:
                 person_ids = detect_multi_task(frame)
@@ -182,35 +204,38 @@ def record_video(cap, video_queue, camera_id, duration):
                     for person_id in person_ids:
                         if person_id not in seen:
                             seen.add(person_id)
-                            person_list.append(person_id, [timestamp])
+                            person_list[person_id] = [timestamp]
                         else:
-                            person_list[person_id].timestamps.append(timestamp)
-                            
+                            person_list[person_id].append(timestamp)
+
             except Exception as e:
                 print(f"⚠️ Lỗi khi nhận diện người: {str(e)}")
                 person_ids = []
 
-            _, buffer = cv2.imencode('.jpg', frame)
+            _, buffer = cv2.imencode(".jpg", frame)
             frame_bytes = buffer.tobytes()
 
             redis_client.set("latest_frame", frame_bytes)
-            redis_client.set("latest_detection", json.dumps({"ids": person_ids, "timestamp": timestamp.isoformat()}))
-            
+            redis_client.set(
+                "latest_detection",
+                json.dumps({"ids": person_ids, "timestamp": timestamp.isoformat()}),
+            )
+
             out.write(frame)
             # Tính thời gian đã trôi qua và điều chỉnh thời gian chờ để đạt được FPS mong muốn
             # elapsed_time = time.time() - frame_start_time
             # sleep_time = max(0, (1.0 / desired_fps) - elapsed_time)
             # time.sleep(sleep_time)
 
-
         out.release()
         video_end_time = datetime.utcnow().replace(tzinfo=timezone.utc)
 
         # print(f"✅ Video đã lưu: {video_path} (Frames có người: {len(frame_number_list)})")
         video_queue.put((video_id, video_end_time, video_path, person_list))
-    
+
         index += 1
-    
+
+
 def main():
     print("🚀 Bắt đầu quay video...")
     cap = cv2.VideoCapture(0)
@@ -224,18 +249,19 @@ def main():
     video_queue = queue.Queue()
     # frame_queue = queue.Queue()
 
-
-    upload_thread = threading.Thread(target=upload_video, args=(video_queue,), daemon=True)
+    upload_thread = threading.Thread(
+        target=upload_video, args=(video_queue,), daemon=True
+    )
     upload_thread.start()
 
-    
     # Luồng upload frame
     # upload_frame_thread = threading.Thread(target=upload_frame, args=(frame_queue,), daemon=True)
     # upload_frame_thread.start()
     # print("thread upload frame")
 
     record_video(cap, video_queue, "CAM_1", 10)
- 
+
+
 def generate_stream():
     """Continuously fetches the latest processed frame from Redis"""
     while True:
@@ -243,20 +269,25 @@ def generate_stream():
         frame_bytes = redis_client.get("latest_frame")
         if frame_bytes:
             # print("✅ Sent frame")
-            yield (b'--frame\r\n'
-                   b'Content-Type: image/jpeg\r\n\r\n' +
-                   frame_bytes + b'\r\n')
+            yield (
+                b"--frame\r\n"
+                b"Content-Type: image/jpeg\r\n\r\n" + frame_bytes + b"\r\n"
+            )
         time.sleep(0.05)  # Reduce load on Redis
 
-@app.route('/index')
-def index():
-    return render_template('index.html')
 
-@app.route('/video_feed')
+@app.route("/index")
+def index():
+    return render_template("index.html")
+
+
+@app.route("/video_feed")
 def video_feed():
-    return Response(generate_stream(), mimetype='multipart/x-mixed-replace; boundary=frame')
+    return Response(
+        generate_stream(), mimetype="multipart/x-mixed-replace; boundary=frame"
+    )
+
 
 # if __name__ == '__main__':
 #     main()
 #     socketio.run(app, debug=True)
-    
