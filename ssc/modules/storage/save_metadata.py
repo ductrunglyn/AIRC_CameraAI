@@ -17,16 +17,17 @@ from database.dbo.camera_dbo import CameraDBO
 from database.dbo.person_dbo import PersonDBO
 from database.dbo.image_dbo import ImageDBO
 from database.dbo.video_dbo import VideoDBO
-from database.dbo.frame_dbo import FrameDBO
+# from database.dbo.frame_dbo import FrameDBO
 
 from database.dbo.video_dbo import CameraSSDBO
-from database.dbo.frame_dbo import PersonSSDBO
+from database.dbo.video_dbo import PersonSSDBO
+# from database.dbo.frame_dbo import PersonSSDBO
 
 from database.dba.camera_dba import CameraDBA
 from database.dba.person_dba import PersonDBA
 from database.dba.image_dba import ImageDBA
 from database.dba.gridfs_dba import GridFSDBA
-from database.dba.frame_dba import FrameDBA
+# from database.dba.frame_dba import FrameDBA
 from database.dba.video_dba import VideoDBA
 
 
@@ -34,7 +35,7 @@ camera_dba = CameraDBA()
 person_dba = PersonDBA()
 image_dba = ImageDBA()
 gridfs_dba = GridFSDBA()
-frame_dba = FrameDBA()
+# frame_dba = FrameDBA()
 video_dba = VideoDBA()
 
 # Camera
@@ -101,6 +102,7 @@ def update_person(person_id: str, lastest_img_version: int = None) -> bool:
     except Exception as e:
         Logger("update_person").log_error(f"Exception: {e}")
         return False
+
 # Image
 def create_image(person_id: str, file_ids: list[Optional[ObjectId]], image_version: int) -> ImageDBO:
     return ImageDBO(
@@ -156,13 +158,13 @@ def create_video(start_time: datetime, end_time: datetime, camera_id: str) -> Vi
         raise ValueError("Camera not found")
     
     camera = CameraSSDBO(camera_id=camera_data.camera_id, location=camera_data.location, updated_at=camera_data.updated_at)
-    
+  
     return VideoDBO(
         camera=camera,
         start_time=start_time,
         end_time=end_time,
         video_url="",
-        frame_number_list=[],
+        person_list=[],
     )
 
 def save_video(video: VideoDBO) -> ObjectId:
@@ -177,75 +179,85 @@ def save_video(video: VideoDBO) -> ObjectId:
         Logger("save_video").log_error(f"Exception: {e}")
         return None
 
-# Frame
-def create_frame(video_id: ObjectId, frame_number: int, timestamp: datetime, person_ids: list[PersonSSDBO]) -> FrameDBO:
-    if person_ids:
-        persons_data = person_dba.find_many({"person_id": {"$in": [pid for pid in person_ids]}}, n=len(person_ids))
+def update_video(video_id: ObjectId, end_time, video_url: str, person_list: List[str]):
+    if person_list:
+        persons_data = person_dba.find_many({"person_id": {"$in": [pid for pid in person_list]}}, n=len(person_list))
         if not persons_data:
             raise ValueError("No persons found for the given IDs")
         
-        persons = [PersonSSDBO(person_id=person_data.person_id, position=person_data.position, lastest_image_version=person_data.lastest_img_version, updated_at=person_data.updated_at) for person_data in persons_data]
-    elif not person_ids:
+        persons = [PersonSSDBO(person_id=persons_data.person_id,
+                                full_name=persons_data.full_name,
+                                position=persons_data.position, 
+                                lastest_image_version=persons_data.lastest_img_version, 
+                                updated_at=persons_data.updated_at,
+                                behavior=None,
+                                timestamps=None
+                                ).dict() 
+                                for persons_data in persons_data]
+        
+    else:
         persons = []
+    
+    id = video_id
+    new_value = {
+        "end_time": end_time,
+        "video_url": video_url,
+        "person_list": persons
+    }
+    updated = video_dba.update_by_id(id, new_value)
+    if updated:
+        return True
+    else:
+        Logger("update_video").log_error("Failed to update video.")
+        return False
 
-    return FrameDBO(
-        video_id=video_id,
-        frame_number=frame_number,
-        timestamp=timestamp,
-        person=persons
-    )
-
-def save_frame(frame: List[FrameDBO]) -> ObjectId:
+def update_person_timestamps(video_id: ObjectId, person_id: str, timestamp: datetime) -> bool:
     try:
-        inserted_id = frame_dba.insert_one(frame)
-        if inserted_id:
-            return inserted_id
-        else:
-            Logger("save_frame").log_error("Failed to insert frame.")
-            return None
-    except Exception as e:
-        Logger("save_frame").log_error(f"Exception: {e}")
-        return None
-
-def update_frame_number_list(video_id: ObjectId, frame_list: List[int]):
-    try:
-        new_value = {"frame_number_list": frame_list}
+        # Find the video
+        video = video_dba.find_one({"_id": video_id})
+        if not video:
+            raise ValueError("Video not found")
+        
+        # Find the person in the person_list
+        person_list = video.get("person_list", [])
+        person_found = False
+        
+        for person in person_list:
+            if person["person_id"] == person_id:
+                # Initialize timestamps list if it doesn't exist
+                if "timestamps" not in person:
+                    person["timestamps"] = []
+                # Add the new timestamp
+                person["timestamps"].append(timestamp)
+                person_found = True
+                break
+        
+        if not person_found:
+            # If person not found, create new person entry
+            person_data = person_dba.find_one({"person_id": person_id})
+            if not person_data:
+                raise ValueError("Person not found")
+            
+            new_person = {
+                "person_id": person_id,
+                "position": person_data.get("position", ""),
+                "lastest_image_version": person_data.get("lastest_img_version", 0),
+                "updated_at": person_data.get("updated_at", datetime.utcnow().replace(tzinfo=timezone.utc)),
+                "timestamps": [timestamp]
+            }
+            person_list.append(new_person)
+        
+        # Update the video with the modified person_list
+        new_value = {"person_list": person_list}
         updated = video_dba.update_by_id(video_id, new_value)
+        
         if updated:
             return True
         else:
-            Logger("update_frame_number_list").log_error("Failed to update video.")
+            Logger("update_person_timestamps").log_error("Failed to update person timestamps.")
             return False
     except Exception as e:
-        Logger("update_frame_number_list").log_error(f"Exception: {e}")
-        return False
-
-def update_end_time(video_id: ObjectId, end_time):
-    try:
-        id = video_id
-        new_value = {"end_time": end_time}
-        updated = video_dba.update_by_id(id, new_value)
-        if updated:
-            return True
-        else:
-            Logger("update_end_time").log_error("Failed to update video.")
-            return False
-    except Exception as e:
-        Logger("update_end_time").log_error(f"Exception: {e}")
-        return False
-
-def update_video_url(video_id: ObjectId, video_url: str):
-    try:
-        id = video_id
-        new_value = {"video_url": video_url}
-        updated = video_dba.update_by_id(id, new_value)
-        if updated:
-            return True
-        else:
-            Logger("update_enupdate_video_urld_time").log_error("Failed to update video.")
-            return False
-    except Exception as e:
-        Logger("update_video_url").log_error(f"Exception: {e}")
+        Logger("update_person_timestamps").log_error(f"Exception: {e}")
         return False
 
 #--------------Main---------------#
@@ -265,17 +277,17 @@ if __name__ == "__main__":
 
     #--------------------------------------------------#
 
-    # person = create_person(
-    #     person_id="PER_1",
-    #     full_name="Bob Johnson",
-    #     birth_date=datetime(1995, 6, 15),
-    #     email="bob@example.com",
-    #     phone_number="+123456789",
-    #     address="123 Main St, Springfield, IL",
-    #     position="Manager",
-    # )
-    # person_id = insert_person(person)
-    # print("Person saved with ID:", person_id)
+    person = create_person(
+        person_id="PER_5",
+        full_name="Unknown",
+        birth_date=datetime(1995, 6, 15),
+        email="Unknown",
+        phone_number="Unknown",
+        address="Unknown",
+        position="Unknown",
+    )
+    person_id = insert_person(person)
+    print("Person saved with ID:", person_id)
 
     #--------------------------------------------------#
     # person_id = "PER_1"
@@ -315,14 +327,14 @@ if __name__ == "__main__":
     # video_id = save_video(video)
     # print("Video saved with ID:", video_id)
 
-    frame = create_frame(
-        video_id=ObjectId('67e4bd434ca0908ffc851822'),
-        frame_number=1,
-        timestamp=datetime.utcnow().replace(tzinfo=timezone.utc),
-        person_ids=["PER_1"]
-    )
-    frame_id = save_frame(frame)
-    print("Video saved with ID:", frame_id)
+    # frame = create_frame(
+    #     video_id=ObjectId('67e4bd434ca0908ffc851822'),
+    #     frame_number=1,
+    #     timestamp=datetime.utcnow().replace(tzinfo=timezone.utc),
+    #     person_ids=["PER_1"]
+    # )
+    # frame_id = save_frame(frame)
+    # print("Video saved with ID:", frame_id)
 
     # frame_list = []
     # start_time = datetime.utcnow().replace(tzinfo=timezone.utc)

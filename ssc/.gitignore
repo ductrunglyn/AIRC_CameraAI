@@ -5,3 +5,6 @@ __pycache__
 Models/
 *.pt
 *.rar
+*.yaml
+*.ckpt
+*.0

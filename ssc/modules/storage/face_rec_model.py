@@ -3,6 +3,7 @@ import pickle
 import sys
 import cv2
 from ultralytics import YOLO
+from datetime import datetime, timezone
 
 # Ensure the current directory and project root are correctly set
 current_dir = os.path.dirname(__file__)
@@ -85,19 +86,28 @@ def face_recognition_model(img, model_face_person, model_face_id, class_face_id,
 def load_models():
     """Hàm load tất cả các mô hình cần thiết"""
     try:
+        print("🔍 Đang load model detect_face_person...")
         model_face_person = YOLO(config.YOLO_FACE_PERSON_MODEL)
-        model_face_person.model.to('cuda')
+        try:
+            model_face_person.model.to('cuda')
+            print("✅ Đã load model detect_face_person lên GPU")
+        except Exception as e:
+            print(f"⚠️ Không thể load model lên GPU, sẽ sử dụng CPU: {e}")
+            model_face_person.model.to('cpu')
     except Exception as e:
+        print(f"❌ Lỗi khi load model detect_face_person: {e}")
         raise RuntimeError(f"Lỗi khi load model detect_face_person: {e}")
 
     try:
+        print("🔍 Đang load model face_id...")
         with open(config.FACEID_AIRC_MODEL, 'rb') as file:
             model_face_id, class_face_id = pickle.load(file)
+        print("✅ Đã load model face_id thành công")
     except Exception as e:
+        print(f"❌ Lỗi khi load model face_id: {e}")
         raise RuntimeError(f"Lỗi khi load model face_id: {e}")
 
-
-    return (model_face_person, model_face_id, class_face_id)
+    return model_face_person, model_face_id, class_face_id
 
 def process_video(cap, models):
     """Hàm xử lý video và chạy mô hình"""
@@ -130,31 +140,28 @@ def process_video(cap, models):
             break
 
 def process_frame(frame, models):
-    """Hàm xử lý video và chạy mô hình"""
-    (model_face_person, model_face_id, class_face_id) = models
+    """Xử lý một frame để nhận diện khuôn mặt và người"""
+    try:
+        if frame is None:
+            print("⚠️ Frame rỗng")
+            return []
+        
+        model_face_person, model_face_id, class_face_id = models
+        
+        # Xử lý frame
+        img, name_f_e_list, face_boxes, person_boxes = face_recognition_model(
+            frame, model_face_person, model_face_id, class_face_id, 
+            conf=0.5, classes=[0, 1]  # 0: face, 1: person
+        )
 
-    img = frame
-
-    result_img, name_list, _, _ = face_recognition_model(
-        img, 
-        model_face_person, 
-        model_face_id,
-        class_face_id,
-        conf=0.55,
-        classes=[])
-
-    # Cập nhật name_list_global với danh sách tên mới
-    global name_list_global
-    name_list_global = name_list
-    
-    # print(name_list_global)
-    return name_list_global
+        return name_f_e_list
+        
+    except Exception as e:
+        print(f"❌ Lỗi trong process_frame: {str(e)}")
+        return []
 
 def get_id(frame, models):
-    # models = load_models()
-
     return process_frame(frame, models)
-
 
 def main():
     try:
