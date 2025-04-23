@@ -181,7 +181,10 @@ def record_video(cap, video_queue, camera_id, duration):
                     for person_id in person_ids:
                         if person_id not in seen:
                             seen.add(person_id)
-                            person_list.append(person_id)
+                            person_list.append(person_id, [timestamp])
+                        else:
+                            person_list[person_id].timestamps.append(timestamp)
+                            
             except Exception as e:
                 print(f"⚠️ Lỗi khi nhận diện người: {str(e)}")
                 person_ids = []

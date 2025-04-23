@@ -179,7 +179,7 @@ def save_video(video: VideoDBO) -> ObjectId:
         Logger("save_video").log_error(f"Exception: {e}")
         return None
 
-def update_video(video_id: ObjectId, end_time, video_url: str, person_list: List[str]):
+def update_video(video_id: ObjectId, end_time, video_url: str, person_list: List[object]):
     if person_list:
         persons_data = person_dba.find_many({"person_id": {"$in": [pid for pid in person_list]}}, n=len(person_list))
         if not persons_data:
@@ -191,8 +191,7 @@ def update_video(video_id: ObjectId, end_time, video_url: str, person_list: List
                                 lastest_image_version=persons_data.lastest_img_version, 
                                 updated_at=persons_data.updated_at,
                                 behavior=None,
-                                timestamps=None
-                                ).dict() 
+                                timestamps=person_list[persons_data.person_id].time_stamp)
                                 for persons_data in persons_data]
         
     else:
