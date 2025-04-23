@@ -13,9 +13,10 @@ from .save_metadata import create_video, save_video, update_video
 import cloudinary
 import cloudinary.uploader
 from dotenv import load_dotenv
-from .face_rec_model import process_frame, load_models
-from multi_task.multi_task_model_v3 import multy_task_model
-import config
+from .face_rec_model import process_frame#, load_models
+from multi_task_model_v3 import multy_task_model, load_models
+# import config
+from modules.multi_task import config
 
 # Load biến môi trường
 load_dotenv()
@@ -176,7 +177,7 @@ def record_video(cap, video_queue, camera_id, duration):
             
             timestamp = datetime.utcnow().replace(tzinfo=timezone.utc)
             try:
-                person_ids = detect_person(frame)
+                person_ids = detect_multi_task(frame)
                 if person_ids is not None:
                     for person_id in person_ids:
                         if person_id not in seen:

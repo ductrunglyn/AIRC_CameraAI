@@ -5,11 +5,11 @@ URL_CAM = 0
 # Độ phân giải cam 720p
 
 # Weight YOLO sử dụng để phát hiện người và mặt
-YOLO_FACE_PERSON_MODEL = "./Face_And_Person/best_weight/last_10k_img.pt"
+YOLO_FACE_PERSON_MODEL = "ssc/modules/multi_task/Face_And_Person/best_weight/last_10k_img.pt"
 
 # Weight FaceNet để nhận diện khuôn mặt
-FACENET_MODEL_PATH = './FaceRecognitionAIRC/Models/20180402-114759.pb'
-FACEID_AIRC_MODEL = './FaceRecognitionAIRC/Models/AIRC_Face.pkl'
+FACENET_MODEL_PATH = 'ssc/modules/multi_task/FaceRecognitionAIRC/Models/20180402-114759.pb'
+FACEID_AIRC_MODEL = 'ssc/modules/multi_task/FaceRecognitionAIRC/Models/AIRC_Face.pkl'
 
 # Chỉ số IoU cho phát hiện người và mặt
 IOU_FACE_PERSON = 0.55
@@ -20,7 +20,7 @@ IOU_FACE_ID = 0.8
 INPUT_IMAGE_SIZE = 150
 
 # Mô hình nhận diện hành vi
-MODEL_ACTION = "./HumanActionRecognition/models/epoch=394-step=17774.ckpt"
+MODEL_ACTION = "ssc/modules/multi_task/HumanActionRecognition/models/epoch=394-step=17774.ckpt"
 
 # Cấu hình nhãn và các thông số
 LABELS_ACTION = {

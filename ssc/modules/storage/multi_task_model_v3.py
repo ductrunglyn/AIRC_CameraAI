@@ -13,7 +13,6 @@ project_root = os.path.abspath(os.path.join(current_dir, "../../"))
 sys.path.append(project_root)
 
 import cv2
-import config
 from modules.multi_task import face_people_detect
 from modules.multi_task import face_recognition
 import torch
@@ -25,6 +24,7 @@ tf.compat.v1.disable_eager_execution()
 
 from modules.multi_task.HumanActionRecognition.src.lstm import ActionClassificationLSTM, WINDOW_SIZE
 from modules.multi_task.HumanActionRecognition.src.utils import draw_keypoints
+from modules.multi_task import config
 
 # Vẽ bounding box và nhãn
 def draw_box_with_label(img, x1, y1, x2, y2, label, color=(0, 255, 0), y_offset=15):
@@ -184,7 +184,7 @@ def main():
 
     cap.release()
     cv2.destroyAllWindows()
-print('alooooo')
+
 if __name__ == '__main__':
     print('alo')
     main()
