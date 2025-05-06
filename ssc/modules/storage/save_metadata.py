@@ -179,7 +179,7 @@ def save_video(video: VideoDBO) -> ObjectId:
         Logger("save_video").log_error(f"Exception: {e}")
         return None
 
-def update_video(video_id: ObjectId, end_time, video_url: str, person_list: dict[str, list]) -> bool:
+def update_video(video_id: ObjectId, end_time, video_url: str, person_list: dict[str, list], action_list) -> bool:
     if person_list:
         person_ids = list(person_list.keys())
         persons_data = person_dba.find_many({"person_id": {"$in": [pid for pid in person_ids]}}, n=len(person_ids))
@@ -188,15 +188,21 @@ def update_video(video_id: ObjectId, end_time, video_url: str, person_list: dict
         
         persons = []
         for person_data in persons_data:
-            persons.append(PersonSSDBO(
-                person_id=person_data.person_id,
-                full_name=person_data.full_name,
-                position=person_data.position,
-                lastest_image_version=person_data.lastest_img_version,
-                updated_at=person_data.updated_at,
-                behavior=None,
-                timestamps=person_list.get(person_data.person_id, [])
-            ))
+            # Convert datetime objects to strings in the timestamps list
+            timestamps_list = person_list.get(person_data.person_id, [])
+            # formatted_timestamps = [ts.isoformat() for ts in timestamps_list]
+            
+            # Create a dictionary instead of PersonSSDBO object
+            person_dict = {
+                "person_id": person_data.person_id,
+                "full_name": person_data.full_name,
+                "position": person_data.position,
+                "lastest_image_version": person_data.lastest_img_version,
+                "updated_at": person_data.updated_at.isoformat() if hasattr(person_data.updated_at, 'isoformat') else person_data.updated_at,
+                "behavior": action_list,
+                "timestamps": [ts.isoformat() for ts in timestamps_list]
+            }
+            persons.append(person_dict)
         
     else:
         persons = []

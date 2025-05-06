@@ -13,8 +13,8 @@ from .save_metadata import create_video, save_video, update_video
 import cloudinary
 import cloudinary.uploader
 from dotenv import load_dotenv
-from .face_rec_model import process_frame#, load_models
-from multi_task_model_v3 import multy_task_model, load_models
+# from .face_rec_model import process_frame#, load_models
+from modules.storage.multi_task_model_v3 import multy_task_model, load_models
 # import config
 from modules.multi_task import config
 
@@ -42,7 +42,7 @@ socketio = SocketIO(app)
 
 current_frame = None
 
-models = load_models()
+# models = load_models()
 
 model_face_person, model_face_id, class_face_id, lstm_classifier, device = load_models()
 LABELS = config.LABELS_ACTION
@@ -54,27 +54,27 @@ mp_to_coco_map = config.MP_TO_COCO_MAP
 buffer_window = []
 
 
-def detect_person(frame):
-    try:
-        list_id = []
-        list_name = process_frame(frame, models)
+# def detect_person(frame):
+#     try:
+#         list_id = []
+#         list_name = process_frame(frame, models)
 
-        for name in list_name:
-            if name == "Tong Cong Binh":
-                list_id.append("PER_1")
-            elif name == "Hoang Duc Trung":
-                list_id.append("PER_2")
-            elif name == "Le Hoang Son":
-                list_id.append("PER_3")
-            elif name == "Unknown":
-                list_id.append("PER_5")
-            else:
-                list_id.append("PER_4")
+#         for name in list_name:
+#             if name == "Tong Cong Binh":
+#                 list_id.append("PER_1")
+#             elif name == "Hoang Duc Trung":
+#                 list_id.append("PER_2")
+#             elif name == "Le Hoang Son":
+#                 list_id.append("PER_3")
+#             elif name == "Unknown":
+#                 list_id.append("PER_5")
+#             else:
+#                 list_id.append("PER_4")
 
-        return list_id
-    except Exception as e:
-        print(f"❌ Lỗi trong hàm detect_person: {str(e)}")
-        return []
+#         return list_id
+#     except Exception as e:
+#         print(f"❌ Lỗi trong hàm detect_person: {str(e)}")
+#         return []
 
 
 def detect_multi_task(frame):
@@ -105,9 +105,9 @@ def detect_multi_task(frame):
             elif name == "Unknown":
                 list_id.append("PER_5")
             else:
-                list_id.append("PER_4")
+                list_id.append("PER_2")
 
-        return list_id
+        return list_id, name_action_list
     except Exception as e:
         print(f"❌ Lỗi trong hàm detect_multi_task: {str(e)}")
         return []
@@ -117,7 +117,7 @@ def upload_video(video_queue):
     print("🚀 Bắt đầu upload video...")
     while True:
         try:
-            video_id, video_end_time, video_path, person_list = video_queue.get(
+            video_id, video_end_time, video_path, person_list, action_list = video_queue.get(
                 timeout=5
             )
 
@@ -128,7 +128,7 @@ def upload_video(video_queue):
                 response = cloudinary.uploader.upload(video_path, resource_type="video")
                 mp4_url = response["secure_url"].replace("/upload/", "/upload/f_auto/")
 
-                update_video(video_id, video_end_time, mp4_url, person_list)
+                update_video(video_id, video_end_time, mp4_url, person_list, action_list)
 
                 print(f"✅ Upload thành công: {video_path} → {mp4_url}")
 
@@ -199,7 +199,7 @@ def record_video(cap, video_queue, camera_id, duration):
 
             timestamp = datetime.utcnow().replace(tzinfo=timezone.utc)
             try:
-                person_ids = detect_multi_task(frame)
+                person_ids, action_list = detect_multi_task(frame)
                 if person_ids is not None:
                     for person_id in person_ids:
                         if person_id not in seen:
@@ -231,14 +231,14 @@ def record_video(cap, video_queue, camera_id, duration):
         video_end_time = datetime.utcnow().replace(tzinfo=timezone.utc)
 
         # print(f"✅ Video đã lưu: {video_path} (Frames có người: {len(frame_number_list)})")
-        video_queue.put((video_id, video_end_time, video_path, person_list))
+        video_queue.put((video_id, video_end_time, video_path, person_list, action_list))
 
         index += 1
 
 
 def main():
     print("🚀 Bắt đầu quay video...")
-    cap = cv2.VideoCapture(0)
+    cap = cv2.VideoCapture(r"C:\Users\admin\Downloads\output_video.mp4")
 
     if not cap.isOpened():
         print("❌ Không thể mở camera")

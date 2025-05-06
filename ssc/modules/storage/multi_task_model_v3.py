@@ -159,7 +159,6 @@ def main():
     pose_detector = mp.solutions.pose.Pose(min_detection_confidence=0.5, min_tracking_confidence=0.5)
     mp_to_coco_map = config.MP_TO_COCO_MAP
     buffer_window = []
-    print('-----------------------------')
 
     cap = cv2.VideoCapture(config.URL_CAM)
     if not cap.isOpened():
@@ -175,8 +174,6 @@ def main():
                                            pose_detector, lstm_classifier, LABELS, mp_to_coco_map, buffer_window,
                                            device)
         
-        print("---> name", name_f_e_list)
-        print("---> action", name_action_list)
         # Đầu ra multy_task_model có dạng (tên người và tên hành vi): out, name_list, face_boxes, action_list, person_boxes
         cv2.imshow('MultiTask Test', out)
         if cv2.waitKey(1) & 0xFF == ord('q'):
@@ -186,5 +183,4 @@ def main():
     cv2.destroyAllWindows()
 
 if __name__ == '__main__':
-    print('alo')
     main()

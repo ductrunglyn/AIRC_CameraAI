@@ -45,6 +45,6 @@ def compare_faces(faces, model, class_names):
 
     end_time_face = time.time()  # Kết thúc đo thời gian nhận diện khuôn mặt
     face_recognition_time = end_time_face - start_time_face
-    print(f"Thời gian nhận diện khuôn mặt: {face_recognition_time:.4f} giây")
+    # print(f"Thời gian nhận diện khuôn mặt: {face_recognition_time:.4f} giây")
 
     return results
