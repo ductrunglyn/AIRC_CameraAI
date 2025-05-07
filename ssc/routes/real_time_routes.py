@@ -40,12 +40,12 @@ def check_camera():
         return jsonify({'status': False, 'message': 'camera_url không hợp lệ'}), 400
 
     # Nếu là RTSP thì kiểm tra nhanh cổng trước
-    if isinstance(source, str) and source.startswith('rtsp://'):
-        if not quick_rtsp_check(source, timeout=2):
-            return jsonify({'status': False, 'message': 'Không kết nối được tới cổng RTSP'}), 400
+    # if isinstance(source, str) and source.startswith('rtsp://'):
+    #     if not quick_rtsp_check(source, timeout=2):
+    #         return jsonify({'status': False, 'message': 'Không kết nối được tới cổng RTSP'}), 400
 
     # Thử lấy frame với timeout
-    result = check_camera_with_timeout(source, timeout=5)
+    result = check_camera_with_timeout(source, timeout=15)
     status_code = 200 if result['status'] else 400
     return jsonify(result), status_code
 
