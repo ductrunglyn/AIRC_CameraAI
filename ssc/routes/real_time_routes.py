@@ -4,7 +4,7 @@ from flask import Flask, Response, request, jsonify
 from flask_socketio import SocketIO
 import redis
 from urllib.parse import urlparse
-
+from flask_cors import CORS
 current_dir = os.path.dirname(__file__)
 project_root = os.path.abspath(os.path.join(current_dir, "../../"))
 sys.path.append(project_root)
@@ -12,6 +12,7 @@ sys.path.append(project_root)
 from ssc.services.camera_service import *
 
 app = Flask(__name__)
+CORS(app, origins=["http://localhost:3000"])
 socketio = SocketIO(app, cors_allowed_origins="*")
 
 redis_client = redis.StrictRedis(host="localhost", port=6379, db=0)
