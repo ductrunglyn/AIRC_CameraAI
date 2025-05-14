@@ -19,6 +19,12 @@ cameraRouter.get(
     asyncHandler(cameraController.listAllCameras)
 );
 
+// New route for video streaming - no ID needed since there's only one stream
+cameraRouter.get(
+    "/stream",
+    [],
+    asyncHandler(cameraController.streamVideo)
+);
 cameraRouter.get(
     "/:id",
     [
@@ -28,6 +34,7 @@ cameraRouter.get(
     ],
     asyncHandler(cameraController.getCameraById)
 );
+
 
 cameraRouter.post(
     "/",

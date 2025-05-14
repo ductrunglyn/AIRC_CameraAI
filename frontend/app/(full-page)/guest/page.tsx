@@ -14,10 +14,10 @@ import { Menubar } from 'primereact/menubar';
 import { Sidebar } from 'primereact/sidebar';
 import { TabView, TabPanel } from 'primereact/tabview';
 import { Tag } from 'primereact/tag';
-import io, { Socket } from 'socket.io-client';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import io from 'socket.io-client';
 
 export default function GuestPage() {
     const [isConnected, setIsConnected] = useState(false);
@@ -30,13 +30,33 @@ export default function GuestPage() {
     const [lastMotionTime, setLastMotionTime] = useState<string>('Không có');
     const [recordingStatus, setRecordingStatus] = useState<'active' | 'inactive'>('inactive');
     const [cameraTransition, setCameraTransition] = useState(false);
-    const socketRef = useRef<typeof Socket | null>(null);
+    const [logs, setLogs] = useState<{message: string, type: 'info' | 'error' | 'warning' | 'success', timestamp: string}[]>([]);
+    const [showLogs, setShowLogs] = useState(false);
+    const socketRef = useRef<any>(null);
     const videoRef = useRef<HTMLImageElement>(null);
+    const iframeRef = useRef<HTMLImageElement>(null);
+    const [useIframeApproach, setUseIframeApproach] = useState(false);
     const router = useRouter();
+    
+    // Custom logging function to track logs in state
+    const addLog = (message: string, type: 'info' | 'error' | 'warning' | 'success' = 'info') => {
+        const timestamp = new Date().toLocaleTimeString();
+        console.log(`%c[Stream][${type.toUpperCase()}] ${message}`, 
+            `color: ${type === 'error' ? '#F44336' : type === 'warning' ? '#FF9800' : 
+            type === 'success' ? '#4CAF50' : '#2196F3'}; font-weight: bold;`);
+        
+        setLogs(prevLogs => {
+            const newLogs = [...prevLogs, {message, type, timestamp}];
+            // Keep only the last 20 logs
+            return newLogs.slice(-20);
+        });
+    };
     
     // Function to handle camera switching with transition effect
     const handleCameraSwitch = (index: number) => {
         if (index === activeCamera) return;
+        
+        addLog(`Switching to camera ${index + 1}`, 'info');
         
         // Start transition effect
         setCameraTransition(true);
@@ -44,6 +64,16 @@ export default function GuestPage() {
         // Change camera after a short delay
         setTimeout(() => {
             setActiveCamera(index);
+            
+            // Update connection status based on camera selection
+            if (index === 0) {
+                // Main camera starts in loading state
+                setIsLoading(true);
+            } else {
+                // For placeholder cameras, always show as connected in demo
+                setIsConnected(true);
+                setIsLoading(false);
+            }
             
             // End transition effect after camera has changed
             setTimeout(() => {
@@ -54,7 +84,7 @@ export default function GuestPage() {
     
     // Camera data for the multi-camera view
     const cameras = [
-        { id: 1, name: 'Camera Chính', status: 'online', url: 'http://localhost:5000/video_feed' },
+        { id: 1, name: 'Camera Chính', status: 'online', url: 'http://localhost:2003/api/cameras/stream' },
         { id: 2, name: 'Camera Phụ 1', status: 'online', url: '/layout/images/camera-placeholder-1.jpg' },
         { id: 3, name: 'Camera Phụ 2', status: 'online', url: '/layout/images/camera-placeholder-2.jpg' },
         { id: 4, name: 'Camera Phụ 3', status: 'online', url: '/layout/images/camera-placeholder-3.jpg' }
@@ -93,8 +123,24 @@ export default function GuestPage() {
     ];
 
     useEffect(() => {
-        // Set video URL with timestamp to prevent caching
-        setVideoUrl(`http://localhost:5000/video_feed`);
+        // Log initial component mount
+        addLog('Trang camera guest đã khởi tạo', 'info');
+        
+        // Initialize HTTP streaming connection
+        initializeHTTPStream();
+        
+        // Add a timer to check for loading status after initial render
+        const initialLoadingTimer = setTimeout(() => {
+            if (isLoading) {
+                addLog('Quá thời gian kết nối, thử phương pháp khác', 'warning');
+                setIsLoading(false);
+                // Try to check connection by forcing a reload
+                if (videoRef.current) {
+                    addLog('Thử lại tải feed video', 'info');
+                    videoRef.current.src = `http://localhost:2003/api/cameras/stream`;
+                }
+            }
+        }, 5000);
         
         // Simulate motion detection (for demo purposes)
         const motionInterval = setInterval(() => {
@@ -102,6 +148,7 @@ export default function GuestPage() {
             if (shouldDetectMotion) {
                 setMotionDetected(true);
                 setLastMotionTime(new Date().toLocaleTimeString());
+                addLog('Phát hiện chuyển động', 'warning');
                 
                 // Reset motion detection after 5 seconds
                 setTimeout(() => {
@@ -109,58 +156,67 @@ export default function GuestPage() {
                 }, 5000);
             }
         }, 15000);
-
-        // Khởi tạo kết nối Socket.IO
-        socketRef.current = io('http://localhost:5000', {
-            transports: ['websocket'],
-            reconnection: true,
-            reconnectionAttempts: 5,
-            reconnectionDelay: 1000
-        });
-
-        // Xử lý sự kiện kết nối
-        socketRef.current.on('connect', () => {
-            console.log('Connected to server');
-            setIsConnected(true);
-            setIsLoading(false);
-        });
-
-        // Xử lý sự kiện ngắt kết nối
-        socketRef.current.on('disconnect', () => {
-            console.log('Disconnected from server');
-            setIsConnected(false);
-        });
-
-        // Xử lý sự kiện lỗi
-        socketRef.current.on('connect_error', (error: any) => {
-            console.error('Connection error:', error);
-            setError('Không thể kết nối đến server');
-            setIsLoading(false);
-        });
-
-        // Cleanup khi component unmount
+        
+        // Cleanup when component unmounts
         return () => {
+            addLog('Trang đang được đóng, dọn dẹp tài nguyên', 'info');
             if (socketRef.current) {
                 socketRef.current.disconnect();
             }
             clearInterval(motionInterval);
+            clearTimeout(initialLoadingTimer);
         };
-    }, []);
+    }, []); // No dependencies to avoid re-running
+    
+    // Initialize HTTP streaming - uses the yield-based generator in the backend
+    const initializeHTTPStream = () => {
+        setIsLoading(true);
+        setError(null);
+        
+        // Use a fixed URL as requested by the user
+        const streamUrl = `http://localhost:2003/api/cameras/stream`;
+        addLog(`Khởi tạo stream camera: ${streamUrl}`, 'info');
+        setVideoUrl(streamUrl);
+        
+        // Force a manual timeout to reset loading state if it doesn't change
+        setTimeout(() => {
+            if (isLoading) {
+                addLog('Hết thời gian kết nối, tự động chuyển sang chế độ dự phòng', 'warning');
+                setIsLoading(false);
+                // If still loading after timeout, consider switching to iframe approach
+                setUseIframeApproach(true);
+            }
+        }, 3000);
+    };
 
     // Xử lý lỗi tải hình ảnh
-    const handleImageError = () => {
-        console.error('Failed to load video feed');
+    const handleImageError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+        addLog('Lỗi tải video stream', 'error');
+        
         setError('Không thể tải video stream. Hãy kiểm tra console để biết thêm chi tiết.');
+        setIsLoading(false);
+        setIsConnected(false);
+        
+        // Try an alternative approach after error
+        setTimeout(() => {
+            if (videoRef.current) {
+                addLog('Thử phương pháp tải thay thế', 'info');
+                // Setting the crossOrigin attribute to anonymous might help with CORS issues
+                videoRef.current.crossOrigin = "anonymous";
+            }
+        }, 1000);
     };
 
     // Thử tải lại hình ảnh khi có lỗi
     const retryLoadingImage = () => {
         setError(null);
         setIsLoading(true);
-        setVideoUrl(`http://localhost:5000/video_feed?t=${new Date().getTime()}`);
-        setTimeout(() => {
-            setIsLoading(false);
-        }, 1000);
+        setIsConnected(false);
+     
+        addLog('Đang thử kết nối lại video feed', 'info');
+        
+        // Reconnect to the stream
+        initializeHTTPStream();
     };
 
     const handleLogin = () => {
@@ -301,6 +357,46 @@ export default function GuestPage() {
                     
                     <div className="grid grid-nogutter">
                         <div className="col-12 mx-auto" style={{ maxWidth: '1000px' }}>
+                            {/* Camera Control Bar */}
+                            <div className="flex justify-content-between align-items-center mb-2">
+                                <div className="flex align-items-center">
+                                    <Badge value={isConnected ? "ONLINE" : "OFFLINE"} 
+                                           severity={isConnected ? "success" : "danger"} 
+                                           className="mr-2" />
+                                    <span className="font-medium">{isLoading ? "Đang kết nối..." : isConnected ? "Kết nối thành công" : "Mất kết nối"}</span>
+                                </div>
+                                <Button 
+                                    icon={showLogs ? "pi pi-times" : "pi pi-list"} 
+                                    className="p-button-rounded p-button-text p-button-sm" 
+                                    onClick={() => setShowLogs(!showLogs)}
+                                    tooltip={showLogs ? "Ẩn nhật ký" : "Hiện nhật ký"}
+                                    tooltipOptions={{ position: 'left' }}
+                                />
+                            </div>
+                            
+                            {/* Logs Panel (conditionally rendered) */}
+                            {showLogs && (
+                                <div className="mb-3 surface-card p-3 border-round shadow-2 overflow-y-auto" style={{ maxHeight: '200px' }}>
+                                    <h3 className="text-lg font-medium mb-2">Nhật ký hoạt động</h3>
+                                    {logs.length > 0 ? (
+                                        <ul className="list-none p-0 m-0">
+                                            {logs.map((log, idx) => (
+                                                <li key={idx} className={`mb-1 text-sm ${
+                                                    log.type === 'error' ? 'text-red-500' : 
+                                                    log.type === 'warning' ? 'text-orange-500' : 
+                                                    log.type === 'success' ? 'text-green-500' : 
+                                                    'text-blue-500'
+                                                }`}>
+                                                    <span className="font-medium">[{log.timestamp}]</span> {log.message}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <p className="text-500 text-sm">Chưa có nhật ký nào</p>
+                                    )}
+                                </div>
+                            )}
+                            
                             {/* Main Camera View */}
                             <div className="video-container shadow-8 border-round-xl overflow-hidden mb-3 relative">
                                 <div className={`camera-transition-overlay ${cameraTransition ? 'active' : ''}`}></div>
@@ -316,27 +412,78 @@ export default function GuestPage() {
                                     </div>
                                 ) : (
                                     <div className={`camera-view ${cameraTransition ? 'transitioning' : ''}`}>
-                                        <img
-                                            ref={videoRef}
-                                            src={cameras[activeCamera].url}
-                                            alt="Video Feed"
-                                            className="w-full h-full object-cover"
-                                            onError={handleImageError}
-                                        />
+                                        {activeCamera === 0 ? (
+                                            // For the main camera, use HTTP stream with potential iframe fallback
+                                            useIframeApproach ? (
+                                                <div className="relative w-full h-full">
+                                                    <img
+                                                        ref={iframeRef}
+                                                        src={videoUrl}
+                                                        alt="Video Feed"
+                                                        className="w-full h-full border-0"
+                                                        style={{ backgroundColor: '#000', objectFit: 'contain' }}
+                                                        onLoad={() => {
+                                                            addLog('Đã tải feed video dự phòng thành công', 'success');
+                                                            setIsConnected(true);
+                                                            setIsLoading(false);
+                                                            setError(null);
+                                                        }}
+                                                        onError={(e) => {
+                                                            addLog('Lỗi tải video dự phòng', 'error');
+                                                            handleImageError(e);
+                                                        }}
+                                                        crossOrigin="anonymous"
+                                                    />
+                                                </div>
+                                            ) : (
+                                                <img
+                                                    ref={videoRef}
+                                                    src={videoUrl}
+                                                    alt="Video Feed"
+                                                    className="w-full h-full"
+                                                    onError={handleImageError}
+                                                    onLoad={(e) => {
+                                                        addLog('Đã tải feed video thành công', 'success');
+                                                        setIsConnected(true);
+                                                        setIsLoading(false); 
+                                                        setError(null);
+                                                    }}
+                                                    crossOrigin="anonymous"
+                                                    style={{ objectFit: 'contain' }}
+                                                />
+                                            )
+                                        ) : (
+                                            // For other cameras, just show the static image
+                                            <img
+                                                src={cameras[activeCamera].url}
+                                                alt={`Camera ${activeCamera + 1}`}
+                                                className="w-full h-full object-cover"
+                                            />
+                                        )}
                                     </div>
                                 )}
-
                                 
                                 <div className="absolute bottom-0 left-0 right-0 flex justify-content-between align-items-center p-3 bg-black-alpha-50">
                                     <div className="flex align-items-center gap-2">
                                         <Badge value={isConnected ? "LIVE" : "OFFLINE"} severity={isConnected ? "success" : "danger"} />
                                         <span className="text-white font-medium">{cameras[activeCamera].name}</span>
                                     </div>
-                                    <Button
-                                        icon="pi pi-refresh"
-                                        className="p-button-rounded p-button-text p-button-sm text-white"
-                                        onClick={retryLoadingImage}
-                                    />
+                                    <div className="flex gap-2">
+                                        {activeCamera === 0 && (
+                                            <Button
+                                                icon={useIframeApproach ? "pi pi-image" : "pi pi-window-maximize"}
+                                                className="p-button-rounded p-button-text p-button-sm text-white"
+                                                onClick={() => setUseIframeApproach(!useIframeApproach)}
+                                                tooltip={useIframeApproach ? "Chuyển sang chế độ hình ảnh" : "Chuyển sang chế độ iframe"}
+                                                tooltipOptions={{ position: 'top' }}
+                                            />
+                                        )}
+                                        <Button
+                                            icon="pi pi-refresh"
+                                            className="p-button-rounded p-button-text p-button-sm text-white"
+                                            onClick={retryLoadingImage}
+                                        />
+                                    </div>
                                 </div>
                             </div>
                             

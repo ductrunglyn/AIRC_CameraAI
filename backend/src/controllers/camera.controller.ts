@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { raw, Request, Response } from "express";
 import { CameraService } from "../services/camera.service";
 import {
     CreateCameraSchema,
@@ -8,13 +8,74 @@ import {
 import NotFoundError from "../errors/not-found.error";
 import { idSchema } from "../validation/objectid.validation";
 import { connect } from "mongoose";
+import { createClient, RESP_TYPES } from "redis";
+import { logger } from "../config/logger";
 
 export class CameraController {
     private readonly cameraService: CameraService;
+    private redisClient: any;
+    private isRedisConnected: boolean = false;
+    private redisReconnectAttempts: number = 0;
+    private maxReconnectAttempts: number = 5;
 
     constructor() {
         this.cameraService = new CameraService();
+        this.connectToRedis();
     }
+
+    private connectToRedis = async () => {
+        try {
+            // Initialize Redis client with connection options
+            this.redisClient = createClient({
+                url: process.env.REDIS_URL || 'redis://localhost:6379',
+                socket: {
+                    reconnectStrategy: (retries) => {
+                        this.redisReconnectAttempts = retries;
+                        if (retries >= this.maxReconnectAttempts) {
+                            logger.error(`Maximum Redis reconnection attempts (${this.maxReconnectAttempts}) reached`);
+                            return new Error('Maximum reconnection attempts reached');
+                        }
+                        // Reconnect after increasing delay (exponential backoff)
+                        return Math.min(retries * 100, 3000);
+                    },
+                    connectTimeout: 10000, // 10 seconds
+                }
+            }).withTypeMapping({
+                [RESP_TYPES.BLOB_STRING]: Buffer
+            });
+
+            // Set up event handlers
+            this.redisClient.on('connect', () => {
+                logger.info('Redis: Connection established');
+            });
+
+            this.redisClient.on('ready', () => {
+                logger.info('Redis: Client is ready');
+                this.isRedisConnected = true;
+                this.redisReconnectAttempts = 0;
+            });
+
+            this.redisClient.on('error', (err: Error) => {
+                logger.error('Redis Error:', err);
+                this.isRedisConnected = false;
+            });
+
+            this.redisClient.on('end', () => {
+                logger.info('Redis: Connection ended');
+                this.isRedisConnected = false;
+            });
+
+            this.redisClient.on('reconnecting', () => {
+                logger.info(`Redis: Reconnecting... Attempt ${this.redisReconnectAttempts + 1}`);
+            });
+
+            // Connect to Redis
+            await this.redisClient.connect();
+        } catch (err) {
+            logger.error('Failed to connect to Redis:', err);
+            this.isRedisConnected = false;
+        }
+    };
 
     createCamera = async (req: Request, res: Response): Promise<void> => {
         const userId = req.userData ? req.userData.userId : null;
@@ -139,5 +200,151 @@ export class CameraController {
     //     });
     // };
 
+    streamVideo = async (req: Request, res: Response): Promise<void> => {
+        try {
+            // Check if Redis is connected
+            if (!this.isRedisConnected) {
+                logger.warn('Redis is not connected, attempting to reconnect...');
+                try {
+                    // Try to reconnect if not already at max attempts
+                    if (this.redisReconnectAttempts < this.maxReconnectAttempts) {
+                        await this.connectToRedis();
+                    }
+                    
+                    // Even if not connected, we'll proceed with the streaming
+                    // The generator will attempt to reconnect
+                    if (!this.isRedisConnected) {
+                        logger.warn('Proceeding with streaming despite Redis connection issues');
+                    }
+                } catch (err) {
+                    logger.error('Failed to reconnect to Redis:', err);
+                    // Still proceed with streaming
+                    logger.warn('Proceeding with streaming despite Redis connection issues');
+                }
+            }
+
+            // Set up headers for MJPEG streaming
+            res.setHeader('Content-Type', 'multipart/x-mixed-replace; boundary=frame');
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+            res.setHeader('Connection', 'keep-alive');
+            res.setHeader('Pragma', 'no-cache');
+            res.setHeader('Transfer-Encoding', 'chunked');
+            res.setHeader('X-Accel-Buffering', 'no'); // Disable Nginx buffering
+            
+            // Flag to track if client is still connected
+            let isClientConnected = true;
+            
+            // Handle client disconnect
+            req.on('close', () => {
+                logger.info('Client disconnected from stream');
+                isClientConnected = false;
+            });
+            
+            logger.info('Starting video stream...');
+            // Use generator function to yield frames
+            const frameGenerator = this.createFrameGenerator();
+            
+            // Process frames as they become available
+            for await (const frameBytes of frameGenerator) {
+                // Break the loop if client disconnected
+                if (!isClientConnected) {
+                    logger.info('Client disconnected, stopping stream');
+                    break;
+                }
+                
+                if (frameBytes && !res.writableEnded) {
+
+                    try {
+                        // Send frame with proper MIME boundary
+                        res.write('--frame\r\n');
+                        res.write('Content-Type: image/jpeg\r\n\r\n');
+                        res.write(frameBytes);
+                        res.write('\r\n');
+                        // logger.info('Frame sent to client');
+                        // logger.debug(`Frame type: ${frameBytes instanceof Buffer ? 'Buffer' : typeof frameBytes}`);
+                    } catch (writeError) {
+                        logger.error('Error writing to response stream:', writeError);
+                        break;
+                    }
+                }
+            }
+            
+            // End response if not ended already
+            if (!res.writableEnded) {
+                logger.info('Ending video stream');
+                res.end();
+            }
+        } catch (error) {
+            logger.error('Error in video stream:', error);
+            if (!res.writableEnded) {
+                res.status(500).end();
+            }
+        }
+    };
     
+    // Generator function that yields frames from Redis
+    private async *createFrameGenerator() {
+        let reconnectAttempt = 0;
+        const maxReconnectDelay = 5000; // Maximum reconnect delay in ms
+        
+        while (true) {
+            try {
+                // Check if Redis is still connected
+                if (!this.isRedisConnected) {
+                    // Instead of ending the generator, attempt to reconnect
+                    logger.warn('Redis connection lost during streaming, attempting to reconnect...');
+                    
+                    try {
+                        // Try to reconnect to Redis
+                        await this.redisClient.connect();
+                        this.isRedisConnected = true;
+                        reconnectAttempt = 0;
+                        logger.info('Successfully reconnected to Redis');
+                    } catch (reconnectError) {
+                        // If reconnection fails, delay with exponential backoff
+                        reconnectAttempt++;
+                        const reconnectDelay = Math.min(
+                            100 * Math.pow(2, reconnectAttempt),
+                            maxReconnectDelay
+                        );
+                        logger.error(`Failed to reconnect to Redis (attempt ${reconnectAttempt}), retrying in ${reconnectDelay}ms`);
+                        
+                        // Yield an empty frame or a "connection lost" placeholder image if available
+                        // This keeps the stream alive but shows no content
+                        
+                        // Wait before next attempt
+                        await new Promise(resolve => setTimeout(resolve, reconnectDelay));
+                        continue; // Skip to the next iteration
+                    }
+                }
+                
+                // Get frame from Redis using the correct method for binary data
+                const frameBuffer = await this.redisClient.get('latest_frame', { returnBuffers: true });
+                
+                if (!frameBuffer) {
+                    // If no frame available, wait a bit and continue
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    continue;
+                }
+                
+                // console.log('Buffer:', frameBuffer instanceof Buffer); // true
+                // console.log('Hex:', frameBuffer.slice(0, 20).toString('hex'));
+                
+                yield frameBuffer;
+                
+                // Add a small delay between frames (20 FPS)
+                await new Promise(resolve => setTimeout(resolve, 50));
+            } catch (error: unknown) {
+                logger.error('Error getting frame from Redis:', error);
+                
+                // If the error is related to Redis connection, mark as disconnected
+                if (error instanceof Error && error.message.includes('connection')) {
+                    this.isRedisConnected = false;
+                }
+                
+                // Continue trying on error, but add a slightly longer delay
+                await new Promise(resolve => setTimeout(resolve, 200));
+            }
+        }
+    }
 }
