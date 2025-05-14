@@ -18,6 +18,8 @@ import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
 
+const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
 interface Person {
     _id: string;
     person_id: string;
@@ -64,7 +66,7 @@ const PersonManagements = () => {
     const fetchPersons = async () => {
         try {
             setLoading(true);
-            const response = await axios.get<ApiResponse>(`http://localhost:8080/api/persons`);
+            const response = await axios.get<ApiResponse>(`${NEXT_PUBLIC_API_BASE_URL}/persons`);
 
             if (response.data.success) {
                 setPersons(response.data.data);

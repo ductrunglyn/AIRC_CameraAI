@@ -10,7 +10,7 @@ current_dir = os.path.dirname(__file__)
 project_root = os.path.abspath(os.path.join(current_dir, "../../"))
 sys.path.append(project_root)
 
-import config
+import modules.face_model.config as config
 from modules.face_model import face_recognition
 from modules.face_model import face_people_detect
 

@@ -3,7 +3,7 @@ import numpy as np
 import tensorflow as tf
 from .FaceRecognitionAIRC.src import facenet
 import collections
-import config
+from ..multi_task import config
 import time
 
 # Khởi tạo mô hình nhận diện khuôn mặt

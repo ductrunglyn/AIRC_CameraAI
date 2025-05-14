@@ -13,6 +13,8 @@ import { Timeline } from 'primereact/timeline';
 import { Card } from 'primereact/card';
 import axios from 'axios';
 
+const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
 interface Camera {
     camera_id: string;
     camera_code: string;
@@ -129,7 +131,7 @@ const CameraManagement = () => {
     const fetchCameras = async () => {
         try {
             setLoading(true);
-            const response = await fetch('http://localhost:8080/api/cameras');
+            const response = await fetch(`${NEXT_PUBLIC_API_BASE_URL}/cameras`);
             if (!response.ok) {
                 throw new Error(`Lỗi: ${response.status}`);
             }
@@ -326,7 +328,7 @@ const CameraManagement = () => {
                 };
 
                 // Gọi API để thêm camera
-                const response = await fetch('http://localhost:8080/api/cameras', {
+                const response = await fetch(`${NEXT_PUBLIC_API_BASE_URL}/cameras`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -388,7 +390,7 @@ const CameraManagement = () => {
                 };
 
                 // Gọi API để cập nhật camera
-                const response = await fetch(`http://localhost:8080/api/cameras/${editingCamera.camera_id}`, {
+                const response = await fetch(`${NEXT_PUBLIC_API_BASE_URL}/cameras/${editingCamera.camera_id}`, {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json'
@@ -431,7 +433,7 @@ const CameraManagement = () => {
     const deleteCamera = async (cameraId: string) => {
         try {
             // Gọi API để xóa camera
-            const response = await fetch(`http://localhost:8080/api/cameras/${cameraId}`, {
+            const response = await fetch(`${NEXT_PUBLIC_API_BASE_URL}/cameras/${cameraId}`, {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json'

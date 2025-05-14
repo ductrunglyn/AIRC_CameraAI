@@ -3,7 +3,7 @@ import numpy as np
 import tensorflow as tf
 from modules.face_model.src import facenet
 import collections
-import config
+from ..face_model import config
 import time
 
 # Khởi tạo mô hình nhận diện khuôn mặt

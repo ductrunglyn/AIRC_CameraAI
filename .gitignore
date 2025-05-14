@@ -1,7 +1,9 @@
+# Python
 __pycache__
 .env
 *.txt
 *.mp4
+videos/
 Models/
 *.pt
 *.rar

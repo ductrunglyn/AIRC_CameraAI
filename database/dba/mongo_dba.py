@@ -7,7 +7,7 @@ from pymongo import UpdateOne, DeleteOne
 
 
 current_dir = os.path.dirname(__file__)
-project_root = os.path.abspath(os.path.join(current_dir, "../../"))
+project_root = os.path.abspath(os.path.join(current_dir, "../../../"))
 sys.path.append(project_root)
 
 from utils.util import normalize_id

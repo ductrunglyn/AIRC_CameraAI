@@ -9,7 +9,7 @@ from save_metadata import create_video, save_video, create_frame, save_frame, up
 import cloudinary
 import cloudinary.uploader
 from dotenv import load_dotenv
-from face_rec_model import get_id, load_models
+from modules.face_model.face_rec_model import get_id, load_models
 
 # Load biến môi trường
 load_dotenv()

@@ -1,4 +1,4 @@
-from storage.face_rec_model import get_id, load_models
+from modules.face_model.face_rec_model import get_id, load_models
 
 class ModelProcessor:
     def __init__(self, model=None):

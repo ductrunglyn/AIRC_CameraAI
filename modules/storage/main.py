@@ -6,17 +6,15 @@ import threading
 import json
 import mediapipe as mp
 from datetime import datetime, timezone
-from flask import Flask, Response, render_template
-from flask_socketio import SocketIO
 import redis
-from .save_metadata import create_video, save_video, update_video
 import cloudinary
 import cloudinary.uploader
+
 from dotenv import load_dotenv
-# from .face_rec_model import process_frame#, load_models
-from modules.storage.multi_task_model_v3 import multy_task_model, load_models
-# import config
-from modules.multi_task import config
+from ..multi_task import config
+
+from .save_metadata import create_video, save_video, update_video
+from ..multi_task.multi_task_model_v3 import multy_task_model, load_models
 
 # Load biến môi trường
 load_dotenv()
@@ -36,9 +34,6 @@ redis_client = redis.StrictRedis(host="localhost", port=6379, db=0)
 AUTO_CLEANUP = True
 VIDEO_DIR = r"videos"
 os.makedirs(VIDEO_DIR, exist_ok=True)
-
-app = Flask(__name__)
-socketio = SocketIO(app)
 
 current_frame = None
 
@@ -274,20 +269,3 @@ def generate_stream():
                 b"Content-Type: image/jpeg\r\n\r\n" + frame_bytes + b"\r\n"
             )
         time.sleep(0.05)  # Reduce load on Redis
-
-
-@app.route("/index")
-def index():
-    return render_template("index.html")
-
-
-@app.route("/video_feed")
-def video_feed():
-    return Response(
-        generate_stream(), mimetype="multipart/x-mixed-replace; boundary=frame"
-    )
-
-
-# if __name__ == '__main__':
-#     main()
-#     socketio.run(app, debug=True)

@@ -21,6 +21,8 @@ import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
 
+const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
 // Define labels for behaviors
 const LABELS_ACTION = {
     0: "JUMPING",
@@ -103,7 +105,7 @@ const QuanLyVideo = () => {
     const fetchVideos = async (page: number, limit: number) => {
         try {
             setLoading(true);
-            const response = await axios.get<ApiResponse>(`http://localhost:8080/api/videos?page=${page}&limit=${limit}`);
+            const response = await axios.get<ApiResponse>(`${NEXT_PUBLIC_API_BASE_URL}/videos?page=${page}&limit=${limit}`);
 
             if (response.data.success) {
                 setVideos(response.data.data);
@@ -216,7 +218,7 @@ const QuanLyVideo = () => {
     const fetchPersons = async () => {
         try {
             setLoadingPersons(true);
-            const response = await axios.get('http://localhost:8080/api/persons');
+            const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/persons`);
             if (response.data.success) {
                 setAvailablePersons(response.data.data);
             }
@@ -235,7 +237,7 @@ const QuanLyVideo = () => {
 
     const fetchCameras = async () => {
         try {
-            const response = await axios.get('http://localhost:8080/api/cameras');
+            const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/cameras`);
             if (response.data.success) {
                 const cameras = response.data.data.map((camera: any) => ({
                     ...camera,
@@ -297,7 +299,7 @@ const QuanLyVideo = () => {
             };
 
             const response = await axios.put(
-                `http://localhost:8080/api/videos/${editedVideo._id}`,
+                `${NEXT_PUBLIC_API_BASE_URL}/videos/${editedVideo._id}`,
                 updatePayload
             );
 
@@ -679,7 +681,7 @@ const QuanLyVideo = () => {
         if (!videoToDelete) return;
         
         try {
-            const response = await axios.delete(`http://localhost:8080/api/videos/${videoToDelete._id}`);
+            const response = await axios.delete(`${NEXT_PUBLIC_API_BASE_URL}/videos/${videoToDelete._id}`);
             
             if (response.data.success) {
                 toast.current.show({

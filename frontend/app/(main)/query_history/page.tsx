@@ -19,6 +19,8 @@ import { Tooltip } from 'primereact/tooltip';
 import { ToggleButton } from 'primereact/togglebutton';
 import { Divider } from 'primereact/divider';
 
+const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
 // Định nghĩa các interface cho dữ liệu
 interface Person {
     person_id: string;
@@ -713,7 +715,7 @@ const EventDataTable: React.FC = () => {
                 queryParams.append('q', globalFilterValue);
             }
 
-            const response = await fetch(`http://localhost:8080/api/videos?${queryParams.toString()}`);
+            const response = await fetch(`${NEXT_PUBLIC_API_BASE_URL}/videos?${queryParams.toString()}`);
 
             if (!response.ok) {
                 throw new Error('Lỗi khi tải dữ liệu');

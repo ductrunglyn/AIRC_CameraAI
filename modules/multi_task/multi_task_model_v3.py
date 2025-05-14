@@ -1,5 +1,6 @@
 import os
 import pickle
+import sys
 
 from ultralytics import YOLO
 # Suppress TensorFlow and oneDNN logs
@@ -7,9 +8,8 @@ os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 os.environ['TF_ENABLE_ONEDNN_OPTS'] = '0'
 
 import cv2
-import config
-import face_people_detect
-import face_recognition
+from modules.multi_task import face_people_detect
+from modules.multi_task import face_recognition
 import torch
 import torch.nn.functional as F
 import mediapipe as mp
@@ -17,8 +17,9 @@ import tensorflow as tf
 # Disable eager execution for compatibility
 tf.compat.v1.disable_eager_execution()
 
-from HumanActionRecognition.src.lstm import ActionClassificationLSTM, WINDOW_SIZE
-from HumanActionRecognition.src.utils import draw_keypoints
+from modules.multi_task.HumanActionRecognition.src.lstm import ActionClassificationLSTM, WINDOW_SIZE
+from modules.multi_task.HumanActionRecognition.src.utils import draw_keypoints
+from modules.multi_task import config
 
 # Vẽ bounding box và nhãn
 def draw_box_with_label(img, x1, y1, x2, y2, label, color=(0, 255, 0), y_offset=15):
@@ -153,7 +154,6 @@ def main():
     pose_detector = mp.solutions.pose.Pose(min_detection_confidence=0.5, min_tracking_confidence=0.5)
     mp_to_coco_map = config.MP_TO_COCO_MAP
     buffer_window = []
-    print('-----------------------------')
 
     cap = cv2.VideoCapture(config.URL_CAM)
     if not cap.isOpened():
@@ -169,8 +169,6 @@ def main():
                                            pose_detector, lstm_classifier, LABELS, mp_to_coco_map, buffer_window,
                                            device)
         
-        print("---> name", name_f_e_list)
-        print("---> action", name_action_list)
         # Đầu ra multy_task_model có dạng (tên người và tên hành vi): out, name_list, face_boxes, action_list, person_boxes
         cv2.imshow('MultiTask Test', out)
         if cv2.waitKey(1) & 0xFF == ord('q'):
@@ -178,7 +176,6 @@ def main():
 
     cap.release()
     cv2.destroyAllWindows()
-print('alooooo')
+
 if __name__ == '__main__':
-    print('alo')
     main()
