@@ -13,7 +13,9 @@ import pickle
 import align.detect_face
 import numpy as np
 import cv2
+import os
 
+BASE_DIR = os.path.dirname(__file__)
 
 def main():
     parser = argparse.ArgumentParser()
@@ -25,8 +27,8 @@ def main():
     THRESHOLD = [0.6, 0.7, 0.7]
     FACTOR = 0.709
     INPUT_IMAGE_SIZE = 160
-    CLASSIFIER_PATH = 'ssc/modules/face_recognition/Models/facemodel.pkl'
-    FACENET_MODEL_PATH = 'ssc/modules/face_recognition/Models/20180402-114759.pb'
+    CLASSIFIER_PATH = os.path.join(BASE_DIR, "Models", "facemodel.pkl")
+    FACENET_MODEL_PATH = os.path.join(BASE_DIR, "Models", "20180402-114759.pb")
 
     # Load custom classifier
     with open(CLASSIFIER_PATH, 'rb') as file:

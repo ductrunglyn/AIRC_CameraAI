@@ -21,6 +21,7 @@ from modules.multi_task import config
 # Load biến môi trường
 load_dotenv()
 URL_CAM = os.getenv("URL_CAM")
+CAM_2 = os.getenv("CAM_2")
 
 # Cấu hình Cloudinary
 cloudinary.config(
