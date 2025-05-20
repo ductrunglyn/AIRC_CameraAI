@@ -6,7 +6,7 @@ import {
 } from "../validation/camera.validation";
 import ConflictError from "../errors/conflict.error";
 import { CameraTestIndexRepository } from "../repositories/camera-test-index.repository";
-import { TestIndexRepository } from "../repositories/test-index.repository";
+// import { TestIndexRepository } from "../repositories/test-index.repository";
 import NotFoundError from "../errors/not-found.error";
 import { WorkstationRepository } from "../repositories/workstation.repository";
 import BadGatewayError from "../errors/bad-gateway.error";
@@ -19,14 +19,14 @@ import { IWorkstation } from "../interfaces/workstation.interface";
 export class CameraService {
   private readonly cameraRepository: CameraRepository;
   private readonly cameraTestIndexRepository: CameraTestIndexRepository;
-  private readonly testIndexRepository: TestIndexRepository;
+  // private readonly testIndexRepository: TestIndexRepository;
   private readonly workstationRepository: WorkstationRepository;
   private readonly sampleTypeRepository: SampleTypeRepository;
 
   constructor() {
     this.cameraRepository = new CameraRepository();
     this.cameraTestIndexRepository = new CameraTestIndexRepository();
-    this.testIndexRepository = new TestIndexRepository();
+    // this.testIndexRepository = new TestIndexRepository();
     this.workstationRepository = new WorkstationRepository();
     this.sampleTypeRepository = new SampleTypeRepository();
   }

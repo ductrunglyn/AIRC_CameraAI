@@ -1,7 +1,7 @@
 import { ObjectId } from "bson";
 import NotFoundError from "../errors/not-found.error";
 import { VideoRepository } from "../repositories/video.repository";
-import { FrameModel } from "../models/frame.model";
+// import { FrameModel } from "../models/frame.model";
 import { PersonModel } from "../models/person.model";
 import ConflictError from "../errors/conflict.error";
 import { VideoModel } from "../models/video.model";
