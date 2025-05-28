@@ -1,21 +1,25 @@
 import { Schema, model } from "mongoose";
 import { IPerson } from "../interfaces/person.interface";
-
+import { Gender } from "../enums/gender.enum";
 const PersonSchema = new Schema<IPerson>(
     {
         _id: { type: Schema.Types.ObjectId, auto: true },
-        person_id: { type: String, required: [true, "Person code is required"] },
-        full_name: { type: String, required: [true, "Name is required"] },
-        birth_date: { type: Date, required: [true, "Birth date is required"] },
-        email: { type: String, required: [true, "Email is required"] },
-        phone_number: { type: String, required: [true, "Phone is required"] },
-        address: { type: String, required: true },
+        person_code: { type: String, required: true },
+        full_name: { type: String, required: true },
+        birth_date: { type: Date, required: true },
+        gender: { type: String, enum: Object.values(Gender), required: true },
         position: { type: String, required: true },
-        lastest_img_version: { type: Number, required: true },
-        created_at: { type: Date, default: Date.now },
-        updated_at: { type: Date, default: Date.now },
-    },
-    { collection: "persons" }
+        phone_number: { type: String, required: true },
+        email: { type: String, required: true },
+        address: { type: String, required: true },
+        lastest_image_version: { type: Number, required: true },
+        created_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
+        updated_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    },  
+    { 
+        timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' },
+        versionKey: false
+    }
 );
 
 export const PersonModel = model<IPerson>("Person", PersonSchema);

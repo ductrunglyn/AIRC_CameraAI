@@ -1,22 +1,18 @@
 import { Types } from "mongoose";
 
-export interface ITcpClientParameters {
-    ip_address: string;
-    port: number;
-}
-
 export interface ICamera {
-    _id: Types.ObjectId; // MongoDB's default ObjectId
-    camera_code: string; // Stores what used to be "camera_id"
+    _id: Types.ObjectId;
+    camera_code: string;
+    camera_name: string;
     ip_address: string;
     port: number;
-    connection_url: string;
-    location: string;
+    connection_string: string;
     resolution: string;
     fps: number;
+    location_id: Types.ObjectId;
     status: string;
-    created_at: Date;
-    updated_at: Date;
-    createdBy: Types.ObjectId;
-    updatedBy: Types.ObjectId;
+    created_by?: Types.ObjectId;
+    updated_by?: Types.ObjectId;
+    created_at?: Date;
+    updated_at?: Date;
 }

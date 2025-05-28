@@ -1,20 +1,21 @@
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { PermissionRepository } from "../repositories/permission.repository";
 import { RoleRepository } from "../repositories/role.repository";
 import { UserRepository } from "../repositories/user.repository";
+import { CameraRepository } from "../repositories/camera.repository";
+import { LocationRepository } from "../repositories/location.repository";
+import { SeverityRepository } from "../repositories/severity.repository";
+import { BehaviorRepository } from "../repositories/behavior.repository";
+import { AbnormalSettingRepository } from "../repositories/abnormal-setting.repository";
+import { PersonRepository } from "../repositories/person.repository";
 import { Permissions } from "../enums/permissions.enum";
 import { connectToDB } from "../config/mongoose";
 import readline from "readline";
 import bcrypt from "bcryptjs";
-import { TestIndexRepository } from "../repositories/test-index.repository";
-import csv from "csv-parser";
-import * as fs from "fs";
-import { SampleTypeRepository } from "../repositories/sample-type.repository";
-import { add } from "winston";
-import test from "node:test";
-import { TestListRepository } from "../repositories/test-list.repository";
+import { CameraStatus } from "../enums/camera.enum";
+import { Gender } from "../enums/gender.enum";
 
-// Các icon hiển thị trên console
+// Icons display on console
 const ICONS = {
     success: "✅",
     info: "ℹ️",
@@ -22,14 +23,21 @@ const ICONS = {
     question: "❓",
 };
 
-const testIndexRepository = new TestIndexRepository();
-const sampleTypeRepository = new SampleTypeRepository();
-const testListRepository = new TestListRepository();
 const permissionRepository = new PermissionRepository();
 const roleRepository = new RoleRepository();
 const userRepository = new UserRepository();
+const cameraRepository = new CameraRepository();
+const locationRepository = new LocationRepository();
+const severityRepository = new SeverityRepository();
+const behaviorRepository = new BehaviorRepository();
+const abnormalSettingRepository = new AbnormalSettingRepository();
+const personRepository = new PersonRepository();
 
-// Hàm hỏi Yes/No
+let locationIds: Types.ObjectId[] = []
+let severityIds: Types.ObjectId[] = []
+let behaviorIds: Types.ObjectId[] = []
+
+// Yes/No question function
 const askQuestion = (question: string): Promise<boolean> => {
     const rl = readline.createInterface({
         input: process.stdin,
@@ -44,209 +52,7 @@ const askQuestion = (question: string): Promise<boolean> => {
     });
 };
 
-const isNumeric = (value: string): boolean => {
-    return !isNaN(parseFloat(value)) && isFinite(Number(value));
-};
-
-// Thêm các Test Index
-const addTestIndexes = async () => {
-    const add = await askQuestion("Do you want to add Test Indexes?");
-    if (!add) {
-        console.log(`${ICONS.info} Skipped adding Test Indexes.`);
-        return;
-    }
-
-    const results: any[] = [];
-    const csvFilePath = "src/data/test_indices_data.csv";
-
-    if (!fs.existsSync(csvFilePath)) {
-        console.error(`❌ File ${csvFilePath} không tồn tại`);
-        process.exit(1);
-    }
-
-    fs.createReadStream(csvFilePath)
-        .pipe(csv({ mapHeaders: ({ header }) => header.trim() }))
-        .on("data", (data) => {
-            // Thêm từng dòng vào mảng results
-            results.push(data);
-        })
-        .on("end", async () => {
-            console.log(
-                `${ICONS.info} Đã đọc ${results.length} dòng dữ liệu từ file CSV`
-            );
-
-            // console.log(results);
-
-            // Chuyển đổi và lưu dữ liệu
-            try {
-                for (const row of results) {
-                    const isManNumeric = isNumeric(row["BT Nam"]);
-                    const isWomanNumeric = isNumeric(row["BT Nữ"]);
-                    const testIndexData = {
-                        test_index_code: row["Mã"],
-                        index_name: row["Tên"],
-                        alias: row["Viết tắt"],
-                        unit: row["ĐVT"],
-                        limit: parseFloat(row["Phần Lẻ"]) || 0,
-                        value_type:
-                            isManNumeric && isWomanNumeric
-                                ? "Number"
-                                : "String",
-                        normal_values: {
-                            man: row["BT Nam"],
-                            woman: row["BT Nữ"],
-                            baby: "",
-                        },
-                    };
-
-                    // console.log(testIndexData);
-
-                    // Lưu vào MongoDB
-                    await testIndexRepository.create(testIndexData);
-                }
-            } catch (err) {
-                console.error(`${ICONS.error} Error adding Test Indexes:`, err);
-            }
-        });
-};
-
-// Thêm các Sample Types
-
-const addSampleTypes = async () => {
-    const add = await askQuestion("Do you want to add Sample Types?");
-    if (!add) {
-        console.log(`${ICONS.info} Skipped adding Sample Types.`);
-        return;
-    }
-
-    const sampleTypes = [
-        {
-            sample_type_code: "S001",
-            type_name: "Máu",
-            storage_conditions: "Bảo quản ở nhiệt độ thấp",
-        },
-        {
-            sample_type_code: "S002",
-            type_name: "Nước tiểu",
-            storage_conditions: "Bảo quản ở nhiệt độ thường",
-        },
-        {
-            sample_type_code: "S003",
-            type_name: "Nước dãi",
-            storage_conditions: "Bảo quản ở nhiệt độ thấp",
-        },
-        {
-            sample_type_code: "S004",
-            type_name: "Phân",
-            storage_conditions: "Bảo quản ở nhiệt độ thấp",
-        },
-    ];
-
-    for (const sampleType of sampleTypes) {
-        try {
-            await sampleTypeRepository.create(sampleType);
-        } catch (err) {
-            console.log(
-                `${ICONS.info} Sample Type '${sampleType.type_name}' already exists.`
-            );
-        }
-    }
-    console.log(
-        `${ICONS.success} Sample Types added or verified successfully.`
-    );
-};
-
-// Thêm Test List
-const addTestLists = async () => {
-    const add = await askQuestion("Do you want to add Test Lists?");
-    if (!add) {
-        console.log(`${ICONS.info} Skipped adding Test Lists.`);
-        return;
-    }
-
-    const samples = await sampleTypeRepository.findAll();
-    const sampleMap = Object.fromEntries(
-        samples.map((sample) => [sample.type_name, sample])
-    );
-
-    const testIndices = await testIndexRepository.findAll();
-
-    const testLists = [
-        {
-            test_list_name: "Xét nghiệm máu cơ bản",
-            description:
-                "Kiểm tra các chỉ số cơ bản trong máu bao gồm hồng cầu, bạch cầu, tiểu cầu.",
-            status: true,
-            sample_type_id: sampleMap["Máu"]._id,
-            test_index_array: [
-                {
-                    test_index_code:
-                        testIndices[
-                            Math.floor(Math.random() * testIndices.length)
-                        ]._id,
-                    display_order: 1,
-                },
-                {
-                    test_index_code:
-                        testIndices[
-                            Math.floor(Math.random() * testIndices.length)
-                        ]._id,
-                    display_order: 2,
-                },
-            ],
-        },
-        {
-            test_list_name: "Xét nghiệm nước tiểu",
-            description:
-                "Kiểm tra các thành phần hóa học và tế bào trong nước tiểu.",
-            status: true,
-            sample_type_id: sampleMap["Nước tiểu"]._id,
-            test_index_array: [
-                {
-                    test_index_code:
-                        testIndices[
-                            Math.floor(Math.random() * testIndices.length)
-                        ]._id,
-                    display_order: 1,
-                },
-            ],
-        },
-        {
-            test_list_name: "Xét nghiệm nước dãi",
-            description: "Phân tích nước dãi để kiểm tra tình trạng sức khỏe.",
-            status: false,
-            sample_type_id: sampleMap["Nước dãi"]._id,
-            test_index_array: [
-                {
-                    test_index_code:
-                        testIndices[
-                            Math.floor(Math.random() * testIndices.length)
-                        ]._id,
-                    display_order: 1,
-                },
-                {
-                    test_index_code:
-                        testIndices[
-                            Math.floor(Math.random() * testIndices.length)
-                        ]._id,
-                    display_order: 2,
-                },
-            ],
-        },
-    ];
-
-    for (const testList of testLists) {
-        try {
-            await testListRepository.create(testList);
-        } catch (err) {
-            console.log(
-                `${ICONS.info} Test List '${testList.test_list_name}' already exists.`
-            );
-        }
-    }
-};
-
-// Thêm các Permission
+// Add Permissions
 const addPermissions = async () => {
     const add = await askQuestion("Do you want to add Permissions?");
     if (!add) {
@@ -271,7 +77,7 @@ const addPermissions = async () => {
     console.log(`${ICONS.success} Permissions added or verified successfully.`);
 };
 
-// Tạo các Role
+// Add Roles
 const addRoles = async () => {
     const add = await askQuestion("Do you want to add Roles?");
     if (!add) {
@@ -291,31 +97,6 @@ const addRoles = async () => {
             description: "Đây là role Admin, có tất cả các quyền.",
             grantAll: true,
         },
-        {
-            name: "Bác Sỹ CNXN",
-            permissions: [
-                permissionsMap[Permissions.LIST_ALL_USERS],
-                permissionsMap[Permissions.GET_USER],
-                permissionsMap[Permissions.EDIT_USER],
-            ],
-            description: "Đây là role Bác Sỹ CNXN",
-            grantAll: false,
-        },
-        {
-            name: "KTV lấy mẫu",
-            permissions: [permissionsMap[Permissions.LIST_ALL_ACCESS_HISTORY]],
-            description: "Đây là role KTV lấy mẫu",
-            grantAll: false,
-        },
-        {
-            name: "KTV xét nghiệm",
-            permissions: [
-                permissionsMap[Permissions.LIST_ALL_PERMISSIONS],
-                permissionsMap[Permissions.GET_PERMISSION],
-            ],
-            description: "Đây là role KTV xét nghiệm",
-            grantAll: false,
-        },
     ];
 
     for (const role of roles) {
@@ -328,7 +109,7 @@ const addRoles = async () => {
     console.log(`${ICONS.success} Roles added or verified successfully.`);
 };
 
-// Tạo các User
+// Add Users
 const addUsers = async () => {
     const add = await askQuestion("Do you want to add Users?");
     if (!add) {
@@ -350,42 +131,6 @@ const addUsers = async () => {
                 birth_date: new Date("1980-01-01"),
                 address: "Admin Address",
                 gender: "Male",
-            },
-        },
-        {
-            username: "doctor",
-            password: "123456",
-            roles: [roleMap["Bác Sỹ CNXN"]],
-            detail_user: {
-                user_code: "DOCTOR001",
-                name: "Doctor User",
-                birth_date: new Date("1985-02-02"),
-                address: "Doctor Address",
-                gender: "Female",
-            },
-        },
-        {
-            username: "ktv_sample",
-            password: "123456",
-            roles: [roleMap["KTV lấy mẫu"]],
-            detail_user: {
-                user_code: "SAMPLE001",
-                name: "Sample Technician",
-                birth_date: new Date("1990-03-03"),
-                address: "Technician Address",
-                gender: "Male",
-            },
-        },
-        {
-            username: "ktv_test",
-            password: "123456",
-            roles: [roleMap["KTV xét nghiệm"]],
-            detail_user: {
-                user_code: "TEST001",
-                name: "Testing Technician",
-                birth_date: new Date("1995-04-04"),
-                address: "Testing Address",
-                gender: "Other",
             },
         },
     ];
@@ -419,15 +164,442 @@ const addUsers = async () => {
     }
 };
 
+// Add Locations
+const addLocations = async () => {
+    const add = await askQuestion("Do you want to add Locations?");
+    if (!add) {
+        console.log(`${ICONS.info} Skipped adding Locations.`);
+        return;
+    }
+
+    const locations = [
+        {
+            location_code: "LOC001",
+            location_name: "AIRC",
+            description: "Artificial Intelligence Research Center."
+        },
+        {
+            location_code: "LOC002",
+            location_name: "Central Server Room",
+            description: "Area housing main servers."
+        },
+        {
+            location_code: "LOC003",
+            location_name: "Staff Parking Lot",
+            description: "Parking area for staff."
+        },
+        {
+            location_code: "LOC004",
+            location_name: "Main Building Lobby",
+            description: "The main entrance and lobby of the building."
+        },
+        {
+            location_code: "LOC005",
+            location_name: "Specialized Equipment Room",
+            description: "Room containing high-value research equipment."
+        },
+        {
+            location_code: "LOC006",
+            location_name: "Data Storage Room",
+            description: "Storage room for important documents and data."
+        }
+    ];
+    
+
+    for (const location of locations) {
+        try {
+            const existingLocation = await locationRepository.findLocationByCode(
+                location.location_code
+            );
+            if (existingLocation) {
+                console.log(
+                    `${ICONS.info} Location '${location.location_code}' already exists.`
+                );
+                continue;
+            }
+
+            const locationToSave = await locationRepository.create(location);
+            locationIds.push(locationToSave._id);
+            console.log(
+                `${ICONS.success} Location '${location.location_code}' added successfully.`
+            );
+        } catch (err: any) {
+            console.error(
+                `${ICONS.error} Error adding location '${location.location_code}':`,
+                err.message
+            );
+        }
+    }
+};
+
+// Add Cameras
+const addCameras = async () => {
+    const add = await askQuestion("Do you want to add Cameras?");
+    if (!add) {
+        console.log(`${ICONS.info} Skipped adding Cameras.`);
+        return;
+    }
+
+    const cameras = [
+        {
+            camera_code: "CAM001",
+            camera_name: "AIRC Lab - Camera 1",
+            ip_address: "192.168.1.10",
+            port: 8080,
+            connection_string: "192.168.1.10:8080",
+            resolution: "1920x1080",
+            fps: 30,
+            location_id: locationIds[0],
+            status: CameraStatus.ACTIVE
+        },
+        {
+            camera_code: "CAM002",
+            camera_name: "Central Server Room - Camera 1",
+            ip_address: "192.168.1.11",
+            port: 8081,
+            connection_string: "192.168.1.11:8081",
+            resolution: "1920x1080",
+            fps: 30,
+            location_id: locationIds[1],
+            status: CameraStatus.ACTIVE
+        },
+        {
+            camera_code: "CAM003",
+            camera_name: "Staff Parking Lot - Camera 1",
+            ip_address: "192.168.1.12",
+            port: 8082,
+            connection_string: "192.168.1.12:8082",
+            resolution: "1920x1080",
+            fps: 30,
+            location_id: locationIds[2],
+            status: CameraStatus.ACTIVE
+        },
+        {
+            camera_code: "CAM004",
+            camera_name: "Main Building Lobby - Camera 1",
+            ip_address: "192.168.1.13",
+            port: 8083,
+            connection_string: "192.168.1.13:8083",
+            resolution: "1920x1080",
+            fps: 30,
+            location_id: locationIds[3],
+            status: CameraStatus.ACTIVE
+        },
+        {
+            camera_code: "CAM005",
+            camera_name: "Specialized Equipment Room - Camera 1",
+            ip_address: "192.168.1.14",
+            port: 8084,
+            connection_string: "192.168.1.14:8084",
+            resolution: "1920x1080",
+            fps: 30,
+            location_id: locationIds[4],
+            status: CameraStatus.ACTIVE
+        },
+        {
+            camera_code: "CAM006",
+            camera_name: "Data Storage Room - Camera 1",
+            ip_address: "192.168.1.15",
+            port: 8085,
+            connection_string: "192.168.1.15:8085",
+            resolution: "1920x1080",
+            fps: 30,
+            location_id: locationIds[5],
+            status: CameraStatus.ACTIVE
+        }
+    ];
+    
+    for (const camera of cameras) {
+        try {
+            const existingCamera = await cameraRepository.findCameraByName(
+                camera.camera_code
+            );
+            if (existingCamera) {
+                console.log(
+                    `${ICONS.info} Camera '${camera.camera_code}' already exists.`
+                );
+                continue;
+            }
+
+            await cameraRepository.create(camera);
+            console.log(
+                `${ICONS.success} Camera '${camera.camera_code}' added successfully.`
+            );
+        } catch (err: any) {
+            console.error(
+                `${ICONS.error} Error adding camera '${camera.camera_code}':`,
+                err.message
+            );
+        }
+    }
+}
+
+// Add Severities
+const addSeverities = async () => {
+    const add = await askQuestion("Do you want to add Severities?");
+    if (!add) {
+        console.log(`${ICONS.info} Skipped adding Severities.`);
+        return;
+    }
+
+    const severities = [
+        {
+            severity_code: "SEV001",
+            severity_name: "Low",
+            level: 1,
+            description: "Minor security incident with minimal impact."
+        },
+        {
+            severity_code: "SEV002",
+            severity_name: "Moderate",
+            level: 2,
+            description: "Noticeable security event that requires attention."
+        },
+        {
+            severity_code: "SEV003",
+            severity_name: "High",
+            level: 3,
+            description: "Serious incident with potential consequences."
+        },
+        {
+            severity_code: "SEV004",
+            severity_name: "Critical",
+            level: 4,
+            description: "Severe incident posing immediate threat to safety or assets."
+        }
+    ];
+
+    for (const severity of severities) {
+        try {
+            const existingSeverity = await severityRepository.findSeverityByCode(
+                severity.severity_code
+            );
+            if (existingSeverity) {
+                console.log(
+                    `${ICONS.info} Severity '${severity.severity_code}' already exists.`
+                );
+                continue;
+            }
+
+            const severityToSave = await severityRepository.create(severity);
+            severityIds.push(severityToSave._id);
+            console.log(
+                `${ICONS.success} Severity '${severity.severity_code}' added successfully.`
+            );
+        } catch (err: any) {
+            console.error(
+                `${ICONS.error} Error adding severity '${severity.severity_code}':`,
+                err.message
+            );
+        }
+    }
+}
+
+// Add Behaviors
+const addBehaviors = async () => {
+    const add = await askQuestion("Do you want to add Behaviors?");
+    if (!add) {
+        console.log(`${ICONS.info} Skipped adding Behaviors.`);
+        return;
+    }
+
+    const behaviors = [
+        {
+            behavior_code: "BEH001",
+            behavior_name: "Loitering",
+            description: "A person lingering or remaining in an area for an unusually long period without a clear purpose."
+        },
+        {
+            behavior_code: "BEH002",
+            behavior_name: "Fighting",
+            description: "Physical altercation or aggressive interaction between two or more individuals."
+        },
+        {
+            behavior_code: "BEH003",
+            behavior_name: "Running",
+            description: "A person running in a restricted or sensitive area, which may indicate an emergency or suspicious activity."
+        },
+        {
+            behavior_code: "BEH004",
+            behavior_name: "Falling Down",
+            description: "A person collapsing or falling, possibly indicating a health emergency or accident."
+        }
+    ];
+
+    for (const behavior of behaviors) {
+        try {
+            const existingBehavior = await behaviorRepository.findBehaviorByCode(
+                behavior.behavior_code
+            );
+            if (existingBehavior) {
+                console.log(
+                    `${ICONS.info} Behavior '${behavior.behavior_code}' already exists.`
+                );
+                continue;
+            }
+
+            const behaviorToSave = await behaviorRepository.create(behavior);
+            behaviorIds.push(behaviorToSave._id);
+            console.log(
+                `${ICONS.success} Behavior '${behavior.behavior_code}' added successfully.`
+            );
+        } catch (err: any) {
+            console.error(
+                `${ICONS.error} Error adding behavior '${behavior.behavior_code}':`,
+                err.message
+            );
+        }
+    }
+}
+
+// Add Abnormal Settings
+const addAbnormalSettings = async () => {
+    const add = await askQuestion("Do you want to add Abnormal Settings?");
+    if (!add) {
+        console.log(`${ICONS.info} Skipped adding Abnormal Settings.`);
+        return;
+    }
+
+    const abnormalSettings = [
+        {
+            location_id: locationIds[0],
+            severity_id: severityIds[3],
+            behavior_id: behaviorIds[1],
+            description: "",
+            is_active: true
+        },
+        {
+            location_id: locationIds[1],
+            severity_id: severityIds[2],
+            behavior_id: behaviorIds[0],
+            description: "",
+            is_active: true
+        },
+        {
+            location_id: locationIds[2],
+            severity_id: severityIds[1],
+            behavior_id: behaviorIds[2],
+            description: "",
+            is_active: true
+        },
+        {
+            location_id: locationIds[3],
+            severity_id: severityIds[0],
+            behavior_id: behaviorIds[3],
+            description: "",
+            is_active: true
+        }
+    ];
+
+    for (const abnormalSetting of abnormalSettings) {
+        try {
+            await abnormalSettingRepository.create(abnormalSetting);
+            console.log(
+                `${ICONS.success} Abnormal Setting '${abnormalSetting.severity_id}' and '${abnormalSetting.behavior_id}' added successfully.`
+            );
+        } catch (err: any) {
+            console.error(
+                `${ICONS.error} Error adding abnormal setting '${abnormalSetting.severity_id}' and '${abnormalSetting.behavior_id}':`,
+                err.message
+            );
+        }
+    }
+}
+
+// Add Persons
+const addPerson = async () => {
+    const add = await askQuestion("Do you want to add Person?");
+    if (!add) {
+        console.log(`${ICONS.info} Skipped adding Person.`);
+        return;
+    }
+
+    const people = [
+        {
+            person_code: "PER001",
+            full_name: "Nguyen Van An",
+            birth_date: new Date("1980-03-15"),
+            gender: Gender.MALE,
+            position: "Director",
+            phone_number: "0912345678",
+            email: "an.nguyen@example.com",
+            address: "Thanh Xuan District, Hanoi",
+            lastest_image_version: 1
+        },
+        {
+            person_code: "PER002",
+            full_name: "Tran Thi Bich",
+            birth_date: new Date("1992-07-22"),
+            gender: Gender.FEMALE,   
+            position: "Staff",
+            phone_number: "0987654321",
+            email: "bich.tran@example.com",
+            address: "Hoan Kiem District, Hanoi",
+            lastest_image_version: 1
+        },
+        {
+            person_code: "PER003",
+            full_name: "Le Minh Tuan",
+            birth_date: new Date("1998-11-05"),
+            gender: Gender.MALE,
+            position: "Intern",
+            phone_number: "0909123456",
+            email: "tuan.le@example.com",
+            address: "Cau Giay District, Hanoi",
+            lastest_image_version: 1
+        },
+        {
+            person_code: "PER004",
+            full_name: "Pham Thao My",
+            birth_date: new Date("1987-05-30"),
+            gender: Gender.FEMALE,   
+            position: "Team Leader",
+            phone_number: "0934567890",
+            email: "my.pham@example.com",
+            address: "Dong Da District, Hanoi",
+            lastest_image_version: 1
+        },
+        {
+            person_code: "PER005",
+            full_name: "Vu Quoc Dung",
+            birth_date: new Date("1995-02-14"),
+            gender: Gender.MALE,
+            position: "Staff",
+            phone_number: "0945678901",
+            email: "dung.vu@example.com",
+            address: "Hai Ba Trung District, Hanoi",
+            lastest_image_version: 1
+        }
+    ];
+    
+
+    for (const person of people) {
+        try {
+            await personRepository.create(person);
+            console.log(
+                `${ICONS.success} Person '${person.person_code}' added successfully.`
+            );
+        } catch (err: any) {
+            console.error(
+                `${ICONS.error} Error adding person '${person.person_code}':`,
+                err.message
+            );
+        }
+    }
+}
+
 // Main function
 const main = async () => {
     await connectToDB();
-    await addTestIndexes();
-    await addSampleTypes();
-    await addTestLists();
     await addPermissions();
     await addRoles();
     await addUsers();
+    await addLocations();
+    await addCameras();
+    await addSeverities();
+    await addBehaviors();
+    await addAbnormalSettings();
+    await addPerson();
     console.log(`${ICONS.success} Setup completed.`);
     process.exit(0);
 };

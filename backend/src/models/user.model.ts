@@ -36,7 +36,10 @@ const userSchema = new Schema<IUser>(
         refreshToken: { type: String, default: null, select: false },
         detail_user: { type: detailSchema, required: true },
     },
-    { timestamps: true }
+    { 
+        timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' },
+        versionKey: false
+    }
 );
 
 export const UserModel = model<IUser>("User", userSchema);

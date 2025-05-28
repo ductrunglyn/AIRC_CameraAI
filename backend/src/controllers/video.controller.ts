@@ -2,7 +2,6 @@ import { Request, Response } from "express";
 import { VideoService } from "../services/video.service";
 import { idSchema } from "../validation/objectid.validation";
 import NotFoundError from "../errors/not-found.error";
-import { UpdateDeviceSchema } from "../validation/device.validation";
 import { UpdateVideoSchema } from "../validation/video.validation";
 
 export class VideoController {

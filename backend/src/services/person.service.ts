@@ -3,10 +3,7 @@ import NotFoundError from "../errors/not-found.error";
 
 import { PersonRepository } from "../repositories/person.repository";
 
-import {
-    CreatePersonSchema,
-    UpdatePersonSchema,
-} from "../validation/person.validation";
+import { CreatePersonSchema, UpdatePersonSchema } from "../validation/person.validation";
 import ConflictError from "../errors/conflict.error";
 import { z } from "zod";
 

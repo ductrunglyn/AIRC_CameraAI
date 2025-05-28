@@ -1,45 +1,45 @@
 import { Schema, model } from "mongoose";
-import { IVideo } from "../interfaces/video.interface";
+import { ILocationInVideo, ICameraInVideo, IVideo } from "../interfaces/video.interface";
 
-const cameraSchema = new Schema({
-  camera_id: { type: String },
-  location: { type: String },
-  updated_at: { type: Date },
-}, { _id: false }); // _id: false nếu không cần id riêng cho camera
-
-const personSchema = new Schema({
-  person_id: { type: String },
-  full_name: { type: String },
-  position: { type: String },
-  lastest_image_version: { type: Number },
-  updated_at: { type: Date },
-  behavior: [{ type: String }],
-  timestamps: [{ type: String }],
-}, { _id: false });
-
-const videoSchema = new Schema<IVideo>(
-    {
-        _id: { type: Schema.Types.ObjectId, ref: "videos", default: null },
-        camera: cameraSchema,
-        person_list: [personSchema],
-        video_url: {
-            type: String,
-            required: [true, "Video url is required"],
-            unique: false,
-        },
-        start_time: {
-            type: Date,
-            required: [true, "Start time is required"],
-        },
-        end_time: {
-            type: Date,
-            required: [true, "End time is required"],
-        },
-    },
-    { timestamps: true }
+const LocationSchema = new Schema<ILocationInVideo>(
+  {
+    location_id: { type: Schema.Types.ObjectId, ref: "Location" },
+    location_code: { type: String },
+    location_name: { type: String },
+    location_lastest_update_at: { type: Date },
+  },
+  { _id: false }
 );
 
-videoSchema.set("toJSON", {
+const CameraSchema = new Schema<ICameraInVideo>(
+  {
+    camera_id: { type: Schema.Types.ObjectId, ref: "Camera" },
+    camera_code: { type: String },
+    camera_name: { type: String },
+    camera_lastest_update_at: { type: Date },
+    location: LocationSchema,
+  },
+  { _id: false }
+);
+
+const VideoSchema = new Schema<IVideo>(
+  {
+    _id: { type: Schema.Types.ObjectId, auto: true },
+    video_code: { type: String, required: true },
+    video_url: { type: String, required: false },
+    people_ids: { type: [String], required: false },
+    camera: CameraSchema,
+    created_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    updated_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
+  },
+  { 
+    timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' },
+    versionKey: false
+  }
+);
+
+VideoSchema.set("toJSON", 
+  {
     transform: (_, ret) => {
       return {
         _id: ret._id,
@@ -50,7 +50,7 @@ videoSchema.set("toJSON", {
         person_list: ret.person_list,
       };
     },
-  });
+  }
+);
 
-
-export const VideoModel = model<IVideo>("Video", videoSchema);
+export const VideoModel = model<IVideo>("Video", VideoSchema);

@@ -1,13 +1,8 @@
 import { raw, Request, Response } from "express";
 import { CameraService } from "../services/camera.service";
-import {
-    CreateCameraSchema,
-    CameraTestSchema,
-    UpdateCameraSchema,
-} from "../validation/camera.validation";
+import { CreateCameraSchema, UpdateCameraSchema } from "../validation/camera.validation";
 import NotFoundError from "../errors/not-found.error";
 import { idSchema } from "../validation/objectid.validation";
-import { connect } from "mongoose";
 import { createClient, RESP_TYPES } from "redis";
 import { logger } from "../config/logger";
 
@@ -93,12 +88,12 @@ export class CameraController {
         });
     };
 
-    listAllCameras = async (req: Request, res: Response): Promise<void> => {
+    getAllCameras = async (req: Request, res: Response): Promise<void> => {
         const page = parseInt(req.query.page as string) || 1;
         const limit = parseInt(req.query.limit as string) || 10;
         const filter = req.query;
 
-        const { total, cameras } = await this.cameraService.listAllCameras(
+        const { total, cameras } = await this.cameraService.getAllCameras(
             filter,
             page,
             limit

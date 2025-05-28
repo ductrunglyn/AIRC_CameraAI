@@ -2,14 +2,17 @@ import { Types } from "mongoose";
 
 export interface IPerson {
     _id: Types.ObjectId;
-    person_id: string;
+    person_code: string;
     full_name: string;
     birth_date: Date;
-    email: string;
-    phone_number: string;  
-    address: string;
+    gender: string;
     position: string;
-    lastest_img_version: number;
-    created_at: Date;
-    updated_at: Date;
+    phone_number: string;  
+    email: string;
+    address: string;
+    lastest_image_version: number;
+    created_by?: Types.ObjectId;
+    updated_by?: Types.ObjectId;
+    created_at?: Date;
+    updated_at?: Date;
 }

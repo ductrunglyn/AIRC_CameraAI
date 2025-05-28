@@ -2,7 +2,6 @@ import { ClientSession, Document, PopulateOptions, Types, UpdateQuery } from "mo
 import { ICamera } from "../interfaces/camera.interface";
 import { CameraModel } from "../models/camera.model";
 import { BaseRepository } from "./base.repository";
-import { IWorkstation } from "../interfaces/workstation.interface";
 
 export class CameraRepository extends BaseRepository<ICamera> {
     constructor() {
@@ -18,11 +17,7 @@ export class CameraRepository extends BaseRepository<ICamera> {
     }
 
     findCameraByTcpIp(ip_address: string) {
-        return CameraModel.findOne({
-            $or: [
-                { "ip_address": ip_address },
-            ],
-        });
+        return CameraModel.findOne({ ip_address });
     }
 
     updateByCode(

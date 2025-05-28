@@ -1,14 +1,19 @@
 import { Schema, model, Types } from "mongoose";
 import { IImage } from "../interfaces/image.interface";
 
-const imageSchema = new Schema<IImage>(
+const ImageSchema = new Schema<IImage>(
     {
-        person_id: { type: String, required: true },
-        file_ids: [{ type: String, required: true }], // Could be file paths or storage references
-        image_version: { type: Number, required: true },
-        uploaded_at: { type: Date, default: Date.now },
+        _id: { type: Schema.Types.ObjectId, auto: true },
+        person_id: { type: String, ref: "Person", required: true },
+        version: { type: Number, required: true }, 
+        image_ids: [{ type: Schema.Types.ObjectId, required: true }],
+        created_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
+        updated_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
     },
-    { timestamps: true }
+    { 
+        timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' },
+        versionKey: false
+    }
 );
 
-export const ImageModel = model<IImage>("Image", imageSchema);
+export const ImageModel = model<IImage>("Image", ImageSchema);

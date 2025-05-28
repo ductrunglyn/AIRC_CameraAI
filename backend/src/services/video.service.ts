@@ -92,7 +92,7 @@ export class VideoService {
       
         // 1.5. Lấy video gốc để giữ các trường output đặc biệt trong person_list
         const oldVideo = await this.videoRepository.findById(id).lean(); // hoặc VideoModel.findById(id).lean();
-        const oldPersonList = oldVideo?.person_list || [];
+        const oldPersonList = oldVideo?.people_ids || [];
       
         // 2. Resolve person_list
         let personListData = videoData.person_list;
@@ -112,15 +112,15 @@ export class VideoService {
               ).lean();
             }
       
-            // Tìm lại person cũ trong video để lấy behavior và timestamps cũ nếu không truyền lên mới
-            const oldPerson = oldPersonList.find(p => 
-              (p.person_id && person.person_id && p.person_id === person.person_id) ||
-              (p.full_name && person.full_name && p.full_name === person.full_name)
-            );
+            // // Tìm lại person cũ trong video để lấy behavior và timestamps cũ nếu không truyền lên mới
+            // const oldPerson = oldPersonList.find(p => 
+            //   (p.person_id && person.person_id && p.person_id === person.person_id) ||
+            //   (p.full_name && person.full_name && p.full_name === person.full_name)
+            // );
       
             const mergedPerson = {
               ...personFromDb,
-              ...oldPerson, // behavior, timestamps cũ sẽ vào đây nếu không có ở person mới
+              // ...oldPerson, // behavior, timestamps cũ sẽ vào đây nếu không có ở person mới
               ...person    // trường mới truyền lên sẽ ghi đè
             };
       

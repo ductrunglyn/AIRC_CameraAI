@@ -1,5 +1,5 @@
 export enum Gender {
-    MALE = "Nam",
-    FEMALE = "Nữ",
-    OTHER = "Khác",
+    MALE = "Male",
+    FEMALE = "Female",
+    OTHER = "Other",
 }

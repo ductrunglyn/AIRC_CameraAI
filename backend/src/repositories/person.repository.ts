@@ -69,7 +69,7 @@ export class PersonRepository extends BaseRepository<IPerson> {
     //     return PersonModel.findByIdAndUpdate(
     //         id,
     //         { refreshToken },
-    //         { timestamps: false }
+    //         { timestamps: true }
     //     );
     // }
 }

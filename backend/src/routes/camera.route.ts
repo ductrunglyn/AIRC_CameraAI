@@ -16,7 +16,7 @@ cameraRouter.get(
         // accessHistoryMiddleware,
         // permissionMiddleware([Permissions.LIST_ALL_DEVICES]),
     ],
-    asyncHandler(cameraController.listAllCameras)
+    asyncHandler(cameraController.getAllCameras)
 );
 
 // New route for video streaming - no ID needed since there's only one stream
