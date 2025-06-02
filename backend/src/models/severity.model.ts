@@ -4,7 +4,7 @@ import { ISeverity } from "../interfaces/severity.interface";
 const SeveritySchema = new Schema<ISeverity>(
     {
         _id: { type: Schema.Types.ObjectId, auto: true },
-        severity_code: { type: String, required: true },
+        severity_code: { type: String, required: true, unique: true, immutable: true },
         severity_name: { type: String, required: true },
         level: { type: Number, required: true },
         description: { type: String, default: "" },

@@ -1,0 +1,67 @@
+import { z } from "zod";
+import ConflictError from "../errors/conflict.error";
+import NotFoundError from "../errors/not-found.error";
+import { BehaviorRepository } from "../repositories/behavior.repository";
+import { CreateBehaviorSchema } from "../validation/behavior.validation";
+
+export class BehaviorService {
+  private readonly behaviorRepository: BehaviorRepository;
+
+  constructor() {
+    this.behaviorRepository = new BehaviorRepository();
+  }
+
+  getAllBehaviors = async (filterParams: any, page: number, limit: number) => {
+    const filter: any = {};
+
+    if (filterParams.behavior_code) {
+      filter.behavior_code = { $regex: filterParams.behavior_code, $options: "i" };
+    }
+
+    if (filterParams.behavior_name) {
+      filter.behavior_name = { $regex: filterParams.behavior_name, $options: "i" };
+    }
+    
+    const total = await this.behaviorRepository.count(filter);
+    const behaviors = await this.behaviorRepository.findAll(filter, page, limit);
+    return { total, behaviors };
+  };
+
+  getBehaviorById = async (id: string) => {
+    const behavior = await this.behaviorRepository.findById(id);
+    if (!behavior) {
+        throw new NotFoundError("Behavior not found");
+    }
+    return behavior;
+  };
+
+  createBehavior = async (userId: any, behaviorData: z.infer<typeof CreateBehaviorSchema>) => {
+    const { behavior_code } = behaviorData;
+
+    const existingBehaviorCode = await this.behaviorRepository.findBehaviorByCode(behavior_code);
+    if (existingBehaviorCode) {
+      throw new ConflictError("Behavior code already exists");
+    }
+
+    return await this.behaviorRepository.create({
+      ...behaviorData,
+      created_by: userId,
+    });
+  };
+
+  updateBehavior = async (userId: any, id: string, behaviorData: any) => {
+
+    return this.behaviorRepository.updateById(id, {
+      ...behaviorData,
+      updatedBy: userId,
+    });
+  };
+
+  deleteBehavior = async (id: string) => {
+    const behavior = await this.behaviorRepository.findById(id);
+    if (!behavior) {
+      throw new NotFoundError("Behavior not found");
+    }
+    return this.behaviorRepository.deleteById(id);
+  };
+}

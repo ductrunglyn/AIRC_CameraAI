@@ -4,7 +4,7 @@ import { IBehavior } from "../interfaces/behavior.interface";
 const BehaviorSchema = new Schema<IBehavior>(
     {
         _id: { type: Schema.Types.ObjectId, auto: true },
-        behavior_code: { type: String, required: true },
+        behavior_code: { type: String, required: true, unique: true, immutable: true },
         behavior_name: { type: String, required: true },
         description: { type: String, default: "" },
         created_by: { type: Schema.Types.ObjectId, ref: "User", default: null },

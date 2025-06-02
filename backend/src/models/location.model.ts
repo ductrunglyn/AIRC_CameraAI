@@ -4,7 +4,7 @@ import { ILocation } from "../interfaces/location.interface";
 const LocationSchema = new Schema<ILocation>(
     {
         _id: { type: Schema.Types.ObjectId, auto: true },
-        location_code: { type: String, required: true },
+        location_code: { type: String, required: true, unique: true, immutable: true },
         location_name: { type: String, required: true },
         description: { type: String, default: "" },
         created_by: { type: Schema.Types.ObjectId, ref: "User", default: null },

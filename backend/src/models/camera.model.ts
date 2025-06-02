@@ -6,11 +6,11 @@ import { CameraStatus } from "../enums/camera.enum";
 const CameraSchema = new Schema<ICamera>(
   {
     _id: { type: Schema.Types.ObjectId, auto: true },
-    camera_code: { type: String, required: true, unique: true },
+    camera_code: { type: String, required: true, unique: true, immutable: true },
     camera_name: { type: String, required: true },
-    ip_address: { type: String, required: true },
+    ip_address: { type: String, required: true, unique: true },
     port: { type: Number, required: true },
-    connection_string: { type: String, required: true },
+    connection_string: { type: String, required: true, unique: true },
     resolution: { type: String, required: true },
     fps: { type: Number, required: true },
     location_id: { type: Schema.Types.ObjectId, ref: "Location", required: true },

@@ -1,62 +1,63 @@
 import { Router } from "express";
 import { PersonController } from "../controllers/person.controller";
+import { permissionMiddleware } from "../middleware/permission.middleware";
+import { Permissions } from "../enums/permissions.enum";
 import asyncHandler from "express-async-handler";
+import { authMiddleware } from "../middleware/auth.middleware";
+import accessHistoryMiddleware from "../middleware/access_log.middleware";
 
 const personRouter: Router = Router();
 const personController = new PersonController();
 
 personRouter.get(
+    "/",
+    [
+        // authMiddleware,
+        // accessHistoryMiddleware,
+        // permissionMiddleware([Permissions.LIST_ALL_DEVICES]),
+    ],
+    asyncHandler(personController.getAllPersons)
+);
+
+personRouter.get(
     "/:id",
     [
-        // authMiddleware, accessHistoryMiddleware,
-        // permissionMiddleware([Permissions.GET_USER]),
+        // authMiddleware,
+        // accessHistoryMiddleware,
+        // permissionMiddleware([Permissions.GET_DEVICE]),
     ],
     asyncHandler(personController.getPersonById)
 );
 
-personRouter.get(
+
+personRouter.post(
     "/",
     [
-        // authMiddleware, accessHistoryMiddleware,
-        // permissionMiddleware([Permissions.LIST_ALL_USERS]),
+        // authMiddleware,
+        // accessHistoryMiddleware,
+        // permissionMiddleware([Permissions.ADD_DEVICE]),
     ],
-    asyncHandler(personController.listAllPersons)
+    asyncHandler(personController.createPerson)
 );
 
-// personRouter.post(
-//     "/",
-//     [
-//         authMiddleware, accessHistoryMiddleware,
-//         permissionMiddleware([Permissions.ADD_USER]),
-//     ],
-//     asyncHandler(personController.createPerson)
-// );
+personRouter.put(
+    "/:id",
+    [
+        // authMiddleware,
+        // accessHistoryMiddleware,
+        // permissionMiddleware([Permissions.EDIT_DEVICE]),
+    ],
+    asyncHandler(personController.updatePerson)
+);
 
-// personRouter.put(
-//     "/change-many-status",
-//     [
-//         authMiddleware, accessHistoryMiddleware,
-//         permissionMiddleware([Permissions.CHANGE_STATUS_USER]),
-//     ],
-//     asyncHandler(personController.changeManyPersonStatus)
-// );
-
-// personRouter.put(
-//     "/:id",
-//     [
-//         authMiddleware, accessHistoryMiddleware,
-//         permissionMiddleware([Permissions.EDIT_USER]),
-//     ],
-//     asyncHandler(personController.updatePerson)
-// );
-
-// personRouter.put(
-//     "/:id/change-status",
-//     [
-//         authMiddleware, accessHistoryMiddleware,
-//         permissionMiddleware([Permissions.CHANGE_STATUS_USER]),
-//     ],
-//     asyncHandler(personController.changePersonStatus)
-// );
+personRouter.delete(
+    "/:id",
+    [
+        // authMiddleware,
+        // accessHistoryMiddleware,
+        // permissionMiddleware([Permissions.DELETE_DEVICE]),
+    ],
+    asyncHandler(personController.deletePerson)
+);
 
 export default personRouter;

@@ -10,6 +10,9 @@ import accessHistoryRouter from "./access-history.route";
 import cameraRouter from "./camera.route";
 import videoRouter from "./video.route";
 import personRouter from "./person.route";
+import locationRouter from "./location.route";
+import behaviorRouter from "./behavior.route";
+import severityRouter from "./severity.route";
 
 const rootRouter: Router = Router();
 
@@ -25,14 +28,18 @@ rootRouter.get(
 );
 
 // Protected routes (require authentication)
-
-rootRouter.use("/cameras", cameraRouter);
 rootRouter.use("/permissions", permissionRouter);
-rootRouter.use("/persons", personRouter);
 rootRouter.use("/roles", roleRouter);
 rootRouter.use("/users", userRouter);
 rootRouter.use("/auth", authRouter);
-rootRouter.use("/videos", videoRouter);
 rootRouter.use("/access-history", accessHistoryRouter);
+
+
+rootRouter.use("/cameras", cameraRouter);
+rootRouter.use("/locations", locationRouter);
+rootRouter.use("/behaviors", behaviorRouter);
+rootRouter.use("/severities", severityRouter);
+rootRouter.use("/people", personRouter);
+rootRouter.use("/videos", videoRouter);
 
 export default rootRouter;

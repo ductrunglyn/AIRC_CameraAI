@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CameraRepository } from "../repositories/camera.repository";
-import { CreateCameraSchema, CameraTestSchema, UpdateCameraSchema } from "../validation/camera.validation";
+import { CreateCameraSchema } from "../validation/camera.validation";
 import ConflictError from "../errors/conflict.error";
 import NotFoundError from "../errors/not-found.error";
 import BadGatewayError from "../errors/bad-gateway.error";
@@ -14,55 +14,6 @@ export class CameraService {
   constructor() {
     this.cameraRepository = new CameraRepository();
   }
-
-  createCamera = async (
-    userId: any,
-    cameraData: z.infer<typeof CreateCameraSchema>
-  ) => {
-    const {
-        camera_code,
-        camera_name,
-        ip_address,
-        port,
-        connection_string,
-        resolution,
-        fps,
-        location_id,
-        status,
-    } = cameraData;
-
-    const existingCameraCode = await this.cameraRepository.findCameraByCode(
-      camera_code
-    );
-
-    if (existingCameraCode) {
-      throw new ConflictError("Camera code already exists");
-    }
-
-    const existingCameraName = await this.cameraRepository.findCameraByName(
-      camera_name
-    );
-
-    if (existingCameraName) {
-      throw new ConflictError("Camera name already exists");
-    }
-
-    if (ip_address) {
-      const existingTcpIp = await this.cameraRepository.findCameraByTcpIp(
-        ip_address
-      );
-
-      if (existingTcpIp) {
-        throw new ConflictError("TCP IP address already exists");
-      }
-    }
-
-    return await this.cameraRepository.create({
-      ...cameraData,
-      location_id: new Types.ObjectId(location_id),
-      created_by: userId,
-    });
-  };
 
   getAllCameras = async (filterParams: any, page: number, limit: number) => {
     const filter: any = {};
@@ -116,16 +67,46 @@ export class CameraService {
     return camera;
   };
 
-  updateCamera = async (userId: any, id: string, cameraData: any) => {
-    if (cameraData.camera_code) {
-      const existingCamera = await this.cameraRepository.findCameraByCode(
-        cameraData.camera_code
-      );
+  createCamera = async (userId: any, cameraData: z.infer<typeof CreateCameraSchema>) => {
+    const { camera_code, ip_address, connection_string, location_id } = cameraData;
 
-      if (existingCamera && !existingCamera._id.equals(id)) {
-        throw new ConflictError("Camera code already exists");
+    const existingCameraCode = await this.cameraRepository.findCameraByCode(camera_code);
+    if (existingCameraCode) {
+      throw new ConflictError("Camera code already exists");
+    }
+
+    const existingIpAddress = await this.cameraRepository.findCameraByIpAddress(ip_address);
+    if (existingIpAddress) {
+      throw new ConflictError("IP address already exists");
+    }
+
+    const existingConnectionString = await this.cameraRepository.findCameraByConnectionString(connection_string);
+    if (existingConnectionString) {
+      throw new ConflictError("Connection string already exists");
+    }
+    
+    return await this.cameraRepository.create({
+      ...cameraData,
+      location_id: new Types.ObjectId(location_id),
+      created_by: userId,
+    });
+  };
+
+  updateCamera = async (userId: any, id: string, cameraData: any) => {
+    if (cameraData.ip_address) {
+      const existingIpAddress = await this.cameraRepository.findCameraByIpAddress(cameraData.ip_address);
+      if (existingIpAddress && !existingIpAddress._id.equals(id)) {
+        throw new ConflictError("IP address already exists");
       }
     }
+
+    if (cameraData.connection_string) {
+      const existingConnectionString = await this.cameraRepository.findCameraByConnectionString(cameraData.connection_string);
+      if (existingConnectionString && !existingConnectionString._id.equals(id)) {
+        throw new ConflictError("Connection string already exists");
+      }
+    }
+
     return await this.cameraRepository.updateById(id, {
       ...cameraData,
       updatedBy: userId,

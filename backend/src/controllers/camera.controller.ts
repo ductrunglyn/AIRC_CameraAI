@@ -72,22 +72,6 @@ export class CameraController {
         }
     };
 
-    createCamera = async (req: Request, res: Response): Promise<void> => {
-        const userId = req.userData ? req.userData.userId : null;
-
-        const cameraData = CreateCameraSchema.parse(req.body);
-        const camera = await this.cameraService.createCamera(
-            userId,
-            cameraData
-        );
-
-        res.status(201).json({
-            message: "Camera created successfully",
-            success: true,
-            data: camera,
-        });
-    };
-
     getAllCameras = async (req: Request, res: Response): Promise<void> => {
         const page = parseInt(req.query.page as string) || 1;
         const limit = parseInt(req.query.limit as string) || 10;
@@ -119,6 +103,24 @@ export class CameraController {
             success: true,
         });
     };
+
+    
+    createCamera = async (req: Request, res: Response): Promise<void> => {
+        const userId = req.userData ? req.userData.userId : null;
+
+        const cameraData = CreateCameraSchema.parse(req.body);
+        const camera = await this.cameraService.createCamera(
+            userId,
+            cameraData
+        );
+
+        res.status(201).json({
+            message: "Camera created successfully",
+            success: true,
+            data: camera,
+        });
+    };
+
 
     updateCamera = async (req: Request, res: Response): Promise<void> => {
         const userId = req.userData ? req.userData.userId : null;

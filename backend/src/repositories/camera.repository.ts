@@ -16,8 +16,12 @@ export class CameraRepository extends BaseRepository<ICamera> {
         return CameraModel.findOne({ camera_name });
     }
 
-    findCameraByTcpIp(ip_address: string) {
+    findCameraByIpAddress(ip_address: string) {
         return CameraModel.findOne({ ip_address });
+    }
+
+    findCameraByConnectionString(connection_string: string) {
+        return CameraModel.findOne({ connection_string });
     }
 
     updateByCode(

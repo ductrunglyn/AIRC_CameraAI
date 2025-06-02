@@ -8,68 +8,15 @@ export class PersonRepository extends BaseRepository<IPerson> {
         super(PersonModel);
     }
 
-    // override findAll(
-    //     filter?: FilterQuery<IPerson>,
-    //     page?: number,
-    //     limit?: number
-    // ) {
-    //     return super.findAll(filter, page, limit, );
-    // }
+    findPersonByCode(person_code: string) {
+        return PersonModel.findOne({ person_code });
+    }
 
-    // findPersonWithPasswordById(id: string) {
-    //     return PersonModel.findById(id).select("+password");
-    // }
+    findPersonByEmail(email: string) {
+        return PersonModel.findOne({ email });
+    }
 
-    // findPersonByEmail(email: string) {
-    //     return PersonModel.findOne({ email });
-    // }
-
-    // private findExtendedPerson(
-    //     filter: FilterQuery<IPerson>,
-    //     includePassword: boolean,
-    //     activeOnly: boolean
-    // ) {
-    //     const match = activeOnly ? { status: true } : {};
-    //     const options = includePassword ? { select: "+password" } : {};
-    //     return PersonModel.findOne(filter, {}, options).populate({
-    //         path: "roles",
-    //         match,
-    //         populate: {
-    //             path: "permissions",
-    //             match,
-    //         },
-    //     });
-    // }
-
-    // findExtendedPersonById(
-    //     id: string,
-    //     includePassword: boolean = false,
-    //     activeOnly: boolean = false
-    // ) {
-    //     return this.findExtendedPerson({ _id: id }, includePassword, activeOnly);
-    // }
-
-    // findExtendedPersonByPersonname(
-    //     personname: string,
-    //     includePassword: boolean = false,
-    //     activeOnly: boolean = false
-    // ) {
-    //     return this.findExtendedPerson({ personname }, includePassword, activeOnly);
-    // }
-
-    // findPersonByPersonname(personname: string) {
-    //     return PersonModel.findOne({ personname });
-    // }
-
-    // findPersonByRefreshToken(refreshToken: string) {
-    //     return PersonModel.findOne({ refreshToken, status: true });
-    // }
-
-    // updatePersonRefreshToken(id: string, refreshToken: string) {
-    //     return PersonModel.findByIdAndUpdate(
-    //         id,
-    //         { refreshToken },
-    //         { timestamps: true }
-    //     );
-    // }
+    findPersonByPhoneNumber(phone_number: string) {
+        return PersonModel.findOne({ phone_number });
+    }
 }
