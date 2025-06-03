@@ -31,14 +31,16 @@ const AppMenu = () => {
             label: 'HOME',
             items: [
                 { label: 'Dashboard', icon: 'pi pi-fw pi-home', to: '/' },
-                { label: 'Xem Stream', icon: 'pi pi-fw pi-video', to: '/stream' },
-                { label: 'Thêm thông tin nhân viên', icon: 'pi pi-fw pi-id-card', to: '/add_person' },
-                { label: 'Quản lí nhân viên', icon: 'pi pi-w pi-users', to: '/person_managements' },
-                { label: 'Quản lý thiết bị', icon: 'pi pi-fw pi-camera', to: '/device_managements/list_device' },
+                { label: 'Watch Stream', icon: 'pi pi-fw pi-video', to: '/stream' },
+                { label: 'Add New Personnel', icon: 'pi pi-fw pi-id-card', to: '/add_person' },
+                { label: 'Personnel Management', icon: 'pi pi-w pi-users', to: '/person_managements' },
+                { label: 'Devices Management', icon: 'pi pi-fw pi-camera', to: '/device_managements/list_device' },
                 // { label: 'Cameras Management', icon: 'pi pi-fw pi-camera', to: '/camera' },
                 { label: 'Danh sách video', icon: 'pi pi-fw pi-play', to: '/video_lastest' },
-                { label: 'Behaviors', icon: 'pi pi-fw pi-eye', to: '/behavior' },
-                { label: 'Severities', icon: 'pi pi-fw pi-exclamation-triangle', to: '/severity' },
+                { label: 'Behavior List', icon: 'pi pi-fw pi-eye', to: '/behavior' },
+                { label: 'Severity Levels', icon: 'pi pi-fw pi-exclamation-triangle', to: '/severity' },
+                { label: 'Location List', icon: 'pi pi-fw pi-map-marker', to: '/location' },
+                { label: 'Position List', icon: 'pi pi-fw pi-id-card', to: '/position' },
 
                 ...[
                     { label: 'Truy vấn và thống kê lịch sử', icon: 'pi pi-fw pi-file', to: '/query_history' },
