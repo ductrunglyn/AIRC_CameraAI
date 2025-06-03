@@ -273,7 +273,7 @@ export default function GuestPage() {
     const navbarStartTemplate = () => {
         return (
             <div className="flex align-items-center gap-2">
-                <img src="/layout/images/SClogo.jpg" alt="SmartCam Logo" height="40" width="40" style={{ borderRadius: '50%' }} />
+                <img src="/layout/images/image-removebg-preview.png" alt="SmartCam Logo" height="35" width="35" style={{ borderRadius: '50%' }} />
                 <span className="font-bold text-xl text-900">SmartCam</span>
             </div>
         );
