@@ -240,7 +240,7 @@ const CameraPage = () => {
                 <div className="grid p-fluid">
                     <div className="col-6">
                         <label>Camera Code</label>
-                        <InputText value={formData.camera_code || ''} onChange={(e) => setFormData({ ...formData, camera_code: e.target.value })} />
+                        <InputText value={formData.camera_code || ''} onChange={(e) => setFormData({ ...formData, camera_code: e.target.value })} readOnly={isEditing}/>
                     </div>
                     <div className="col-6">
                         <label>Camera Name</label>
@@ -338,6 +338,10 @@ const CameraPage = () => {
                         <InputText value={searchKeywords.camera_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, camera_name: e.target.value })} />
                     </div>
                     <div className="col-4">
+                        <label>Location ID</label>
+                        <InputText value={searchKeywords.location_id || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, location_id: e.target.value })} />
+                    </div>
+                    <div className="col-4">
                         <label>IP Address</label>
                         <InputText value={searchKeywords.ip_address || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, ip_address: e.target.value })} />
                     </div>
@@ -371,10 +375,6 @@ const CameraPage = () => {
                     <div className="col-4">
                         <label>Status</label>
                         <Dropdown value={searchKeywords.status || ''} options={[{label:'All', value:''}, ...statusOptions]} onChange={(e) => setSearchKeywords({ ...searchKeywords, status: e.value })} placeholder="Select status" />
-                    </div>
-                    <div className="col-4">
-                        <label>Location ID</label>
-                        <InputText value={searchKeywords.location_id || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, location_id: e.target.value })} />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
