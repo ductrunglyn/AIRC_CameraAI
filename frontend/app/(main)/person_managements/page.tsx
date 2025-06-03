@@ -22,7 +22,7 @@ const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 interface Person {
     _id: string;
-    person_id: string;
+    person_code: string;
     full_name: string;
     birth_date: string;
     email: string;
@@ -44,7 +44,7 @@ interface ApiResponse {
 }
 
 const PersonManagements = () => {
-    const [persons, setPersons] = useState<Person[]>([]);
+    const [people, setPeople] = useState<Person[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [totalRecords, setTotalRecords] = useState<number>(0);
     const [currentPage, setCurrentPage] = useState<number>(0);
@@ -60,16 +60,16 @@ const PersonManagements = () => {
     const dt = useRef<any>(null);
 
     useEffect(() => {
-        fetchPersons();
+        fetchPeople();
     }, []);
 
-    const fetchPersons = async () => {
+    const fetchPeople = async () => {
         try {
             setLoading(true);
-            const response = await axios.get<ApiResponse>(`${NEXT_PUBLIC_API_BASE_URL}/persons`);
+            const response = await axios.get<ApiResponse>(`${NEXT_PUBLIC_API_BASE_URL}/people`);
 
             if (response.data.success) {
-                setPersons(response.data.data);
+                setPeople(response.data.data);
                 setTotalRecords(response.data.total);
             } else {
                 throw new Error('Không thể tải dữ liệu người dùng');
@@ -111,10 +111,10 @@ const PersonManagements = () => {
     // Filter the data client-side
     const filterData = () => {
         if (!globalFilter && !filters.full_name && !filters.position && !filters.email && !filters.address) {
-            return persons;
+            return people;
         }
 
-        return persons.filter(person => {
+        return people.filter(person => {
             const matchesGlobal = !globalFilter ||
                 Object.values(person).some(value =>
                     String(value).toLowerCase().includes(globalFilter.toLowerCase())
@@ -283,7 +283,7 @@ const PersonManagements = () => {
                             first={currentPage * rowsPerPage}
                             onPage={onPageChange}
                         >
-                            <Column field="person_id" header="Mã Người Dùng" sortable style={{ minWidth: '10rem' }} />
+                            <Column field="person_code" header="Mã Người Dùng" sortable style={{ minWidth: '10rem' }} />
                             <Column field="full_name" header="Họ Tên" sortable style={{ minWidth: '14rem' }} />
                             <Column
                                 field="birth_date"

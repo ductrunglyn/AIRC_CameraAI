@@ -20,8 +20,8 @@ interface Camera {
     camera_code: string;
     ip_address: string;
     port: number;
-    connection_url: string;
-    location: string;
+    connection_string: string;
+    location_id: string;
     resolution: string;
     fps: number;
     status: string;
@@ -33,8 +33,8 @@ interface CameraFormData {
     camera_code: string;
     ip_address: string;
     port: number;
-    connection_url: string;
-    location: string;
+    connection_string: string;
+    location_id: string;
     resolution: string;
     fps: number;
     status?: string;
@@ -70,8 +70,8 @@ const CameraManagement = () => {
         camera_code: '',
         ip_address: '',
         port: 554,
-        connection_url: '',
-        location: '',
+        connection_string: '',
+        location_id: '',
         resolution: '1080p',
         fps: 30,
         status: 'active'
@@ -93,9 +93,9 @@ const CameraManagement = () => {
     ];
 
     const statusOptions = [
-        { label: 'Hoạt động', value: 'active' },
-        { label: 'Không hoạt động', value: 'inactive' },
-        { label: 'Đang bảo trì', value: 'maintenance' }
+        { label: 'Hoạt động', value: 'Active' },
+        { label: 'Không hoạt động', value: 'InActive' },
+        { label: 'Đang bảo trì', value: 'Maintenance' }
     ];
 
     const generateFakeAlerts = (): AlertEvent[] => {
@@ -162,7 +162,7 @@ const CameraManagement = () => {
                 operator: FilterOperator.AND,
                 constraints: [{ value: null, matchMode: FilterMatchMode.STARTS_WITH }]
             },
-            location: {
+            location_id: {
                 operator: FilterOperator.AND,
                 constraints: [{ value: null, matchMode: FilterMatchMode.STARTS_WITH }]
             },
@@ -195,8 +195,8 @@ const CameraManagement = () => {
             camera_code: '',
             ip_address: '',
             port: 554,
-            connection_url: '',
-            location: '',
+            connection_string: '',
+            location_id: '',
             resolution: '1080p',
             fps: 30,
             status: 'active'
@@ -215,8 +215,8 @@ const CameraManagement = () => {
             camera_code: camera.camera_code,
             ip_address: camera.ip_address,
             port: camera.port,
-            connection_url: camera.connection_url,
-            location: camera.location,
+            connection_string: camera.connection_string,
+            location_id: camera.location_id,
             resolution: camera.resolution,
             fps: camera.fps,
             status: camera.status
@@ -249,8 +249,8 @@ const CameraManagement = () => {
             delete updatedErrors[key];
             setFormErrors(updatedErrors);
         }
-        // Nếu thay đổi trường connection_url thì reset trạng thái kiểm tra
-        if (key === 'connection_url') {
+        // Nếu thay đổi trường connection_string thì reset trạng thái kiểm tra
+        if (key === 'connection_string') {
             setUrlChecked(false);
             setUrlValid(null);
         }
@@ -261,7 +261,7 @@ const CameraManagement = () => {
         setUrlChecked(false);
         setUrlValid(null);
         try {
-            const isValid = await checkCameraUrl(formData.connection_url);
+            const isValid = await checkCameraUrl(formData.connection_string);
             setUrlValid(isValid);
             setUrlChecked(isValid);
             if (!isValid) {
@@ -300,8 +300,8 @@ const CameraManagement = () => {
             errors.port = 'Port phải nằm trong khoảng từ 1 đến 65535';
         }
 
-        if (!formData.connection_url) errors.connection_url = 'URL kết nối là bắt buộc';
-        if (!formData.location) errors.location = 'Địa điểm là bắt buộc';
+        if (!formData.connection_string) errors.connection_string = 'URL kết nối là bắt buộc';
+        if (!formData.location_id) errors.location_id = 'Địa điểm là bắt buộc';
         if (!formData.resolution) errors.resolution = 'Độ phân giải là bắt buộc';
 
         if (!formData.fps || formData.fps < 1 || formData.fps > 120) {
@@ -320,8 +320,8 @@ const CameraManagement = () => {
                     camera_code: formData.camera_code,
                     ip_address: formData.ip_address,
                     port: formData.port,
-                    connection_url: formData.connection_url,
-                    location: formData.location,
+                    connection_string: formData.connection_string,
+                    location_id: formData.location_id,
                     resolution: formData.resolution,
                     fps: formData.fps,
                     status: 'active'
@@ -382,8 +382,8 @@ const CameraManagement = () => {
                     camera_code: formData.camera_code,
                     ip_address: formData.ip_address,
                     port: formData.port,
-                    connection_url: formData.connection_url,
-                    location: formData.location,
+                    connection_string: formData.connection_string,
+                    location_id: formData.location_id,
                     resolution: formData.resolution,
                     fps: formData.fps,
                     status: formData.status
@@ -521,7 +521,7 @@ const CameraManagement = () => {
     const actionBodyTemplate = (rowData: Camera) => {
         return (
             <div className="flex gap-2 justify-content-center">
-                <Button icon="pi pi-video" rounded severity="info" tooltip="Xem trực tiếp" tooltipOptions={{ position: 'top' }} onClick={() => showLiveView(rowData)} disabled={rowData.status !== 'active'} />
+                {/* <Button icon="pi pi-video" rounded severity="info" tooltip="Xem trực tiếp" tooltipOptions={{ position: 'top' }} onClick={() => showLiveView(rowData)} disabled={rowData.status !== 'active'} /> */}
                 <Button icon="pi pi-pencil" rounded severity="success" tooltip="Chỉnh sửa" tooltipOptions={{ position: 'top' }} onClick={() => showEditCameraDialog(rowData)} />
                 <Button icon="pi pi-trash" rounded severity="danger" tooltip="Xóa" tooltipOptions={{ position: 'top' }} onClick={() => confirmDeleteCamera(rowData)} />
             </div>
@@ -596,7 +596,7 @@ const CameraManagement = () => {
                     filters={filters}
                     filterDisplay="menu"
                     loading={loading}
-                    globalFilterFields={['camera_code', 'location', 'ip_address']}
+                    globalFilterFields={['camera_code', 'location_id', 'ip_address']}
                     header={header}
                     emptyMessage="Không tìm thấy camera nào"
                     className="p-datatable-gridlines"
@@ -604,8 +604,8 @@ const CameraManagement = () => {
                     <Column field="camera_code" header="Mã Camera" filter filterPlaceholder="Tìm theo mã" style={{ minWidth: '120px' }} />
                     <Column field="ip_address" header="Địa chỉ IP" filter filterPlaceholder="Tìm theo IP" style={{ minWidth: '150px' }} />
                     <Column field="port" header="Port" style={{ minWidth: '80px' }} />
-                    <Column field="connection_url" header="URL kết nối" style={{ minWidth: '200px' }} />
-                    <Column field="location" header="Địa điểm" filter filterPlaceholder="Tìm theo địa điểm" style={{ minWidth: '200px' }} />
+                    <Column field="connection_string" header="URL kết nối" style={{ minWidth: '200px' }} />
+                    <Column field="location_id" header="Địa điểm" filter filterPlaceholder="Tìm theo địa điểm" style={{ minWidth: '200px' }} />
                     <Column field="resolution" header="Độ phân giải" filter filterElement={resolutionFilterTemplate} showFilterMatchModes={false} style={{ minWidth: '120px' }} />
                     <Column field="fps" header="FPS" style={{ minWidth: '80px' }} />
                     <Column field="status" header="Trạng thái" body={statusBodyTemplate} filter filterElement={statusFilterTemplate} showFilterMatchModes={false} style={{ minWidth: '150px' }} />
@@ -633,14 +633,14 @@ const CameraManagement = () => {
                             {formErrors.port && <small className="p-error">{formErrors.port}</small>}
                         </div>
                         <div className="field col-12">
-                            <label htmlFor="connection_url">URL kết nối:</label>
+                            <label htmlFor="connection_string">URL kết nối:</label>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                 <InputText
                                     placeholder="Ví dụ: rtsp://192.168.1.100:554"
-                                    id="connection_url"
-                                    value={formData.connection_url}
-                                    onChange={(e) => handleInputChange('connection_url', e.target.value)}
-                                    className={formErrors.connection_url ? 'p-invalid' : ''}
+                                    id="connection_string"
+                                    value={formData.connection_string}
+                                    onChange={(e) => handleInputChange('connection_string', e.target.value)}
+                                    className={formErrors.connection_string ? 'p-invalid' : ''}
                                     style={{ flex: 1 }}
                                 />
                                 <Button
@@ -651,17 +651,17 @@ const CameraManagement = () => {
                                     onClick={handleCheckUrl}
                                     loading={urlChecking}
                                     severity={urlValid === true ? "success" : urlValid === false ? "danger" : undefined}
-                                    disabled={urlChecking || !formData.connection_url}
+                                    disabled={urlChecking || !formData.connection_string}
                                 />
                             </div>
-                            {formErrors.connection_url && <small className="p-error">{formErrors.connection_url}</small>}
+                            {formErrors.connection_string && <small className="p-error">{formErrors.connection_string}</small>}
                             {urlValid === false && <small className="p-error">URL không hợp lệ hoặc không kết nối được!</small>}
                             {urlValid === true && <small className="p-success">URL hợp lệ!</small>}
                         </div>
                         <div className="field col-12">
-                            <label htmlFor="location">Địa điểm:</label>
-                            <InputText placeholder="Nhập vị trí lắp đặt camera" id="location" value={formData.location} onChange={(e) => handleInputChange('location', e.target.value)} className={formErrors.location ? 'p-invalid' : ''} />
-                            {formErrors.location && <small className="p-error">{formErrors.location}</small>}
+                            <label htmlFor="location_id">Địa điểm:</label>
+                            <InputText placeholder="Nhập vị trí lắp đặt camera" id="location_id" value={formData.location_id} onChange={(e) => handleInputChange('location_id', e.target.value)} className={formErrors.location_id ? 'p-invalid' : ''} />
+                            {formErrors.location_id && <small className="p-error">{formErrors.location_id}</small>}
                         </div>
                         <div className="field col-12 md:col-6">
                             <label htmlFor="resolution">Độ phân giải:</label>
@@ -726,16 +726,16 @@ const CameraManagement = () => {
                             <InputText
                                 placeholder="Ví dụ: rtsp://192.168.1.100:554"
                                 id="edit_connection_url"
-                                value={formData.connection_url}
-                                onChange={(e) => handleInputChange('connection_url', e.target.value)}
-                                className={formErrors.connection_url ? 'p-invalid' : ''}
+                                value={formData.connection_string}
+                                onChange={(e) => handleInputChange('connection_string', e.target.value)}
+                                className={formErrors.connection_string ? 'p-invalid' : ''}
                             />
-                            {formErrors.connection_url && <small className="p-error">{formErrors.connection_url}</small>}
+                            {formErrors.connection_string && <small className="p-error">{formErrors.connection_string}</small>}
                         </div>
                         <div className="field col-12">
                             <label htmlFor="edit_location">Địa điểm:</label>
-                            <InputText placeholder="Nhập vị trí lắp đặt camera" id="edit_location" value={formData.location} onChange={(e) => handleInputChange('location', e.target.value)} className={formErrors.location ? 'p-invalid' : ''} />
-                            {formErrors.location && <small className="p-error">{formErrors.location}</small>}
+                            <InputText placeholder="Nhập vị trí lắp đặt camera" id="edit_location" value={formData.location_id} onChange={(e) => handleInputChange('location_id', e.target.value)} className={formErrors.location_id ? 'p-invalid' : ''} />
+                            {formErrors.location_id && <small className="p-error">{formErrors.location_id}</small>}
                         </div>
                         <div className="field col-12 md:col-6">
                             <label htmlFor="edit_resolution">Độ phân giải:</label>
@@ -765,7 +765,7 @@ const CameraManagement = () => {
                 <Dialog
                     visible={displayLiveView}
                     style={{ width: '90%', maxWidth: '1200px' }}
-                    header={selectedCamera ? `Xem trực tiếp: ${selectedCamera.location} (${selectedCamera.camera_code})` : 'Xem trực tiếp'}
+                    header={selectedCamera ? `Xem trực tiếp: ${selectedCamera.location_id} (${selectedCamera.camera_code})` : 'Xem trực tiếp'}
                     modal
                     footer={liveViewFooter}
                     onHide={hideLiveView}
@@ -794,9 +794,9 @@ const CameraManagement = () => {
                                             <div className="text-center">
                                                 <i className="pi pi-video text-white text-5xl mb-3"></i>
                                                 <h3 className="text-white">Camera đang phát trực tiếp</h3>
-                                                <p className="text-gray-400">Đang xem: {selectedCamera.location}</p>
+                                                <p className="text-gray-400">Đang xem: {selectedCamera.location_id}</p>
                                                 <p className="text-gray-400">Mã camera: {selectedCamera.camera_code}</p>
-                                                <p className="text-gray-400">URL kết nối: {selectedCamera.connection_url}</p>
+                                                <p className="text-gray-400">URL kết nối: {selectedCamera.connection_string}</p>
                                             </div>
 
                                             {/* Thông tin camera ở dưới */}

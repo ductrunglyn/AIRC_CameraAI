@@ -1,0 +1,439 @@
+'use client';
+import React, { useState, useEffect, useRef } from 'react';
+import { DataTable } from 'primereact/datatable';
+import { Column } from 'primereact/column';
+import { Button } from 'primereact/button';
+import { Dialog } from 'primereact/dialog';
+import { Paginator } from 'primereact/paginator';
+import { Toast } from 'primereact/toast';
+import axios from 'axios';
+import { InputText } from 'primereact/inputtext';
+import { Dropdown } from 'primereact/dropdown';
+
+// Import styles
+import 'primereact/resources/themes/lara-light-indigo/theme.css';
+import 'primereact/resources/primereact.min.css';
+import 'primeicons/primeicons.css';
+import 'primeflex/primeflex.css';
+
+const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+interface Camera {
+    _id: string;
+    camera_code: string;
+    camera_name: string;
+    ip_address: string;
+    port: number;
+    connection_string: string;
+    location_id: string;
+    resolution: string;
+    fps: number;
+    status: 'Active' | 'InActive';
+    updated_at: string;
+}
+
+interface ApiResponse {
+    page: number;
+    limit: number;
+    total: number;
+    data: Camera[];
+    success: boolean;
+}
+
+const CameraPage = () => {
+    const [cameras, setCameras] = useState<Camera[]>([]);
+    const [loading, setLoading] = useState<boolean>(false);
+    const [currentPage, setCurrentPage] = useState<number>(0);
+    const [rowsPerPage, setRowsPerPage] = useState<number>(10);
+    const [totalRecords, setTotalRecords] = useState<number>(0);
+    const [isEditing, setIsEditing] = useState<boolean>(false);
+    const [formData, setFormData] = useState<Partial<Camera>>({});
+    const [cameraToDelete, setCameraToDelete] = useState<Camera | null>(null);
+    const [displayEditDialog, setDisplayEditDialog] = useState(false);
+    const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
+    const [searchKeywords, setSearchKeywords] = useState<Partial<Camera>>({});
+    const toast = useRef<any>(null);
+
+    useEffect(() => {
+        fetchCameras(currentPage + 1, rowsPerPage);
+    }, [currentPage, rowsPerPage]);
+
+    const fetchCameras = async (page: number, limit: number, keywords?: Partial<Camera>) => {
+        try {
+            setLoading(true);
+            let url = `${NEXT_PUBLIC_API_BASE_URL}/cameras?page=${page}&limit=${limit}`;
+            if (keywords) {
+                if (keywords.camera_code) {
+                    url += `&camera_code=${encodeURIComponent(keywords.camera_code)}`;
+                }
+                if (keywords.camera_name) {
+                    url += `&camera_name=${encodeURIComponent(keywords.camera_name)}`;
+                }
+                if (keywords.ip_address) {
+                    url += `&ip_address=${encodeURIComponent(keywords.ip_address)}`;
+                }
+                if (keywords.port !== undefined) {
+                    url += `&port=${keywords.port}`;
+                }
+                if (keywords.connection_string) {
+                    url += `&connection_string=${encodeURIComponent(keywords.connection_string)}`;
+                }
+                if (keywords.resolution) {
+                    url += `&resolution=${encodeURIComponent(keywords.resolution)}`;
+                }
+                if (keywords.fps !== undefined) {
+                    url += `&fps=${keywords.fps}`;
+                }
+                if (keywords.status) {
+                    url += `&status=${encodeURIComponent(keywords.status)}`;
+                }
+                if (keywords.location_id) {
+                    url += `&location_id=${encodeURIComponent(keywords.location_id)}`;
+                }
+            }
+            const response = await axios.get<ApiResponse>(url);
+            if (response.data.success) {
+                setCameras(response.data.data);
+                setTotalRecords(response.data.total);
+            } else {
+                throw new Error('Failed to fetch cameras');
+            }
+        } catch (error) {
+            toast.current.show({
+                severity: 'error',
+                summary: 'Error',
+                detail: 'Failed to fetch cameras',
+                life: 3000
+            });
+            console.error('Error while fetching cameras:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const onPageChange = (event: { page: number; rows: number }) => {
+        setCurrentPage(event.page);
+        setRowsPerPage(event.rows);
+    };
+
+    const onSearch = () => {
+        setCurrentPage(0);
+        fetchCameras(1, rowsPerPage, searchKeywords);
+    };
+
+    const getAllCameras = () => {
+        setCurrentPage(0);
+        fetchCameras(1, rowsPerPage, {});
+        setSearchKeywords({})
+    };
+
+    const openEditDialog = (camera?: Camera) => {
+        if (camera) {
+            setIsEditing(true);
+            setFormData({ ...camera });
+        } else {
+            setIsEditing(false);
+            setFormData({});
+        }
+        setDisplayEditDialog(true);
+    };
+
+    const hideEditDialog = () => {
+        setDisplayEditDialog(false);
+        setFormData({});
+    };
+
+    const openDeleteDialog = (camera: Camera) => {
+        setCameraToDelete(camera);
+        setDisplayDeleteDialog(true);
+    };
+
+    const hideDeleteDialog = () => {
+        setDisplayDeleteDialog(false);
+        setCameraToDelete(null);
+    };
+
+    const saveCamera = async () => {
+        try {
+            if (formData._id) {
+                // Update existing camera
+                const response = await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/cameras/${formData._id}`, formData);
+                if (response.data.success) {
+                    toast.current.show({
+                        severity: 'success',
+                        summary: 'Success',
+                        detail: 'Camera updated successfully',
+                        life: 3000
+                    });
+                } else {
+                    throw new Error('Failed to update camera');
+                }
+            } else {
+                // Add new camera
+                const response = await axios.post(`${NEXT_PUBLIC_API_BASE_URL}/cameras`, formData);
+                if (response.data.success) {
+                    toast.current.show({
+                        severity: 'success',
+                        summary: 'Success',
+                        detail: 'Camera added successfully',
+                        life: 3000
+                    });
+                } else {
+                    throw new Error('Failed to add camera');
+                }
+            }
+            hideEditDialog();
+            fetchCameras(currentPage + 1, rowsPerPage);
+        } catch (error) {
+            toast.current.show({
+                severity: 'error',
+                summary: 'Error',
+                detail: formData._id ? 'Failed to update camera' : 'Failed to add camera',
+                life: 3000
+            });
+            console.error('Error while saving camera:', error);
+        } finally {
+            setFormData({});
+        }
+    };
+
+    const deleteCamera = async () => {
+        if (!cameraToDelete) return;
+
+        try {
+            const response = await axios.delete(`${NEXT_PUBLIC_API_BASE_URL}/cameras/${cameraToDelete._id}`);
+            if (response.data.success) {
+                toast.current.show({
+                    severity: 'success',
+                    summary: 'Success',
+                    detail: 'Camera deleted successfully',
+                    life: 3000
+                });
+                hideDeleteDialog();
+                fetchCameras(currentPage + 1, rowsPerPage);
+            } else {
+                throw new Error('Failed to delete camera');
+            }
+        } catch (error) {
+            toast.current.show({
+                severity: 'error',
+                summary: 'Error',
+                detail: 'Failed to delete camera',
+                life: 3000
+            });
+            console.error('Error while deleting camera:', error);
+        } finally {
+            setCameraToDelete(null);
+        }
+    };
+
+    const renderFormDialog = () => {
+        return (
+            <Dialog header={isEditing ? 'Edit Camera' : 'Add Camera'} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
+                <div className="grid p-fluid">
+                    <div className="col-6">
+                        <label>Camera Code</label>
+                        <InputText value={formData.camera_code || ''} onChange={(e) => setFormData({ ...formData, camera_code: e.target.value })} />
+                    </div>
+                    <div className="col-6">
+                        <label>Camera Name</label>
+                        <InputText value={formData.camera_name || ''} onChange={(e) => setFormData({ ...formData, camera_name: e.target.value })} />
+                    </div>
+                    <div className="col-6">
+                        <label>IP Address</label>
+                        <InputText value={formData.ip_address || ''} onChange={(e) => setFormData({ ...formData, ip_address: e.target.value })} />
+                    </div>
+                    <div className="col-6">
+                        <label>Port</label>
+                        <InputText type="number" value={(formData.port ?? 0).toString()} onChange={(e) => setFormData({ ...formData, port: parseInt(e.target.value) })} />
+                    </div>
+                    <div className="col-6">
+                        <label>Connection String</label>
+                        <InputText value={formData.connection_string || ''} onChange={(e) => setFormData({ ...formData, connection_string: e.target.value })} />
+                    </div>
+                    <div className="col-6">
+                        <label>Resolution</label>
+                        <InputText value={formData.resolution || ''} onChange={(e) => setFormData({ ...formData, resolution: e.target.value })} />
+                    </div>
+                    <div className="col-6">
+                        <label>FPS</label>
+                        <InputText type="number" value={(formData.fps ?? 0).toString()} onChange={(e) => setFormData({ ...formData, fps: parseInt(e.target.value) })} />
+                    </div>
+                    <div className="col-6">
+                        <label>Status</label>
+                        <Dropdown
+                            value={formData.status || 'Active'}
+                            options={[
+                                { label: 'Active', value: 'Active' },
+                                { label: 'InActive', value: 'InActive' }
+                            ]}
+                            onChange={(e) => setFormData({ ...formData, status: e.value })}
+                            placeholder="Select status"
+                        />
+                    </div>
+                    <div className="col-12">
+                        <label>Location ID</label>
+                        <InputText value={formData.location_id || ''} onChange={(e) => setFormData({ ...formData, location_id: e.target.value })} />
+                    </div>
+                </div>
+                <div className="flex justify-content-end mt-3">
+                    <Button label="Save" icon="pi pi-check" onClick={saveCamera} className="p-button-success mr-2" />
+                    <Button label="Cancel" icon="pi pi-times" onClick={hideEditDialog} className="p-button-text" />
+                </div>
+            </Dialog>
+        );
+    };
+
+    const renderDeleteDialog = () => {
+        return (
+            <Dialog
+                header="Confirm Deletion"
+                visible={displayDeleteDialog}
+                style={{ width: '450px' }}
+                modal
+                footer={
+                    <div>
+                        <Button label="Yes" icon="pi pi-check" onClick={deleteCamera} className="p-button-danger" />
+                        <Button
+                            label="No"
+                            icon="pi pi-times"
+                            onClick={() => {
+                                setDisplayDeleteDialog(false);
+                                setCameraToDelete(null);
+                            }}
+                            className="p-button-text"
+                        />
+                    </div>
+                }
+                onHide={() => {
+                    setDisplayDeleteDialog(false);
+                    setCameraToDelete(null);
+                }}
+            >
+                <div className="flex align-items-center justify-content-center">
+                    <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem', color: 'var(--yellow-700)' }} />
+                    <span>Are you sure you want to delete {cameraToDelete?.camera_code == undefined ? 'this camera' : `camera ${cameraToDelete?.camera_code}`}?</span>
+                </div>
+            </Dialog>
+        );
+    };
+
+    return (
+        <div className="main-layout">
+            <Toast ref={toast} />
+            <h1 className="text-2xl font-bold mb-4">Camera Management</h1>
+            {/* Search Section Card */}
+            <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
+                <div className="grid p-fluid">
+                    <div className="col-4">
+                        <label>Camera Code</label>
+                        <InputText value={searchKeywords.camera_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, camera_code: e.target.value })} />
+                    </div>
+                    <div className="col-4">
+                        <label>Camera Name</label>
+                        <InputText value={searchKeywords.camera_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, camera_name: e.target.value })} />
+                    </div>
+                    <div className="col-4">
+                        <label>IP Address</label>
+                        <InputText value={searchKeywords.ip_address || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, ip_address: e.target.value })} />
+                    </div>
+                    <div className="col-4">
+                        <label>Port</label>
+                        <InputText
+                            type="number"
+                            value={searchKeywords.port !== undefined ? searchKeywords.port.toString() : ''}
+                            onChange={(e) => setSearchKeywords({ ...searchKeywords, port: e.target.value === '' ? undefined : parseInt(e.target.value) })}
+                        />
+                    </div>
+                    <div className="col-4">
+                        <label>Connection String</label>
+                        <InputText value={searchKeywords.connection_string || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, connection_string: e.target.value })} />
+                    </div>
+                    <div className="col-4">
+                        <label>Resolution</label>
+                        <InputText value={searchKeywords.resolution || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, resolution: e.target.value })} />
+                    </div>
+                    <div className="col-4">
+                        <label>FPS</label>
+                        <InputText
+                            type="number"
+                            value={searchKeywords.fps !== undefined ? searchKeywords.fps.toString() : ''}
+                            onChange={(e) => {
+                                const val = e.target.value;
+                                setSearchKeywords({ ...searchKeywords, fps: val === '' ? undefined : parseInt(val) });
+                            }}
+                        />
+                    </div>
+                    <div className="col-4">
+                        <label>Status</label>
+                        <Dropdown
+                            value={searchKeywords.status || ''}
+                            options={[
+                                { label: 'All', value: '' },
+                                { label: 'Active', value: 'Active' },
+                                { label: 'InActive', value: 'InActive' }
+                            ]}
+                            onChange={(e) => setSearchKeywords({ ...searchKeywords, status: e.value })}
+                            placeholder="Select status"
+                        />
+                    </div>
+                    <div className="col-4">
+                        <label>Location ID</label>
+                        <InputText value={searchKeywords.location_id || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, location_id: e.target.value })} />
+                    </div>
+                </div>
+                <div className="flex justify-content-end mt-3">
+                    <Button
+                        label="Add Camera"
+                        icon="pi pi-plus"
+                        onClick={() => {
+                            openEditDialog();
+                        }}
+                    />
+                    <Button label="Clear Filters" icon="pi pi-filter-slash" onClick={getAllCameras} className="p-button-secondary mr-2 ml-auto" />
+                    <Button label="Apply" icon="pi pi-search" onClick={onSearch} className="p-button-success mr-2" />
+                </div>
+            </div>
+
+            {/* Camera Data Table */}
+            <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
+                <DataTable value={cameras} loading={loading} paginator={false} rows={rowsPerPage} emptyMessage="Found no cameras" className="p-datatable-gridlines">
+                    <Column field="camera_code" header="Code" sortable />
+                    <Column field="camera_name" header="Name" sortable />
+                    <Column field="ip_address" header="IP Address" />
+                    <Column field="port" header="Port" />
+                    <Column field="connection_string" header="Connection String" />
+                    <Column field="location_id" header="Location ID" />
+                    <Column field="resolution" header="Resolution" />
+                    <Column field="fps" header="FPS" sortable />
+                    <Column field="status" header="Status" sortable />
+                    <Column
+                        header="Actions"
+                        body={(rowData: Camera) => (
+                            <>
+                                <Button icon="pi pi-pencil" onClick={() => openEditDialog(rowData)} text rounded className="mr-2" />
+                                <Button icon="pi pi-trash" onClick={() => openDeleteDialog(rowData)} text rounded severity="danger" />
+                            </>
+                        )}
+                    />
+                </DataTable>
+                <Paginator
+                    first={currentPage * rowsPerPage}
+                    rows={rowsPerPage}
+                    totalRecords={totalRecords}
+                    rowsPerPageOptions={[5, 10, 20, 50]}
+                    onPageChange={onPageChange}
+                    className="mt-3"
+                    template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown CurrentPageReport"
+                    currentPageReportTemplate="{first} - {last} của {totalRecords} camera(s)"
+                />
+            </div>
+
+            {/* Dialogs */}
+            {renderFormDialog()}
+            {renderDeleteDialog()}
+        </div>
+    );
+};
+
+export default CameraPage;
