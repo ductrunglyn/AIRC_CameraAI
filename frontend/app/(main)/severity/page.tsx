@@ -227,7 +227,7 @@ const SeverityPage = () => {
                     </div>
                     <div className="col-12">
                         <label>Description</label>
-                        <InputTextarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} autoResize style={{ resize: 'none' }} />
+                        <InputTextarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} autoResize  />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -305,7 +305,7 @@ const SeverityPage = () => {
                     </div>
                     <div className="col-12">
                         <label>Description</label>
-                        <InputTextarea value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize style={{ resize: 'none' }}/>
+                        <InputTextarea value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
