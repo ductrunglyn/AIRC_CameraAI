@@ -8,6 +8,7 @@ import { SeverityRepository } from "../repositories/severity.repository";
 import { BehaviorRepository } from "../repositories/behavior.repository";
 import { AbnormalSettingRepository } from "../repositories/abnormal-setting.repository";
 import { PersonRepository } from "../repositories/person.repository";
+import { PositionRepository } from "../repositories/position.repository";
 import { Permissions } from "../enums/permissions.enum";
 import { connectToDB } from "../config/mongoose";
 import readline from "readline";
@@ -32,10 +33,12 @@ const severityRepository = new SeverityRepository();
 const behaviorRepository = new BehaviorRepository();
 const abnormalSettingRepository = new AbnormalSettingRepository();
 const personRepository = new PersonRepository();
+const positionRepository = new PositionRepository();
 
 let locationIds: Types.ObjectId[] = []
 let severityIds: Types.ObjectId[] = []
 let behaviorIds: Types.ObjectId[] = []
+let positionIds: Types.ObjectId[] = []
 
 // Yes/No question function
 const askQuestion = (question: string): Promise<boolean> => {
@@ -506,6 +509,54 @@ const addAbnormalSettings = async () => {
     }
 }
 
+// Add Positions
+const addPositions = async () => {
+    const add = await askQuestion("Do you want to add Positions?");
+    if (!add) {
+        console.log(`${ICONS.info} Skipped adding Positions.`);
+        return;
+    }
+
+    const positions = [
+        {
+            position_code: "POS001",
+            position_name: "Director",
+            description: "The highest level of authority in the organization."
+        },
+        {
+            position_code: "POS002",
+            position_name: "Leader",
+            description: "Responsible for overseeing specific departments or functions."
+        },  
+        {
+            position_code: "POS003",
+            position_name: "Staff",
+            description: "Responsible for overseeing specific departments or functions."
+        },
+        {
+            position_code: "POS004",
+            position_name: "Intern",
+            description: "Responsible for overseeing specific departments or functions."
+        },
+
+    ];  
+
+    for (const position of positions) {
+        try {
+            const positionToSave = await positionRepository.create(position);
+            positionIds.push(positionToSave._id);
+            console.log(
+                `${ICONS.success} Position '${position.position_code}' added successfully.`
+            );
+        } catch (err: any) {
+            console.error(
+                `${ICONS.error} Error adding position '${position.position_code}':`,
+                err.message
+            );
+        }
+    }
+}
+
 // Add Persons
 const addPerson = async () => {
     const add = await askQuestion("Do you want to add Person?");
@@ -520,7 +571,7 @@ const addPerson = async () => {
             full_name: "Nguyen Van An",
             birth_date: new Date("1980-03-15"),
             gender: Gender.MALE,
-            position: "Director",
+            position_id: positionIds[0],
             phone_number: "0912345678",
             email: "an.nguyen@example.com",
             address: "Thanh Xuan District, Hanoi",
@@ -531,7 +582,7 @@ const addPerson = async () => {
             full_name: "Tran Thi Bich",
             birth_date: new Date("1992-07-22"),
             gender: Gender.FEMALE,   
-            position: "Staff",
+            position_id: positionIds[2],
             phone_number: "0987654321",
             email: "bich.tran@example.com",
             address: "Hoan Kiem District, Hanoi",
@@ -542,7 +593,7 @@ const addPerson = async () => {
             full_name: "Le Minh Tuan",
             birth_date: new Date("1998-11-05"),
             gender: Gender.MALE,
-            position: "Intern",
+            position_id: positionIds[3],
             phone_number: "0909123456",
             email: "tuan.le@example.com",
             address: "Cau Giay District, Hanoi",
@@ -553,7 +604,7 @@ const addPerson = async () => {
             full_name: "Pham Thao My",
             birth_date: new Date("1987-05-30"),
             gender: Gender.FEMALE,   
-            position: "Team Leader",
+            position_id: positionIds[1],
             phone_number: "0934567890",
             email: "my.pham@example.com",
             address: "Dong Da District, Hanoi",
@@ -564,7 +615,7 @@ const addPerson = async () => {
             full_name: "Vu Quoc Dung",
             birth_date: new Date("1995-02-14"),
             gender: Gender.MALE,
-            position: "Staff",
+            position_id: positionIds[2],
             phone_number: "0945678901",
             email: "dung.vu@example.com",
             address: "Hai Ba Trung District, Hanoi",
@@ -599,7 +650,9 @@ const main = async () => {
     await addSeverities();
     await addBehaviors();
     await addAbnormalSettings();
+    await addPositions();
     await addPerson();
+    
     console.log(`${ICONS.success} Setup completed.`);
     process.exit(0);
 };

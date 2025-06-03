@@ -21,6 +21,10 @@ export class PositionService {
     if (filterParams.position_name) {
       filter.position_name = { $regex: filterParams.position_name, $options: "i" };
     }
+
+    if (filterParams.description) {
+      filter.description = { $regex: filterParams.description, $options: "i" };
+    }
     
     const total = await this.positionRepository.count(filter);
     const positions = await this.positionRepository.findAll(filter, page, limit);

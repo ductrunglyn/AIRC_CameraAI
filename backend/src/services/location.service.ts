@@ -21,6 +21,10 @@ export class LocationService {
     if (filterParams.location_name) {
       filter.location_name = { $regex: filterParams.location_name, $options: "i" };
     }
+
+    if (filterParams.description) {
+      filter.description = { $regex: filterParams.description, $options: "i" };
+    }
     
     const total = await this.locationRepository.count(filter);
     const locations = await this.locationRepository.findAll(filter, page, limit);
