@@ -9,6 +9,7 @@ import { Toast } from 'primereact/toast';
 import axios from 'axios';
 import { InputText } from 'primereact/inputtext';
 import { Dropdown } from 'primereact/dropdown';
+import { format } from 'date-fns';
 
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
@@ -240,7 +241,7 @@ const CameraPage = () => {
                 <div className="grid p-fluid">
                     <div className="col-6">
                         <label>Camera Code</label>
-                        <InputText value={formData.camera_code || ''} onChange={(e) => setFormData({ ...formData, camera_code: e.target.value })} readOnly={isEditing}/>
+                        <InputText value={formData.camera_code || ''} onChange={(e) => setFormData({ ...formData, camera_code: e.target.value })} readOnly={isEditing} />
                     </div>
                     <div className="col-6">
                         <label>Camera Name</label>
@@ -268,12 +269,7 @@ const CameraPage = () => {
                     </div>
                     <div className="col-6">
                         <label>Status</label>
-                        <Dropdown
-                            value={formData.status || 'Active'}
-                            options={statusOptions}
-                            onChange={(e) => setFormData({ ...formData, status: e.value })}
-                            placeholder="Select status"
-                        />
+                        <Dropdown value={formData.status || 'Active'} options={statusOptions} onChange={(e) => setFormData({ ...formData, status: e.value })} placeholder="Select status" />
                     </div>
                     <div className="col-12">
                         <label>Location ID</label>
@@ -320,6 +316,14 @@ const CameraPage = () => {
                 </div>
             </Dialog>
         );
+    };
+
+    const formatDateTime = (dateTimeStr: string) => {
+        try {
+            return format(new Date(dateTimeStr), 'dd/MM/yyyy HH:mm:ss');
+        } catch (error) {
+            return 'Invalid DateTime format';
+        }
     };
 
     return (
@@ -374,7 +378,7 @@ const CameraPage = () => {
                     </div>
                     <div className="col-4">
                         <label>Status</label>
-                        <Dropdown value={searchKeywords.status || ''} options={[{label:'All', value:''}, ...statusOptions]} onChange={(e) => setSearchKeywords({ ...searchKeywords, status: e.value })} placeholder="Select status" />
+                        <Dropdown value={searchKeywords.status || ''} options={[{ label: 'All', value: '' }, ...statusOptions]} onChange={(e) => setSearchKeywords({ ...searchKeywords, status: e.value })} placeholder="Select status" />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -393,15 +397,17 @@ const CameraPage = () => {
             {/* Camera Data Table */}
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
                 <DataTable value={cameras} loading={loading} paginator={false} rows={rowsPerPage} emptyMessage="Found no cameras" className="p-datatable-gridlines">
-                    <Column field="camera_code" header="Code" sortable />
-                    <Column field="camera_name" header="Name" sortable />
-                    <Column field="ip_address" header="IP Address" />
-                    <Column field="port" header="Port" />
-                    <Column field="connection_string" header="Connection String" />
-                    <Column field="location_id" header="Location ID" />
-                    <Column field="resolution" header="Resolution" />
-                    <Column field="fps" header="FPS" sortable />
-                    <Column field="status" header="Status" sortable />
+                    <Column field="camera_code" header="Code" sortable style={{ minWidth: '5rem' }} />
+                    <Column field="camera_name" header="Name" sortable style={{ minWidth: '15rem' }}/>
+                    <Column field="ip_address" header="IP Address" style={{ minWidth: '5rem' }}/>
+                    <Column field="port" header="Port" style={{ minWidth: '5rem' }}/>
+                    <Column field="connection_string" header="URL String" style={{ minWidth: '10rem' }}/>
+                    <Column field="location_id" header="Location ID" style={{ minWidth: '12rem' }}/>
+                    <Column field="resolution" header="Resolution" style={{ minWidth: '7rem' }}/>
+                    <Column field="fps" header="FPS" style={{ minWidth: '3rem' }} className="text-center" sortable />
+                    <Column field="status" header="Status" sortable style={{ minWidth: '5rem' }}/>
+                    <Column field="created_at" header="Created At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="updated_at" header="Updated At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
                     <Column
                         header="Actions"
                         body={(rowData: Camera) => (

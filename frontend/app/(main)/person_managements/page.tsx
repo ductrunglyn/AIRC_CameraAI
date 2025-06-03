@@ -4,13 +4,11 @@ import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
-import { InputTextarea } from 'primereact/inputtextarea';
 import { Dropdown } from 'primereact/dropdown';
 import { Calendar } from 'primereact/calendar';
 import { Dialog } from 'primereact/dialog';
 import { Toast } from 'primereact/toast';
 import { Tag } from 'primereact/tag';
-import { Card } from 'primereact/card';
 import { Paginator } from 'primereact/paginator';
 import axios from 'axios';
 import { format } from 'date-fns';
@@ -51,7 +49,6 @@ const PersonManagements = () => {
     const [totalRecords, setTotalRecords] = useState<number>(0);
     const [currentPage, setCurrentPage] = useState<number>(0);
     const [rowsPerPage, setRowsPerPage] = useState<number>(10);
-
     const [isEditing, setIsEditing] = useState<boolean>(false);
     const [formData, setFormData] = useState<Partial<Person>>({});
     const [personToDelete, setPersonToDelete] = useState<Person | null>(null);
@@ -81,16 +78,16 @@ const PersonManagements = () => {
                 setPeople(response.data.data);
                 setTotalRecords(response.data.total);
             } else {
-                throw new Error('Không thể tải dữ liệu người dùng');
+                throw new Error('Cannot load personnel data');
             }
         } catch (error) {
             toast.current.show({
                 severity: 'error',
                 summary: 'Lỗi',
-                detail: 'Không thể tải danh sách người dùng',
+                detail: 'Cannot load personnel data',
                 life: 3000
             });
-            console.error('Lỗi khi tải dữ liệu người dùng:', error);
+            console.error('Error while loading personnel data:', error);
         } finally {
             setLoading(false);
         }
@@ -142,7 +139,7 @@ const PersonManagements = () => {
         try {
             return format(new Date(dateString), 'dd/MM/yyyy');
         } catch (error) {
-            return 'Ngày không hợp lệ';
+            return 'Invalid Datetime Format';
         }
     };
 
@@ -150,7 +147,7 @@ const PersonManagements = () => {
         try {
             return format(new Date(dateTimeStr), 'dd/MM/yyyy HH:mm:ss');
         } catch (error) {
-            return 'Ngày không hợp lệ';
+            return 'Invalid Datetime Format';
         }
     };
 
@@ -177,20 +174,6 @@ const PersonManagements = () => {
     const imageVersionBodyTemplate = (rowData: Person) => {
         return rowData.latest_image_version > 0 ? <Tag severity="success" value={rowData.latest_image_version.toString()} /> : <Tag severity="warning" value="Không có" />;
     };
-
-    // const renderHeader = () => {
-    //     return (
-    //         <div className="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
-    //             <h5 className="m-0">Quản Lý Người Dùng</h5>
-    //             <span className="block mt-2 md:mt-0 p-input-icon-left">
-    //                 <i className="pi pi-search" />
-    //                 <InputText type="search" placeholder="Tìm kiếm..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} />
-    //             </span>
-    //         </div>
-    //     );
-    // };
-
-    // const header = renderHeader();
 
     const savePerson = async () => {
         try {
@@ -455,17 +438,17 @@ const PersonManagements = () => {
                     stripedRows
                     dataKey="_id"
                 >
-                    <Column field="person_code" header="Mã Người Dùng" sortable style={{ minWidth: '5rem' }} />
-                    <Column field="full_name" header="Họ Tên" sortable style={{ minWidth: '14rem' }} />
-                    <Column field="gender" header="Giới Tính" sortable style={{ minWidth: '5rem' }} />
-                    <Column field="birth_date" header="Ngày Sinh" sortable style={{ minWidth: '8rem' }} body={(rowData) => formatDate(rowData.birth_date)} />
+                    <Column field="person_code" header="Code" sortable style={{ minWidth: '5rem' }} />
+                    <Column field="full_name" header="Name" sortable style={{ minWidth: '14rem' }} />
+                    <Column field="gender" header="Gender" sortable style={{ minWidth: '5rem' }} />
+                    <Column field="birth_date" header="Birth Date" sortable style={{ minWidth: '8rem' }} body={(rowData) => formatDate(rowData.birth_date)} />
                     <Column field="email" header="Email" sortable style={{ minWidth: '14rem' }} />
-                    <Column field="phone_number" header="Số Điện Thoại" style={{ minWidth: '10rem' }} />
+                    <Column field="phone_number" header="Phone Number" style={{ minWidth: '10rem' }} />
                     <Column field="address" header="Địa Chỉ" style={{ minWidth: '14rem' }} />
-                    <Column field="position_id" header="Chức Vụ" sortable style={{ minWidth: '10rem' }} body={positionBodyTemplate} />
-                    <Column field="latest_image_version" header="Phiên Bản Ảnh" sortable style={{ minWidth: '5rem' }} className="text-center" body={imageVersionBodyTemplate} />
-                    <Column field="created_at" header="Ngày Tạo" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
-                    <Column field="updated_at" header="Ngày Cập Nhật" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="position_id" header="Position ID" sortable style={{ minWidth: '10rem' }} body={positionBodyTemplate} />
+                    <Column field="latest_image_version" header="Image Version" sortable style={{ minWidth: '5rem' }} className="text-center" body={imageVersionBodyTemplate} />
+                    <Column field="created_at" header="Created At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="updated_at" header="Updated At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
                     <Column
                         header="Actions"
                         body={(rowData: Person) => (

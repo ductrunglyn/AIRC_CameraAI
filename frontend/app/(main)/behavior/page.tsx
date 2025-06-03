@@ -311,8 +311,8 @@ const BehaviorPage = () => {
                     <Column field="behavior_code" header="Code" sortable style={{ minWidth: '5rem' }} />
                     <Column field="behavior_name" header="Name" sortable style={{ minWidth: '10rem' }} />
                     <Column field="description" header="Description" style={{ minWidth: '30rem' }} />
-                    <Column field="created_at" header="Ngày Tạo" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
-                    <Column field="updated_at" header="Ngày Cập Nhật" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="created_at" header="Created At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="updated_at" header="Updated At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
                     <Column
                         header="Actions"
                         body={(rowData: Behavior) => (
@@ -331,7 +331,7 @@ const BehaviorPage = () => {
                     onPageChange={onPageChange}
                     className="mt-3"
                     template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown CurrentPageReport"
-                    currentPageReportTemplate="{first} - {last} của {totalRecords} Behavior(s)"
+                    currentPageReportTemplate="{first} - {last} của {totalRecords} behavior(s)"
                 />
             </div>
 
