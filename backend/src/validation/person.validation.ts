@@ -6,7 +6,7 @@ import { object, string, array, date, number } from "zod";
     email: string({ required_error: "Email is required" }),
     birth_date: string({ required_error: "Birth date is required" }),
     gender: string({ required_error: "Gender is required" }),
-    position: string({ required_error: "Position is required" }),
+    position_id: string({ required_error: "Position is required" }),
     phone_number: string({ required_error: "Phone number is required" }),
     address: string({ required_error: "Address is required" }),
     latest_image_version: number().optional(),

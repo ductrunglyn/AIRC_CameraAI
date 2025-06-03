@@ -6,6 +6,7 @@ import NotFoundError from "../errors/not-found.error";
 import BadGatewayError from "../errors/bad-gateway.error";
 import BadRequestError from "../errors/bad-request.error";
 import { Gender } from "../enums/gender.enum";
+import { Types } from "mongoose";
 
 export class PersonService {
   private readonly personRepository: PersonRepository;
@@ -33,8 +34,8 @@ export class PersonService {
         filter.gender = filterParams.gender as Gender;
     }
 
-    if (filterParams.position) {
-      filter.position = { $regex: filterParams.position, $options: "i" };
+    if (filterParams.position_id) {
+      filter.position_id = new Types.ObjectId(filterParams.position_id);
     }
 
     if (filterParams.phone_number) {
@@ -67,7 +68,7 @@ export class PersonService {
   };
 
   createPerson = async (userId: any, personData: z.infer<typeof CreatePersonSchema>) => {
-    const { person_code, birth_date, email, phone_number } = personData;
+    const { person_code, birth_date, position_id, email, phone_number } = personData;
 
     const existingPersonCode = await this.personRepository.findPersonByCode(person_code);
     if (existingPersonCode) {
@@ -87,6 +88,7 @@ export class PersonService {
     return await this.personRepository.create({
       ...personData,
       birth_date: new Date(birth_date),
+      position_id: new Types.ObjectId(position_id),
       created_by: userId,
     });
   };

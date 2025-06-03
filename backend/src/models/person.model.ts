@@ -8,7 +8,7 @@ const PersonSchema = new Schema<IPerson>(
         full_name: { type: String, required: true },
         birth_date: { type: Date, required: true },
         gender: { type: String, enum: Object.values(Gender), required: true },
-        position: { type: String, required: true },
+        position_id: { type: Schema.Types.ObjectId, ref: "Position", required: true },
         phone_number: { type: String, required: true, unique: true },
         email: { type: String, required: true, unique: true },
         address: { type: String, required: true },

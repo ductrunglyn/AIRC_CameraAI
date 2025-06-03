@@ -6,7 +6,7 @@ export interface IPerson {
     full_name: string;
     birth_date: Date;
     gender: string;
-    position: string;
+    position_id: Types.ObjectId;
     phone_number: string;  
     email: string;
     address: string;
