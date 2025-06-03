@@ -244,7 +244,13 @@ export default function GuestPage() {
     const navbarItems = [
         {
             label: 'Trang chủ',
-            icon: 'pi pi-home'
+            icon: 'pi pi-home',
+            command: () => document.getElementById('hero')?.scrollIntoView({ behavior: 'smooth' })
+        },
+        {
+            label: 'Camera',
+            icon: 'pi pi-camera',
+            command: () => document.getElementById('camera-section')?.scrollIntoView({ behavior: 'smooth' })
         },
         {
             label: 'Tính năng',
@@ -307,7 +313,7 @@ export default function GuestPage() {
                 </div>
             </Sidebar>
             {/* Hero Section */}
-            <section className="hero-section surface-0 text-center pt-8">
+            <section id="hero" className="hero-section surface-0 text-center pt-8">
                 <div className="py-6 px-4 mx-auto">
                     <div className="flex flex-column md:flex-row align-items-center justify-content-between gap-5">
                         <div className="flex-1 text-left pl-6">

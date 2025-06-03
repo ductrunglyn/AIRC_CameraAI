@@ -28,7 +28,9 @@ const AccountInfo = () => {
     };
 
     const handleSubmit = () => {
-        console.log('Form Data:', formData);
+        if (window.confirm(`Bạn có chắc chắn muốn cập nhật thông tin không?`)) {
+            console.log('Form Data:', formData);
+        }
     };
 
     return (
@@ -54,23 +56,25 @@ const AccountInfo = () => {
                     </div>
                     <form style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
                         <span className="p-float-label">
-                            <InputText id="fullName" name="fullName" type="text" onChange={handleChange} />
+                            <InputText style={{ width: '100%' }} id="fullName" name="fullName" type="text" onChange={handleChange} />
                             <label htmlFor="fullName">Họ tên</label>
                         </span>
                         <span className="p-float-label">
-                            <InputText id="username" name="username" type="text" onChange={handleChange} />
+                            <InputText style={{ width: '100%' }} id="username" name="username" type="text" onChange={handleChange} />
                             <label htmlFor="username">Username</label>
                         </span>
+
                         <InputText name="role" value="Kĩ thuật viên" type="text" onChange={handleChange} readOnly />
 
                         <Dropdown value={genderValue} onChange={(e) => setGenderValue(e.value)} options={genders} placeholder="Giới tính" />
+
                         <h6>Thông tin liên hệ</h6>
                         <span className="p-float-label">
-                            <InputText id="phone" name="phone" type="text" onChange={handleChange} />
+                            <InputText style={{ width: '100%' }} id="phone" name="phone" type="text" onChange={handleChange} />
                             <label htmlFor="phone">Số điện thoại</label>
                         </span>
                         <span className="p-float-label">
-                            <InputText id="address" name="address" type="text" onChange={handleChange} />
+                            <InputText style={{ width: '100%' }} id="address" name="address" type="text" onChange={handleChange} />
                             <label htmlFor="address">Địa chỉ</label>
                         </span>
                         {/* <input type="text" name="address" placeholder="Địa chỉ" value={formData.address} onChange={handleChange} style={inputStyle} /> */}
