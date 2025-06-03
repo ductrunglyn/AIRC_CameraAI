@@ -5,7 +5,7 @@ export interface IPersonInfo {
     person_code?: string;
     full_name?: string;
     position?: string;
-    lastest_image_version?: number;
+    latest_image_version?: number;
     person_last_update_at?: Date;
     [key: string]: any;
 }

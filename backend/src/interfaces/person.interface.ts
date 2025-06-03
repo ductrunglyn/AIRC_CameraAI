@@ -10,7 +10,7 @@ export interface IPerson {
     phone_number: string;  
     email: string;
     address: string;
-    lastest_image_version: number;
+    latest_image_version: number;
     created_by?: Types.ObjectId;
     updated_by?: Types.ObjectId;
     created_at?: Date;

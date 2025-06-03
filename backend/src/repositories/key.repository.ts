@@ -12,4 +12,8 @@ export class KeyRepository extends BaseRepository<IKey> {
             new: true,
         });
     }
+
+    findKeyByKeyValue(keyValue: string) {
+        return KeyModel.findOne({ key_value: keyValue });
+    }
 }

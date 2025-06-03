@@ -24,7 +24,10 @@ export const corsOptions: cors.CorsOptions = {
             callback(new Error(`CORS policy does not allow access from origin: ${origin}`));
         }
     },
-    methods: ["GET", "POST", "PATCH", "DELETE", "PUT"],
+    methods: ["GET", "POST", "PATCH", "DELETE", "PUT", "OPTIONS"],
     credentials: true, // Allow credentials (e.g., cookies)
     optionsSuccessStatus: 200, // Set success status for OPTIONS preflight
+    exposedHeaders: ['Content-Type', 'Content-Length', 'Content-Disposition'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
+    maxAge: 86400 // Cache preflight requests for 24 hours
 };
