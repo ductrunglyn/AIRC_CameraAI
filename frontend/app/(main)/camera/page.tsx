@@ -54,6 +54,13 @@ const CameraPage = () => {
     const [searchKeywords, setSearchKeywords] = useState<Partial<Camera>>({});
     const toast = useRef<any>(null);
 
+    const statusOptions = [
+        { label: 'Active', value: 'Active' },
+        { label: 'Offline', value: 'Offline' },
+        { label: 'Maintenance', value: 'Maintenance' },
+        { label: 'Error', value: 'Error' }
+    ];
+
     useEffect(() => {
         fetchCameras(currentPage + 1, rowsPerPage);
     }, [currentPage, rowsPerPage]);
@@ -124,7 +131,7 @@ const CameraPage = () => {
     const getAllCameras = () => {
         setCurrentPage(0);
         fetchCameras(1, rowsPerPage, {});
-        setSearchKeywords({})
+        setSearchKeywords({});
     };
 
     const openEditDialog = (camera?: Camera) => {
@@ -263,10 +270,7 @@ const CameraPage = () => {
                         <label>Status</label>
                         <Dropdown
                             value={formData.status || 'Active'}
-                            options={[
-                                { label: 'Active', value: 'Active' },
-                                { label: 'InActive', value: 'InActive' }
-                            ]}
+                            options={statusOptions}
                             onChange={(e) => setFormData({ ...formData, status: e.value })}
                             placeholder="Select status"
                         />
@@ -366,16 +370,7 @@ const CameraPage = () => {
                     </div>
                     <div className="col-4">
                         <label>Status</label>
-                        <Dropdown
-                            value={searchKeywords.status || ''}
-                            options={[
-                                { label: 'All', value: '' },
-                                { label: 'Active', value: 'Active' },
-                                { label: 'InActive', value: 'InActive' }
-                            ]}
-                            onChange={(e) => setSearchKeywords({ ...searchKeywords, status: e.value })}
-                            placeholder="Select status"
-                        />
+                        <Dropdown value={searchKeywords.status || ''} options={[{label:'All', value:''}, ...statusOptions]} onChange={(e) => setSearchKeywords({ ...searchKeywords, status: e.value })} placeholder="Select status" />
                     </div>
                     <div className="col-4">
                         <label>Location ID</label>

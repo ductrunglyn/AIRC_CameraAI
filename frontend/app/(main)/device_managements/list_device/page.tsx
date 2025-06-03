@@ -503,9 +503,10 @@ const CameraManagement = () => {
 
     const statusBodyTemplate = (rowData: Camera) => {
         const statusConfig: { [key: string]: { label: string; className: string } } = {
-            'active': { label: 'Hoạt động', className: 'bg-green-100 text-green-700' },
-            'inactive': { label: 'Không hoạt động', className: 'bg-red-100 text-red-700' },
-            'maintenance': { label: 'Đang bảo trì', className: 'bg-yellow-100 text-yellow-700' }
+            'Active': { label: 'Hoạt động', className: 'bg-green-100 text-green-700' },
+            'Offline': { label: 'Không hoạt động', className: 'bg-red-100 text-gray-700' },
+            'Maintenance': { label: 'Đang bảo trì', className: 'bg-yellow-100 text-yellow-700' },
+            'Error': { label: 'Lỗi', className: 'bg-yellow-100 text-red-700' }
         };
 
         if (!rowData.status) return <span>-</span>;
@@ -643,7 +644,7 @@ const CameraManagement = () => {
                                     className={formErrors.connection_string ? 'p-invalid' : ''}
                                     style={{ flex: 1 }}
                                 />
-                                <Button
+                                {/* <Button
                                      style={{ minWidth: '40px', maxWidth: '100px' }}
                                     size="small"
                                     label={urlChecking ? "Đang kiểm tra..." : "Check"}
@@ -652,7 +653,7 @@ const CameraManagement = () => {
                                     loading={urlChecking}
                                     severity={urlValid === true ? "success" : urlValid === false ? "danger" : undefined}
                                     disabled={urlChecking || !formData.connection_string}
-                                />
+                                /> */}
                             </div>
                             {formErrors.connection_string && <small className="p-error">{formErrors.connection_string}</small>}
                             {urlValid === false && <small className="p-error">URL không hợp lệ hoặc không kết nối được!</small>}
