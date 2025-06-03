@@ -8,7 +8,8 @@ import { Paginator } from 'primereact/paginator';
 import { Toast } from 'primereact/toast';
 import axios from 'axios';
 import { InputText } from 'primereact/inputtext';
-import { Dropdown } from 'primereact/dropdown';
+import { InputTextarea } from 'primereact/inputtextarea';
+import { format } from 'date-fns';
 
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
@@ -18,7 +19,7 @@ import 'primeflex/primeflex.css';
 
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-interface Behavior{
+interface Behavior {
     _id: string;
     behavior_code: string;
     behavior_name: string;
@@ -101,7 +102,7 @@ const BehaviorPage = () => {
     const getAllBehaviors = () => {
         setCurrentPage(0);
         fetchBehaviors(1, rowsPerPage, {});
-        setSearchKeywords({})
+        setSearchKeywords({});
     };
 
     const openEditDialog = (behavior?: Behavior) => {
@@ -206,19 +207,19 @@ const BehaviorPage = () => {
 
     const renderFormDialog = () => {
         return (
-            <Dialog header={isEditing ? 'Edit behavior' : 'Add behavior'} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
+            <Dialog header={isEditing ? 'Edit Behavior' : 'Add Behavior'} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
                 <div className="grid p-fluid">
-                    <div className="col-4">
+                    <div className="col-6">
                         <label>Behavior Code</label>
-                        <InputText value={formData.behavior_code || ''} onChange={(e) => setFormData({ ...formData, behavior_code: e.target.value })} />
+                        <InputText value={formData.behavior_code || ''} onChange={(e) => setFormData({ ...formData, behavior_code: e.target.value })} readOnly={isEditing}/> 
                     </div>
-                    <div className="col-4">
+                    <div className="col-6">
                         <label>Behavior Name</label>
                         <InputText value={formData.behavior_name || ''} onChange={(e) => setFormData({ ...formData, behavior_name: e.target.value })} />
                     </div>
-                    <div className="col-4">
+                    <div className="col-12">
                         <label>Description</label>
-                        <InputText value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
+                        <InputTextarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} autoResize />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -227,6 +228,14 @@ const BehaviorPage = () => {
                 </div>
             </Dialog>
         );
+    };
+
+    const formatDateTime = (dateTimeStr: string) => {
+        try {
+            return format(new Date(dateTimeStr), 'dd/MM/yyyy HH:mm:ss');
+        } catch (error) {
+            return 'Invalid DateTime format';
+        }
     };
 
     const renderDeleteDialog = () => {
@@ -270,17 +279,17 @@ const BehaviorPage = () => {
             {/* Search Section Card */}
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
                 <div className="grid p-fluid">
-                    <div className="col-4">
+                    <div className="col-6">
                         <label>Behavior Code</label>
                         <InputText value={searchKeywords.behavior_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, behavior_code: e.target.value })} />
                     </div>
-                    <div className="col-4">
+                    <div className="col-6">
                         <label>Behavior Name</label>
                         <InputText value={searchKeywords.behavior_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, behavior_name: e.target.value })} />
                     </div>
-                    <div className="col-4">
+                    <div className="col-12">
                         <label>Description</label>
-                        <InputText value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} />
+                        <InputTextarea value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize/>
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -298,10 +307,12 @@ const BehaviorPage = () => {
 
             {/* Behavior Data Table */}
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
-                <DataTable value={behaviors} loading={loading} paginator={false} rows={rowsPerPage} responsiveLayout="scroll">
-                    <Column field="behavior_code" header="Code" sortable />
-                    <Column field="behavior_name" header="Name" sortable />
-                    <Column field="description" header="Description" />
+                <DataTable value={behaviors} loading={loading} paginator={false} rows={rowsPerPage} className='p-datatable-gridlines' dataKey="behavior_code" emptyMessage="No Behaviors found">
+                    <Column field="behavior_code" header="Code" sortable style={{ minWidth: '5rem' }} />
+                    <Column field="behavior_name" header="Name" sortable style={{ minWidth: '10rem' }} />
+                    <Column field="description" header="Description" style={{ minWidth: '30rem' }} />
+                    <Column field="created_at" header="Ngày Tạo" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="updated_at" header="Ngày Cập Nhật" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
                     <Column
                         header="Actions"
                         body={(rowData: Behavior) => (

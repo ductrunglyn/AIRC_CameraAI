@@ -8,7 +8,8 @@ import { Paginator } from 'primereact/paginator';
 import { Toast } from 'primereact/toast';
 import axios from 'axios';
 import { InputText } from 'primereact/inputtext';
-import { Dropdown } from 'primereact/dropdown';
+import { InputTextarea } from 'primereact/inputtextarea';
+import { format } from 'date-fns';
 
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
@@ -105,7 +106,7 @@ const SeverityPage = () => {
     const getAllSeveritys = () => {
         setCurrentPage(0);
         fetchSeveritys(1, rowsPerPage, {});
-        setSearchKeywords({})
+        setSearchKeywords({});
     };
 
     const openEditDialog = (severity?: Severity) => {
@@ -212,21 +213,21 @@ const SeverityPage = () => {
         return (
             <Dialog header={isEditing ? 'Edit severity' : 'Add severity'} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
                 <div className="grid p-fluid">
-                    <div className="col-6">
-                        <label>Severity Code</label>
-                        <InputText value={formData.severity_code || ''} onChange={(e) => setFormData({ ...formData, severity_code: e.target.value })} />
-                    </div>
-                    <div className="col-6">
-                        <label>Severity Name</label>
+                    <span className="col-4">
+                        <label>Code</label>
+                        <InputText value={formData.severity_code || ''} onChange={(e) => setFormData({ ...formData, severity_code: e.target.value })} readOnly={isEditing}/>
+                    </span>
+                    <div className="col-4">
+                        <label>Name</label>
                         <InputText value={formData.severity_name || ''} onChange={(e) => setFormData({ ...formData, severity_name: e.target.value })} />
                     </div>
-                    <div className="col-6">
+                    <div className="col-4">
                         <label>Level</label>
                         <InputText type="number" value={(formData.level ?? 0).toString()} onChange={(e) => setFormData({ ...formData, level: parseInt(e.target.value) })} />
                     </div>
-                    <div className="col-6">
+                    <div className="col-12">
                         <label>Description</label>
-                        <InputText value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
+                        <InputTextarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} autoResize style={{ resize: 'none' }} />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -271,6 +272,14 @@ const SeverityPage = () => {
         );
     };
 
+    const formatDateTime = (dateTimeStr: string) => {
+        try {
+            return format(new Date(dateTimeStr), 'dd/MM/yyyy HH:mm:ss');
+        } catch (error) {
+            return 'Invalid DateTime format';
+        }
+    };
+
     return (
         <div className="main-layout">
             <Toast ref={toast} />
@@ -278,15 +287,15 @@ const SeverityPage = () => {
             {/* Search Section Card */}
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
                 <div className="grid p-fluid">
-                    <div className="col-3">
+                    <div className="col-4">
                         <label>Severity Code</label>
                         <InputText value={searchKeywords.severity_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, severity_code: e.target.value })} />
                     </div>
-                    <div className="col-3">
+                    <div className="col-4">
                         <label>Severity Name</label>
                         <InputText value={searchKeywords.severity_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, severity_name: e.target.value })} />
                     </div>
-                    <div className="col-3">
+                    <div className="col-4">
                         <label>Level</label>
                         <InputText
                             type="number"
@@ -294,9 +303,9 @@ const SeverityPage = () => {
                             onChange={(e) => setSearchKeywords({ ...searchKeywords, level: e.target.value === '' ? undefined : parseInt(e.target.value) })}
                         />
                     </div>
-                    <div className="col-3">
+                    <div className="col-12">
                         <label>Description</label>
-                        <InputText value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} />
+                        <InputTextarea value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize style={{ resize: 'none' }}/>
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -314,11 +323,13 @@ const SeverityPage = () => {
 
             {/* Severity Data Table */}
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
-                <DataTable value={severities} loading={loading} paginator={false} rows={rowsPerPage} responsiveLayout="scroll">
-                    <Column field="severity_code" header="Code" sortable />
-                    <Column field="severity_name" header="Name" sortable />
-                    <Column field="level" header="Level" sortable />
-                    <Column field="description" header="Description" />
+                <DataTable className="p-datatable-gridlines" value={severities} loading={loading} paginator={false} rows={rowsPerPage} stripedRows>
+                    <Column field="severity_code" header="Code" sortable style={{ minWidth: '5rem' }} />
+                    <Column field="severity_name" header="Name" sortable style={{ minWidth: '5rem' }} />
+                    <Column field="level" header="Level" sortable style={{ minWidth: '3rem' }} className="text-center" />
+                    <Column field="description" header="Description" style={{ minWidth: '25rem' }} />
+                    <Column field="created_at" header="Created At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="updated_at" header="Updated At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
                     <Column
                         header="Actions"
                         body={(rowData: Severity) => (
@@ -327,6 +338,7 @@ const SeverityPage = () => {
                                 <Button icon="pi pi-trash" onClick={() => openDeleteDialog(rowData)} text rounded severity="danger" />
                             </>
                         )}
+                        style={{ minWidth: '3rem'}}
                     />
                 </DataTable>
                 <Paginator
