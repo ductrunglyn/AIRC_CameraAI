@@ -4,12 +4,14 @@ import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
+import { InputTextarea } from 'primereact/inputtextarea';
 import { Dropdown } from 'primereact/dropdown';
 import { Calendar } from 'primereact/calendar';
 import { Dialog } from 'primereact/dialog';
 import { Toast } from 'primereact/toast';
 import { Tag } from 'primereact/tag';
 import { Card } from 'primereact/card';
+import { Paginator } from 'primereact/paginator';
 import axios from 'axios';
 import { format } from 'date-fns';
 
@@ -55,30 +57,26 @@ const PersonManagements = () => {
     const [personToDelete, setPersonToDelete] = useState<Person | null>(null);
     const [displayEditDialog, setDisplayEditDialog] = useState(false);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
-
-    const [globalFilter, setGlobalFilter] = useState<string>('');
-    const [filters, setFilters] = useState({
-        full_name: '',
-        person_code: '',
-        birth_date: '',
-        gender: '',
-        phone_number: '',
-        position_id: '',
-        email: '',
-        address: ''
-    });
+    const [searchKeywords, setSearchKeywords] = useState<Partial<Person>>({});
     const toast = useRef<any>(null);
     const dt = useRef<any>(null);
 
     useEffect(() => {
         fetchPeople(currentPage + 1, rowsPerPage);
-    }, []);
+    }, [currentPage, rowsPerPage]);
 
-    const fetchPeople = async (page: number, limit: number) => {
+    const fetchPeople = async (page: number, limit: number, keywords?: Partial<Person>) => {
         try {
             setLoading(true);
-            const response = await axios.get<ApiResponse>(`${NEXT_PUBLIC_API_BASE_URL}/people?page=${page}&limit=${limit}`);
-
+            let url = `${NEXT_PUBLIC_API_BASE_URL}/people?page=${page}&limit=${limit}`;
+            if (keywords) {
+                Object.entries(keywords).forEach(([key, value]) => {
+                    if (value !== undefined && value !== '') {
+                        url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
+                    }
+                });
+            }
+            const response = await axios.get<ApiResponse>(url);
             if (response.data.success) {
                 setPeople(response.data.data);
                 setTotalRecords(response.data.total);
@@ -99,9 +97,19 @@ const PersonManagements = () => {
     };
 
     const onPageChange = (event: { page: number; rows: number }) => {
-        // setCurrentPage(Math.floor(event.first / event.rows));
         setCurrentPage(event.page);
         setRowsPerPage(event.rows);
+    };
+
+    const onSearch = () => {
+        setCurrentPage(0);
+        fetchPeople(1, rowsPerPage, searchKeywords);
+    };
+
+    const getAll = () => {
+        setCurrentPage(0);
+        fetchPeople(1, rowsPerPage, {});
+        setSearchKeywords({});
     };
 
     const openEditDialog = (person?: Person) => {
@@ -146,48 +154,6 @@ const PersonManagements = () => {
         }
     };
 
-    // Filter the data client-side
-    const filterData = () => {
-        if (!globalFilter && !filters.full_name && !filters.position_id && !filters.email && !filters.address) {
-            return people;
-        }
-
-        return people.filter((person) => {
-            const matchesGlobal = !globalFilter || Object.values(person).some((value) => String(value).toLowerCase().includes(globalFilter.toLowerCase()));
-
-            const matchesFullName = !filters.full_name || person.full_name.toLowerCase().includes(filters.full_name.toLowerCase());
-
-            const matchesPosition = !filters.position_id || person.position_id.toLowerCase().includes(filters.position_id.toLowerCase());
-
-            const matchesEmail = !filters.email || person.email.toLowerCase().includes(filters.email.toLowerCase());
-
-            const matchesAddress = !filters.address || person.address.toLowerCase().includes(filters.address.toLowerCase());
-
-            return matchesGlobal && matchesFullName && matchesPosition && matchesEmail && matchesAddress;
-        });
-    };
-
-    const handleFilterChange = (field: keyof typeof filters, value: string) => {
-        setFilters((prev) => ({
-            ...prev,
-            [field]: value
-        }));
-    };
-
-    const clearFilters = () => {
-        setFilters({
-            person_code: '',
-            full_name: '',
-            birth_date: '',
-            gender: '',
-            phone_number: '',
-            position_id: '',
-            email: '',
-            address: ''
-        });
-        setGlobalFilter('');
-    };
-
     const positionBodyTemplate = (rowData: Person) => {
         const getSeverity = (position_id?: string) => {
             if (!position_id) return null;
@@ -212,27 +178,25 @@ const PersonManagements = () => {
         return rowData.latest_image_version > 0 ? <Tag severity="success" value={rowData.latest_image_version.toString()} /> : <Tag severity="warning" value="Không có" />;
     };
 
-    const filteredData = filterData();
+    // const renderHeader = () => {
+    //     return (
+    //         <div className="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
+    //             <h5 className="m-0">Quản Lý Người Dùng</h5>
+    //             <span className="block mt-2 md:mt-0 p-input-icon-left">
+    //                 <i className="pi pi-search" />
+    //                 <InputText type="search" placeholder="Tìm kiếm..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} />
+    //             </span>
+    //         </div>
+    //     );
+    // };
 
-    const renderHeader = () => {
-        return (
-            <div className="flex flex-column md:flex-row md:justify-content-between md:align-items-center">
-                <h5 className="m-0">Quản Lý Người Dùng</h5>
-                <span className="block mt-2 md:mt-0 p-input-icon-left">
-                    <i className="pi pi-search" />
-                    <InputText type="search" placeholder="Tìm kiếm..." value={globalFilter} onChange={(e) => setGlobalFilter(e.target.value)} />
-                </span>
-            </div>
-        );
-    };
-
-    const header = renderHeader();
+    // const header = renderHeader();
 
     const savePerson = async () => {
         try {
             if (formData._id) {
                 // Update existing person
-                const response = await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/persons/${formData._id}`, formData);
+                const response = await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/people/${formData._id}`, formData);
                 if (response.data.success) {
                     toast.current.show({
                         severity: 'success',
@@ -245,7 +209,7 @@ const PersonManagements = () => {
                 }
             } else {
                 // Add new person
-                const response = await axios.post(`${NEXT_PUBLIC_API_BASE_URL}/persons`, formData);
+                const response = await axios.post(`${NEXT_PUBLIC_API_BASE_URL}/people`, formData);
                 if (response.data.success) {
                     toast.current.show({
                         severity: 'success',
@@ -276,7 +240,7 @@ const PersonManagements = () => {
         if (!personToDelete) return;
 
         try {
-            const response = await axios.delete(`${NEXT_PUBLIC_API_BASE_URL}/persons/${personToDelete._id}`);
+            const response = await axios.delete(`${NEXT_PUBLIC_API_BASE_URL}/people/${personToDelete._id}`);
             if (response.data.success) {
                 toast.current.show({
                     severity: 'success',
@@ -306,15 +270,11 @@ const PersonManagements = () => {
         return (
             <Dialog header={isEditing ? 'Edit person' : 'Add person'} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
                 <div className="grid p-fluid">
-                    <span className="col-4">
+                    <div className="col-6">
                         <label>Code</label>
                         <InputText value={formData.person_code || ''} onChange={(e) => setFormData({ ...formData, person_code: e.target.value })} readOnly={isEditing} />
-                    </span>
-                    <div className="col-8">
-                        <label>Full Name</label>
-                        <InputText value={formData.full_name || ''} onChange={(e) => setFormData({ ...formData, full_name: e.target.value })} />
                     </div>
-                    <div className="col-5">
+                    <div className="col-6">
                         <label>Gender</label>
                         <Dropdown
                             value={formData.gender || ''}
@@ -327,7 +287,11 @@ const PersonManagements = () => {
                             placeholder="Select Gender"
                         />
                     </div>
-                    <div className="col-7">
+                    <div className="col-12">
+                        <label>Full Name</label>
+                        <InputText value={formData.full_name || ''} onChange={(e) => setFormData({ ...formData, full_name: e.target.value })} />
+                    </div>
+                    <div className="col-12">
                         <label>Birthdate</label>
                         <Calendar
                             value={formData.birth_date ? new Date(formData.birth_date) : null}
@@ -404,91 +368,125 @@ const PersonManagements = () => {
 
     return (
         <div className="main-layout">
-            <div className="grid">
-                <Toast ref={toast} />
-
-                <div className="col-12">
-                    <Card title="Bộ Lọc" className="mb-4">
-                        <div className="grid p-fluid">
-                            <div className="col-12 md:col-3">
-                                <div className="field">
-                                    <label htmlFor="full_name">Họ Tên</label>
-                                    <InputText id="full_name" value={filters.full_name} onChange={(e) => handleFilterChange('full_name', e.target.value)} className="w-full" />
-                                </div>
-                            </div>
-                            <div className="col-12 md:col-3">
-                                <div className="field">
-                                    <label htmlFor="position_id">Chức Vụ</label>
-                                    <InputText id="position_id" value={filters.position_id} onChange={(e) => handleFilterChange('position_id', e.target.value)} className="w-full" />
-                                </div>
-                            </div>
-                            <div className="col-12 md:col-3">
-                                <div className="field">
-                                    <label htmlFor="email">Email</label>
-                                    <InputText id="email" value={filters.email} onChange={(e) => handleFilterChange('email', e.target.value)} className="w-full" />
-                                </div>
-                            </div>
-                            <div className="col-12 md:col-3">
-                                <div className="field">
-                                    <label htmlFor="address">Địa Chỉ</label>
-                                    <InputText id="address" value={filters.address} onChange={(e) => handleFilterChange('address', e.target.value)} className="w-full" />
-                                </div>
-                            </div>
-                        </div>
-                        <div className="flex justify-content-end mt-3">
-                            <Button
-                                label="Add Personnel"
-                                icon="pi pi-plus"
-                                onClick={() => {
-                                    openEditDialog();
-                                }}
-                            />
-                            <Button label="Clear Filters" icon="pi pi-filter-slash" className="p-button-outlined ml-auto mr-2" onClick={clearFilters} />
-                        </div>
-                    </Card>
+            <Toast ref={toast} />
+            <h1 className="text-2xl font-bold mb-4">People</h1>
+            {/* Search Section Card */}
+            <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
+                <div className="grid p-fluid">
+                    <div className="col-4">
+                        <label>Person Code</label>
+                        <InputText value={searchKeywords.person_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, person_code: e.target.value })} />
+                    </div>
+                    <div className="col-4">
+                        <label>Gender</label>
+                        <Dropdown
+                            value={searchKeywords.gender || ''}
+                            options={[
+                                { label: 'Male', value: 'Male' },
+                                { label: 'Female', value: 'Female' },
+                                { label: 'Other', value: 'Other' }
+                            ]}
+                            onChange={(e) => setSearchKeywords({ ...searchKeywords, gender: e.value })}
+                            placeholder="Select Gender"
+                        />
+                    </div>
+                    <div className="col-4">
+                        <label>Birthdate</label>
+                        <Calendar
+                            value={searchKeywords.birth_date ? new Date(searchKeywords.birth_date) : null}
+                            onChange={(e) => setSearchKeywords({ ...searchKeywords, birth_date: e.value ? (e.value as Date).toISOString() : '' })}
+                            dateFormat="dd/mm/yy"
+                            showIcon
+                            showButtonBar
+                            placeholder="Select Birthdate"
+                            required
+                        />
+                    </div>
+                    <div className="col-6">
+                        <label>Full Name</label>
+                        <InputText value={searchKeywords.full_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, full_name: e.target.value })} />
+                    </div>
+                    <div className="col-6">
+                        <label>Email</label>
+                        <InputText value={searchKeywords.email || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, email: e.target.value })} />
+                    </div>
+                    <div className="col-6">
+                        <label>Phone Number</label>
+                        <InputText value={searchKeywords.phone_number || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, phone_number: e.target.value })} />
+                    </div>
+                    <div className="col-6">
+                        <label>Address</label>
+                        <InputText value={searchKeywords.address || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, address: e.target.value })} />
+                    </div>
+                    <div className="col-9">
+                        <label>Position ID</label>
+                        <InputText value={searchKeywords.position_id || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, position_id: e.target.value })} />
+                    </div>
+                    <div className="col-3">
+                        <label>Latest Image Version</label>
+                        <InputText type="number" value={searchKeywords.latest_image_version !== undefined ? searchKeywords.latest_image_version.toString() : ''}
+                            onChange={(e) => setSearchKeywords({ ...searchKeywords, latest_image_version: e.target.value === '' ? undefined : parseInt(e.target.value) })} />
+                    </div>
                 </div>
-
-                <div className="col-12">
-                    <Card>
-                        <DataTable
-                            ref={dt}
-                            value={filteredData}
-                            paginator
-                            rows={rowsPerPage}
-                            totalRecords={filteredData.length}
-                            rowsPerPageOptions={[5, 10, 25, 50]}
-                            className="p-datatable-gridlines"
-                            header={header}
-                            emptyMessage="Không tìm thấy dữ liệu"
-                            loading={loading}
-                            stripedRows
-                            dataKey="_id"
-                            first={currentPage * rowsPerPage}
-                        >
-                            <Column field="person_code" header="Mã Người Dùng" sortable style={{ minWidth: '5rem' }} />
-                            <Column field="full_name" header="Họ Tên" sortable style={{ minWidth: '14rem' }} />
-                            <Column field="gender" header="Giới Tính" sortable style={{ minWidth: '5rem' }} />
-                            <Column field="birth_date" header="Ngày Sinh" sortable style={{ minWidth: '8rem' }} body={(rowData) => formatDate(rowData.birth_date)} />
-                            <Column field="email" header="Email" sortable style={{ minWidth: '14rem' }} />
-                            <Column field="phone_number" header="Số Điện Thoại" style={{ minWidth: '10rem' }} />
-                            <Column field="address" header="Địa Chỉ" style={{ minWidth: '14rem' }} />
-                            <Column field="position_id" header="Chức Vụ" sortable style={{ minWidth: '10rem' }} body={positionBodyTemplate} />
-                            <Column field="latest_image_version" header="Phiên Bản Ảnh" sortable style={{ minWidth: '5rem' }} className="text-center" body={imageVersionBodyTemplate} />
-                            <Column field="created_at" header="Ngày Tạo" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
-                            <Column field="updated_at" header="Ngày Cập Nhật" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
-                            <Column
-                                header="Actions"
-                                body={(rowData: Person) => (
-                                    <>
-                                        <Button icon="pi pi-pencil" onClick={() => openEditDialog(rowData)} text rounded className="mr-2" />
-                                        <Button icon="pi pi-trash" onClick={() => openDeleteDialog(rowData)} text rounded severity="danger" />
-                                    </>
-                                )}
-                                style={{ minWidth: '3rem' }}
-                            />
-                        </DataTable>
-                    </Card>
+                <div className="flex justify-content-end mt-3">
+                    <Button
+                        label="Add Person"
+                        icon="pi pi-plus"
+                        onClick={() => {
+                            openEditDialog();
+                        }}
+                    />
+                    <Button label="Clear Filters" icon="pi pi-filter-slash" onClick={getAll} className="p-button-secondary mr-2 ml-auto" />
+                    <Button label="Apply" icon="pi pi-search" onClick={onSearch} className="p-button-success mr-2" />
                 </div>
+            </div>
+
+            <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
+                <DataTable
+                    ref={dt}
+                    value={people}
+                    paginator={false}
+                    rows={rowsPerPage}
+                    totalRecords={totalRecords}
+                    rowsPerPageOptions={[5, 10, 25, 50]}
+                    className="p-datatable-gridlines"
+                    emptyMessage="Data not found."
+                    loading={loading}
+                    stripedRows
+                    dataKey="_id"
+                >
+                    <Column field="person_code" header="Mã Người Dùng" sortable style={{ minWidth: '5rem' }} />
+                    <Column field="full_name" header="Họ Tên" sortable style={{ minWidth: '14rem' }} />
+                    <Column field="gender" header="Giới Tính" sortable style={{ minWidth: '5rem' }} />
+                    <Column field="birth_date" header="Ngày Sinh" sortable style={{ minWidth: '8rem' }} body={(rowData) => formatDate(rowData.birth_date)} />
+                    <Column field="email" header="Email" sortable style={{ minWidth: '14rem' }} />
+                    <Column field="phone_number" header="Số Điện Thoại" style={{ minWidth: '10rem' }} />
+                    <Column field="address" header="Địa Chỉ" style={{ minWidth: '14rem' }} />
+                    <Column field="position_id" header="Chức Vụ" sortable style={{ minWidth: '10rem' }} body={positionBodyTemplate} />
+                    <Column field="latest_image_version" header="Phiên Bản Ảnh" sortable style={{ minWidth: '5rem' }} className="text-center" body={imageVersionBodyTemplate} />
+                    <Column field="created_at" header="Ngày Tạo" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="updated_at" header="Ngày Cập Nhật" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column
+                        header="Actions"
+                        body={(rowData: Person) => (
+                            <>
+                                <Button icon="pi pi-pencil" onClick={() => openEditDialog(rowData)} text rounded className="mr-2" />
+                                <Button icon="pi pi-trash" onClick={() => openDeleteDialog(rowData)} text rounded severity="danger" />
+                            </>
+                        )}
+                        style={{ minWidth: '3rem' }}
+                    />
+                </DataTable>
+                <Paginator
+                    first={currentPage * rowsPerPage}
+                    rows={rowsPerPage}
+                    totalRecords={totalRecords}
+                    rowsPerPageOptions={[5, 10, 20, 50]}
+                    onPageChange={onPageChange}
+                    className="mt-3"
+                    template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown CurrentPageReport"
+                    currentPageReportTemplate="{first} - {last} của {totalRecords} person/people"
+                />
             </div>
 
             {/* Dialogs */}
