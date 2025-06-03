@@ -1,7 +1,7 @@
 # Python
 __pycache__
 .env
-*.txt
+*.txt !requirements.txt
 *.mp4
 videos/
 Models/

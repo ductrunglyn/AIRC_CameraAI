@@ -21,6 +21,10 @@ export class BehaviorService {
     if (filterParams.behavior_name) {
       filter.behavior_name = { $regex: filterParams.behavior_name, $options: "i" };
     }
+
+    if (filterParams.description) {
+      filter.description = { $regex: filterParams.description, $options: "i" };
+    }
     
     const total = await this.behaviorRepository.count(filter);
     const behaviors = await this.behaviorRepository.findAll(filter, page, limit);

@@ -25,6 +25,10 @@ export class SeverityService {
     if (filterParams.level) {
       filter.level = filterParams.level;
     }
+
+    if (filterParams.description) {
+      filter.description = { $regex: filterParams.description, $options: "i" };
+    }
     
     const total = await this.severityRepository.count(filter);
     const severities = await this.severityRepository.findAll(filter, page, limit);
