@@ -524,7 +524,7 @@ const addPerson = async () => {
             phone_number: "0912345678",
             email: "an.nguyen@example.com",
             address: "Thanh Xuan District, Hanoi",
-            lastest_image_version: 1
+            latest_image_version: 1
         },
         {
             person_code: "PER002",
@@ -535,7 +535,7 @@ const addPerson = async () => {
             phone_number: "0987654321",
             email: "bich.tran@example.com",
             address: "Hoan Kiem District, Hanoi",
-            lastest_image_version: 1
+            latest_image_version: 1
         },
         {
             person_code: "PER003",
@@ -546,7 +546,7 @@ const addPerson = async () => {
             phone_number: "0909123456",
             email: "tuan.le@example.com",
             address: "Cau Giay District, Hanoi",
-            lastest_image_version: 1
+            latest_image_version: 1
         },
         {
             person_code: "PER004",
@@ -557,7 +557,7 @@ const addPerson = async () => {
             phone_number: "0934567890",
             email: "my.pham@example.com",
             address: "Dong Da District, Hanoi",
-            lastest_image_version: 1
+            latest_image_version: 1
         },
         {
             person_code: "PER005",
@@ -568,7 +568,7 @@ const addPerson = async () => {
             phone_number: "0945678901",
             email: "dung.vu@example.com",
             address: "Hai Ba Trung District, Hanoi",
-            lastest_image_version: 1
+            latest_image_version: 1
         }
     ];
     

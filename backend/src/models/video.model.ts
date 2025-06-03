@@ -6,7 +6,7 @@ const LocationSchema = new Schema<ILocationInVideo>(
     location_id: { type: Schema.Types.ObjectId, ref: "Location" },
     location_code: { type: String },
     location_name: { type: String },
-    location_lastest_update_at: { type: Date },
+    location_last_update_at: { type: Date },
   },
   { _id: false }
 );
@@ -16,7 +16,7 @@ const CameraSchema = new Schema<ICameraInVideo>(
     camera_id: { type: Schema.Types.ObjectId, ref: "Camera" },
     camera_code: { type: String },
     camera_name: { type: String },
-    camera_lastest_update_at: { type: Date },
+    camera_last_update_at: { type: Date },
     location: LocationSchema,
   },
   { _id: false }

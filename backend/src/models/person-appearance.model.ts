@@ -7,7 +7,7 @@ const PersonSchema = new Schema<IPersonInfo>(
     person_code: { type: String },
     full_name: { type: String },
     position: { type: String },
-    lastest_image_version: { type: Number },
+    latest_image_version: { type: Number },
     person_last_update_at: { type: Date },
   },
   { _id: false }

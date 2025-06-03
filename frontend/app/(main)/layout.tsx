@@ -7,7 +7,7 @@ interface AppLayoutProps {
 }
 
 export const metadata: Metadata = {
-    title: 'GMED LIS',
+    title: 'Smart Camera',
     description: 'GMED cooperated with AIRC to develop this application. The ultimate collection of design-agnostic, flexible and accessible React UI Components.',
     robots: { index: false, follow: false },
     openGraph: {

@@ -4,7 +4,6 @@ import { KeyRepository } from "../repositories/key.repository";
 import { extractKeyFromHeader } from "../utils/util";
 import { validate as validateUUID } from "uuid";
 import { KeyStatus } from "../enums/key.enum";
-import { WorkstationStatus } from "../enums/workstation.enum";
 
 const keyRepository = new KeyRepository();
 
@@ -39,12 +38,7 @@ export const keyAuthMiddleware = (create: boolean) => {
                 }
 
                 // Validate workstation IP and status
-                if (
-                    !keyExists.assigned_workstation ||
-                    keyExists.assigned_workstation.status !== WorkstationStatus.ACTIVE
-                ) {
-                    throw new UnauthenticatedError("Workstation is not active or undefined");
-                }
+                
 
                 // !!! Giải pháp không phù hợp !!!
 

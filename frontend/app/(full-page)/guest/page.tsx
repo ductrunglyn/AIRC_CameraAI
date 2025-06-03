@@ -37,6 +37,7 @@ export default function GuestPage() {
     const iframeRef = useRef<HTMLImageElement>(null);
     const [useIframeApproach, setUseIframeApproach] = useState(false);
     const router = useRouter();
+    const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;  
     
     // Custom logging function to track logs in state
     const addLog = (message: string, type: 'info' | 'error' | 'warning' | 'success' = 'info') => {
@@ -84,7 +85,7 @@ export default function GuestPage() {
     
     // Camera data for the multi-camera view
     const cameras = [
-        { id: 1, name: 'Camera Chính', status: 'online', url: 'http://localhost:2003/api/cameras/stream' },
+        { id: 1, name: 'Camera Chính', status: 'online', url: `${NEXT_PUBLIC_API_BASE_URL}/cameras/stream` },
         { id: 2, name: 'Camera Phụ 1', status: 'online', url: '/layout/images/camera-placeholder-1.jpg' },
         { id: 3, name: 'Camera Phụ 2', status: 'online', url: '/layout/images/camera-placeholder-2.jpg' },
         { id: 4, name: 'Camera Phụ 3', status: 'online', url: '/layout/images/camera-placeholder-3.jpg' }
@@ -137,7 +138,7 @@ export default function GuestPage() {
                 // Try to check connection by forcing a reload
                 if (videoRef.current) {
                     addLog('Thử lại tải feed video', 'info');
-                    videoRef.current.src = `http://localhost:2003/api/cameras/stream`;
+                    videoRef.current.src = `${NEXT_PUBLIC_API_BASE_URL}/cameras/stream`;
                 }
             }
         }, 5000);
@@ -174,7 +175,7 @@ export default function GuestPage() {
         setError(null);
         
         // Use a fixed URL as requested by the user
-        const streamUrl = `http://localhost:2003/api/cameras/stream`;
+        const streamUrl = `${NEXT_PUBLIC_API_BASE_URL}/cameras/stream`;
         addLog(`Khởi tạo stream camera: ${streamUrl}`, 'info');
         setVideoUrl(streamUrl);
         

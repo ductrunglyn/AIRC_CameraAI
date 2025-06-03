@@ -13,7 +13,7 @@ const PersonSchema = object({
   person_id: string().optional(),
   full_name: string().optional(),
   position: string().optional(),
-  lastest_image_version: number().optional(),
+  latest_image_version: number().optional(),
   updated_at: string().datetime().optional(),
   behavior: array(string()).optional(),
   timestamps: array(string()).optional(),

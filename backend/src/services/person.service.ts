@@ -49,8 +49,8 @@ export class PersonService {
       filter.address = { $regex: filterParams.address, $options: "i" };
     }
 
-    if (filterParams.lastest_image_version) {
-      filter.lastest_image_version = filterParams.lastest_image_version;
+    if (filterParams.latest_image_version) {
+      filter.latest_image_version = filterParams.latest_image_version;
     }
 
     const total = await this.personRepository.count(filter);
@@ -67,7 +67,7 @@ export class PersonService {
   };
 
   createPerson = async (userId: any, personData: z.infer<typeof CreatePersonSchema>) => {
-    const { person_code, email, phone_number } = personData;
+    const { person_code, birth_date, email, phone_number } = personData;
 
     const existingPersonCode = await this.personRepository.findPersonByCode(person_code);
     if (existingPersonCode) {
@@ -86,6 +86,7 @@ export class PersonService {
     
     return await this.personRepository.create({
       ...personData,
+      birth_date: new Date(birth_date),
       created_by: userId,
     });
   };

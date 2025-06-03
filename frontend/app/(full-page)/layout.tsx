@@ -7,7 +7,7 @@ interface SimpleLayoutProps {
 }
 
 export const metadata: Metadata = {
-    title: 'GMED LIS',
+    title: 'Smart Camera',
     description: 'GMED cooperated with AIRC to develop this application'
 };
 
