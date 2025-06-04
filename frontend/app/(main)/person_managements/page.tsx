@@ -17,6 +17,7 @@ import { format } from 'date-fns';
 import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
+import '../../../styles/layout/layout.scss';
 
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -407,8 +408,11 @@ const PersonManagements = () => {
                     </div>
                     <div className="col-3">
                         <label>Latest Image Version</label>
-                        <InputText type="number" value={searchKeywords.latest_image_version !== undefined ? searchKeywords.latest_image_version.toString() : ''}
-                            onChange={(e) => setSearchKeywords({ ...searchKeywords, latest_image_version: e.target.value === '' ? undefined : parseInt(e.target.value) })} />
+                        <InputText
+                            type="number"
+                            value={searchKeywords.latest_image_version !== undefined ? searchKeywords.latest_image_version.toString() : ''}
+                            onChange={(e) => setSearchKeywords({ ...searchKeywords, latest_image_version: e.target.value === '' ? undefined : parseInt(e.target.value) })}
+                        />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -452,12 +456,13 @@ const PersonManagements = () => {
                     <Column
                         header="Actions"
                         body={(rowData: Person) => (
-                            <>
+                            <div className="flex justify-content-center align-items-center">
                                 <Button icon="pi pi-pencil" onClick={() => openEditDialog(rowData)} text rounded className="mr-2" />
                                 <Button icon="pi pi-trash" onClick={() => openDeleteDialog(rowData)} text rounded severity="danger" />
-                            </>
+                            </div>
                         )}
-                        style={{ minWidth: '3rem' }}
+                        style={{ minWidth: '8rem' }}
+                        headerClassName="center-datatable-header"
                     />
                 </DataTable>
                 <Paginator

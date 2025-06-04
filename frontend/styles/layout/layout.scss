@@ -9,3 +9,7 @@
 @import "./_responsive";
 @import "./_utils";
 @import "./_typography";
+
+.center-datatable-header .p-column-header-content {
+  justify-content: center !important;
+}

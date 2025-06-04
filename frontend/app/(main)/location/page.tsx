@@ -16,6 +16,7 @@ import 'primereact/resources/themes/lara-light-indigo/theme.css';
 import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
+import '../../../styles/layout/layout.scss';
 
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -316,12 +317,13 @@ const LocationPage = () => {
                     <Column
                         header="Actions"
                         body={(rowData: Location) => (
-                            <>
+                            <div className="flex justify-content-center align-items-center">
                                 <Button icon="pi pi-pencil" onClick={() => openEditDialog(rowData)} text rounded className="mr-2" />
                                 <Button icon="pi pi-trash" onClick={() => openDeleteDialog(rowData)} text rounded severity="danger" />
-                            </>
+                            </div>
                         )}
-                        style={{ minWidth: '3rem'}}
+                        style={{ minWidth: '8rem' }}
+                        headerClassName="center-datatable-header"
                     />
                 </DataTable>
                 <Paginator

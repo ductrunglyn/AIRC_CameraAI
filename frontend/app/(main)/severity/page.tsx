@@ -16,6 +16,7 @@ import 'primereact/resources/themes/lara-light-indigo/theme.css';
 import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
+import '../../../styles/layout/layout.scss';
 
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -215,7 +216,7 @@ const SeverityPage = () => {
                 <div className="grid p-fluid">
                     <span className="col-4">
                         <label>Code</label>
-                        <InputText value={formData.severity_code || ''} onChange={(e) => setFormData({ ...formData, severity_code: e.target.value })} readOnly={isEditing}/>
+                        <InputText value={formData.severity_code || ''} onChange={(e) => setFormData({ ...formData, severity_code: e.target.value })} readOnly={isEditing} />
                     </span>
                     <div className="col-4">
                         <label>Name</label>
@@ -227,7 +228,7 @@ const SeverityPage = () => {
                     </div>
                     <div className="col-12">
                         <label>Description</label>
-                        <InputTextarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} autoResize  />
+                        <InputTextarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} autoResize />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -333,12 +334,13 @@ const SeverityPage = () => {
                     <Column
                         header="Actions"
                         body={(rowData: Severity) => (
-                            <>
+                            <div className="flex justify-content-center align-items-center">
                                 <Button icon="pi pi-pencil" onClick={() => openEditDialog(rowData)} text rounded className="mr-2" />
                                 <Button icon="pi pi-trash" onClick={() => openDeleteDialog(rowData)} text rounded severity="danger" />
-                            </>
+                            </div>
                         )}
-                        style={{ minWidth: '3rem'}}
+                        style={{ minWidth: '8rem' }}
+                        headerClassName="center-datatable-header"
                     />
                 </DataTable>
                 <Paginator
