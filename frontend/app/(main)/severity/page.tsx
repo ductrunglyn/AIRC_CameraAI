@@ -211,7 +211,7 @@ const SeverityPage = () => {
 
     const renderFormDialog = () => {
         return (
-            <Dialog header={isEditing ? 'Edit severity' : 'Add severity'} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
+            <Dialog header={isEditing ? `${t('Edit severity')}` : `${t('Add severity')}`} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
                 <div className="grid p-fluid">
                     <span className="col-4">
                         <label>{t('Code')}</label>
@@ -266,7 +266,7 @@ const SeverityPage = () => {
             >
                 <div className="flex align-items-center justify-content-center">
                     <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem', color: 'var(--yellow-700)' }} />
-                    <span>Are you sure you want to delete {severityToDelete?.severity_code == undefined ? 'this Severity' : `Severity ${severityToDelete?.severity_code}`}?</span>
+                    <span>{t('Are you sure you want to delete')} {severityToDelete?.severity_code == undefined ? `${t('this severity')}` : `${t('severity')} ${severityToDelete?.severity_code}`}?</span>
                 </div>
             </Dialog>
         );

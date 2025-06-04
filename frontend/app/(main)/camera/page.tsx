@@ -61,10 +61,10 @@ const CameraPage = () => {
     const toast = useRef<any>(null);
 
     const statusOptions = [
-        { label: 'Active', value: 'Active' },
-        { label: 'Offline', value: 'Offline' },
-        { label: 'Maintenance', value: 'Maintenance' },
-        { label: 'Error', value: 'Error' }
+        { label: `${t('Active')}`, value: 'Active' },
+        { label: `${t('Offline')}`, value: 'Offline' },
+        { label: `${t('Maintenance')}`, value: 'Maintenance' },
+        { label: `${t('Error')}`, value: 'Error' }
     ];
 
     useEffect(() => {
@@ -181,7 +181,7 @@ const CameraPage = () => {
             toast.current.show({
                 severity: 'error',
                 summary: t('Error'),
-                detail: formData._id ? 'Failed to update camera' : 'Failed to add camera',
+                detail: formData._id ? `${t('Failed to update camera')}` : `${t('Failed to add camera')}`,
                 life: 3000
             });
             console.error('Error while saving camera:', error);
@@ -222,7 +222,7 @@ const CameraPage = () => {
 
     const renderFormDialog = () => {
         return (
-            <Dialog header={isEditing ? 'Edit Camera' : 'Add Camera'} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
+            <Dialog header={isEditing ? `${t('Edit Camera')}` : `${t('Add Camera')}`} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
                 <div className="grid p-fluid">
                     <div className="col-6">
                         <label>{t('Camera Code')}</label>
@@ -254,7 +254,7 @@ const CameraPage = () => {
                     </div>
                     <div className="col-6">
                         <label>{t('Status')}</label>
-                        <Dropdown value={formData.status || ''} options={statusOptions} onChange={(e) => setFormData({ ...formData, status: e.value })} placeholder="Select status" />
+                        <Dropdown value={formData.status || ''} options={statusOptions} onChange={(e) => setFormData({ ...formData, status: e.value })} placeholder={t('Select status')} />
                     </div>
                     <div className="col-12">
                         <label>{t('Location ID')}</label>
@@ -297,7 +297,7 @@ const CameraPage = () => {
             >
                 <div className="flex align-items-center justify-content-center">
                     <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem', color: 'var(--yellow-700)' }} />
-                    <span>Are you sure you want to delete {cameraToDelete?.camera_code == undefined ? 'this camera' : `camera ${cameraToDelete?.camera_code}`}?</span>
+                    <span>{t('Are you sure you want to delete')} {cameraToDelete?.camera_code == undefined ? `${t('this camera')}` : `${t('camera')} ${cameraToDelete?.camera_code}`}?</span>
                 </div>
             </Dialog>
         );
@@ -374,9 +374,9 @@ const CameraPage = () => {
                         <Dropdown
                             onKeyDown={handleEnterKey}
                             value={searchKeywords.status || ''}
-                            options={[{ label: 'All', value: '' }, ...statusOptions]}
+                            options={[{ label: `${t('All')}`, value: '' }, ...statusOptions]}
                             onChange={(e) => setSearchKeywords({ ...searchKeywords, status: e.value })}
-                            placeholder="Select status"
+                            placeholder={t('Select status')}
                         />
                     </div>
                 </div>

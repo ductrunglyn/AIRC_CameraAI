@@ -210,7 +210,7 @@ const LocationPage = () => {
 
     const renderFormDialog = () => {
         return (
-            <Dialog header={isEditing ? 'Edit location' : 'Add location'} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
+            <Dialog header={isEditing ? `${t('Edit location')}` : `${t('Add location')}`} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
                 <div className="grid p-fluid">
                     <span className="col-12">
                         <label>{t('Code')}</label>
@@ -261,7 +261,7 @@ const LocationPage = () => {
             >
                 <div className="flex align-items-center justify-content-center">
                     <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem', color: 'var(--yellow-700)' }} />
-                    <span>Are you sure you want to delete {locationToDelete?.location_code == undefined ? 'this Location' : `Location ${locationToDelete?.location_code}`}?</span>
+                    <span>{t('Are you sure you want to delete')} {locationToDelete?.location_code == undefined ? `${t('this location')}` : `${t('location')} ${locationToDelete?.location_code}`}?</span>
                 </div>
             </Dialog>
         );

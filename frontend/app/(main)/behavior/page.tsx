@@ -169,7 +169,7 @@ const BehaviorPage = () => {
             toast.current.show({
                 severity: 'error',
                 summary: t('Error'),
-                detail: formData._id ? 'Failed to update behavior' : 'Failed to add behavior',
+                detail: formData._id ? `${t('Failed to update behavior')}` : `${t('Failed to add behavior')}`,
                 life: 3000
             });
             console.error('Error while saving behavior:', error);
@@ -210,7 +210,7 @@ const BehaviorPage = () => {
 
     const renderFormDialog = () => {
         return (
-            <Dialog header={isEditing ? 'Edit Behavior' : 'Add Behavior'} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
+            <Dialog header={isEditing ? `${t('Edit Behavior')}` : `${t('Add Behavior')}`} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
                 <div className="grid p-fluid">
                     <div className="col-6">
                         <label>{t('Behavior Code')}</label>
@@ -237,7 +237,7 @@ const BehaviorPage = () => {
         try {
             return format(new Date(dateTimeStr), 'dd/MM/yyyy HH:mm:ss');
         } catch (error) {
-            return 'Invalid DateTime format';
+            return `${t('Invalid DateTime format')}`;
         }
     };
 
@@ -269,7 +269,7 @@ const BehaviorPage = () => {
             >
                 <div className="flex align-items-center justify-content-center">
                     <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem', color: 'var(--yellow-700)' }} />
-                    <span>Are you sure you want to delete {behaviorToDelete?.behavior_code == undefined ? 'this Behavior' : `Behavior ${behaviorToDelete?.behavior_code}`}?</span>
+                    <span>{t('Are you sure you want to delete')} {behaviorToDelete?.behavior_code == undefined ? `${t('this behavior')}` : `${('behavior')} ${behaviorToDelete?.behavior_code}`}?</span>
                 </div>
             </Dialog>
         );
@@ -356,7 +356,7 @@ const BehaviorPage = () => {
                     onPageChange={onPageChange}
                     className="mt-3"
                     template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown CurrentPageReport"
-                    currentPageReportTemplate="{first} - {last} của {totalRecords} behavior(s)"
+                    currentPageReportTemplate={`{first} - {last} ${t('of')} {totalRecords} ${t('behavior(s)')}`}
                 />
             </div>
 

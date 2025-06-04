@@ -28,11 +28,6 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
         }
     ];
 
-    const handleToggleLanguage = () => {
-        const nextLang = i18n.language === 'en' ? 'vi' : 'en';
-        i18n.changeLanguage(nextLang);
-    };
-
     const toggleMenu = () => {
         setIsOpen(!isOpen);
     };
@@ -67,7 +62,7 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
                 <Menu model={languageOptions} popup ref={langMenu} />
                 <button type="button" className="p-link layout-topbar-button" onClick={(e) => langMenu.current.toggle(e)}>
                     <i className="pi pi-globe"></i>
-                    <span>{i18n.language === 'en' ? 'English' : 'Tiếng Việt'}</span>
+                    <span>{t('Language')}</span>
                 </button>
                 <button type="button" className="p-link layout-topbar-button">
                     <i className="pi pi-calendar"></i>

@@ -210,7 +210,7 @@ const PositionPage = () => {
 
     const renderFormDialog = () => {
         return (
-            <Dialog header={isEditing ? 'Edit position' : 'Add position'} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
+            <Dialog header={isEditing ? `${t('Edit position')}` : `${t('Add position')}`} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
                 <div className="grid p-fluid">
                     <span className="col-6">
                         <label>{t('Code')}</label>
@@ -261,7 +261,7 @@ const PositionPage = () => {
             >
                 <div className="flex align-items-center justify-content-center">
                     <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem', color: 'var(--yellow-700)' }} />
-                    <span>Are you sure you want to delete {positionToDelete?.position_code == undefined ? 'this Position' : `Position ${positionToDelete?.position_code}`}?</span>
+                    <span>{t('Are you sure you want to delete')} {positionToDelete?.position_code == undefined ? `${t('this position')}` : `${t('position')} ${positionToDelete?.position_code}`}?</span>
                 </div>
             </Dialog>
         );

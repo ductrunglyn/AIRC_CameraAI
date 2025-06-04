@@ -207,7 +207,7 @@ const PersonManagements = () => {
     };
 
     const imageVersionBodyTemplate = (rowData: Person) => {
-        return rowData.latest_image_version > 0 ? <Tag severity="success" value={rowData.latest_image_version.toString()} /> : <Tag severity="warning" value="Không có" />;
+        return rowData.latest_image_version > 0 ? <Tag severity="success" value={rowData.latest_image_version.toString()} /> : <Tag severity="warning" value={t('Unavailable')} />;
     };
 
     const savePerson = async () => {
@@ -288,7 +288,7 @@ const PersonManagements = () => {
 
     const renderFormDialog = () => {
         return (
-            <Dialog header={isEditing ? 'Edit person' : 'Add person'} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
+            <Dialog header={isEditing ? `${t('Edit person')}` : `${t('Add person')}`} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
                 <div className="grid p-fluid">
                     <div className="col-6">
                         <label>{t('Code')}</label>
@@ -299,12 +299,12 @@ const PersonManagements = () => {
                         <Dropdown
                             value={formData.gender || ''}
                             options={[
-                                { label: 'Male', value: 'Male' },
-                                { label: 'Female', value: 'Female' },
-                                { label: 'Other', value: 'Other' }
+                                { label: `${t('Male')}`, value: 'Male' },
+                                { label: `${t('Female')}`, value: 'Female' },
+                                { label: `${t('Other')}`, value: 'Other' }
                             ]}
                             onChange={(e) => setFormData({ ...formData, gender: e.value })}
-                            placeholder="Select Gender"
+                            placeholder={t('Select Gender')}
                         />
                     </div>
                     <div className="col-12">
@@ -319,7 +319,7 @@ const PersonManagements = () => {
                             dateFormat="dd/mm/yy"
                             showIcon
                             showButtonBar
-                            placeholder="Select Birthdate"
+                            placeholder={t('Select Birthdate')}
                             required
                         />
                     </div>
@@ -380,7 +380,7 @@ const PersonManagements = () => {
             >
                 <div className="flex align-items-center justify-content-center">
                     <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem', color: 'var(--yellow-700)' }} />
-                    <span>Are you sure you want to delete {personToDelete?.person_code == undefined ? 'this Person' : `Person ${personToDelete?.person_code}`}?</span>
+                    <span>{t('Are you sure you want to delete')} {personToDelete?.person_code == undefined ? `${t('this person')}` : `${t('person')} ${personToDelete?.person_code}`}?</span>
                 </div>
             </Dialog>
         );
@@ -408,12 +408,13 @@ const PersonManagements = () => {
                         <Dropdown
                             value={searchKeywords.gender || ''}
                             options={[
-                                { label: 'Male', value: 'Male' },
-                                { label: 'Female', value: 'Female' },
-                                { label: 'Other', value: 'Other' }
+                                { label: `${t('All')}`, value: '' },
+                                { label: `${t('Male')}`, value: 'Male' },
+                                { label: `${t('Female')}`, value: 'Female' },
+                                { label: `${t('Other')}`, value: 'Other' }
                             ]}
                             onChange={(e) => setSearchKeywords({ ...searchKeywords, gender: e.value })}
-                            placeholder="Select Gender"
+                            placeholder={t('Select Gender')}
                             onKeyDown={handleEnterKey}
                         />
                     </div>
@@ -425,7 +426,7 @@ const PersonManagements = () => {
                             dateFormat="dd/mm/yy"
                             showIcon
                             showButtonBar
-                            placeholder="Select Birthdate"
+                            placeholder={t('Select Birthdate')}
                             required
                         />
                     </div>
