@@ -68,7 +68,7 @@ interface ApiResponse {
 }
 
 
-const QuanLyVideo = () => {
+const VideoManagement = () => {
     const [videos, setVideos] = useState<VideoData[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [totalRecords, setTotalRecords] = useState<number>(0);
@@ -80,11 +80,11 @@ const QuanLyVideo = () => {
     const toast = useRef<any>(null);
     const [isEditing, setIsEditing] = useState<boolean>(false);
     const [editedVideo, setEditedVideo] = useState<VideoData | null>(null);
-    const [availablePersons, setAvailablePersons] = useState<Person[]>([]);
-    const [selectedPersons, setSelectedPersons] = useState<Person[]>([]);
+    const [availablePeople, setAvailablePeople] = useState<Person[]>([]);
+    const [selectedPeople, setSelectedPeople] = useState<Person[]>([]);
     const [availableCameras, setAvailableCameras] = useState<Camera[]>([]);
     const [selectedCamera, setSelectedCamera] = useState<Camera | null>(null);
-    const [loadingPersons, setLoadingPersons] = useState<boolean>(false);
+    const [loadingPeople, setLoadingPeople] = useState<boolean>(false);
     const [editingPerson, setEditingPerson] = useState<Person | null>(null);
     const [displayPersonEditDialog, setDisplayPersonEditDialog] = useState<boolean>(false);
     const [selectedBehaviors, setSelectedBehaviors] = useState<string[]>([]);
@@ -111,16 +111,16 @@ const QuanLyVideo = () => {
                 setVideos(response.data.data);
                 setTotalRecords(response.data.total);
             } else {
-                throw new Error('Không thể tải dữ liệu video');
+                throw new Error('Cannot fetch videos');
             }
         } catch (error) {
             toast.current.show({
                 severity: 'error',
-                summary: 'Lỗi',
-                detail: 'Không thể tải danh sách video',
+                summary: 'Error',
+                detail: 'Cannot fetch videos',
                 life: 3000
             });
-            console.error('Lỗi khi tải video:', error);
+            console.error('Error while fetching videos:', error);
         } finally {
             setLoading(false);
         }
@@ -135,7 +135,7 @@ const QuanLyVideo = () => {
         try {
             return format(new Date(dateTimeStr), 'dd/MM/yyyy HH:mm:ss');
         } catch (error) {
-            return 'Ngày không hợp lệ';
+            return 'Invalid Datetime format';
         }
     };
 
@@ -149,20 +149,20 @@ const QuanLyVideo = () => {
         const durationMs = end.getTime() - start.getTime();
         const seconds = Math.floor(durationMs / 1000);
 
-        return <span>{seconds} giây</span>;
+        return <span>{seconds} sec(s)</span>;
     };
 
     const statusTemplate = (rowData: VideoData) => {
         if (rowData.video_url) {
-            return <Tag severity="success" value="Có sẵn" />;
+            return <Tag severity="success" value="Available" />;
         } else {
-            return <Tag severity="danger" value="Không có sẵn" />;
+            return <Tag severity="danger" value="Unavailable" />;
         }
     };
 
-    const personsTemplate = (rowData: VideoData) => {
+    const peopleTemplate = (rowData: VideoData) => {
         if (!rowData.person_list || rowData.person_list.length === 0) {
-            return <span>Không có người</span>;
+            return <span>No people found</span>;
         }
 
         return (
@@ -191,14 +191,14 @@ const QuanLyVideo = () => {
                     text
                     disabled={!rowData.video_url}
                     onClick={() => openVideoPlayerDialog(rowData)}
-                    tooltip="Xem Video"
+                    tooltip="Watch"
                 />
                 <Button
                     icon="pi pi-info-circle"
                     rounded
                     text
                     onClick={() => openVideoDialog(rowData)}
-                    tooltip="Xem Chi Tiết"
+                    tooltip="Details"
                 />
                 <Button
                     icon="pi pi-trash"
@@ -209,29 +209,29 @@ const QuanLyVideo = () => {
                         setVideoToDelete(rowData);
                         setDisplayDeleteDialog(true);
                     }}
-                    tooltip="Xóa Video"
+                    tooltip="Delete"
                 />
             </div>
         );
     };
 
-    const fetchPersons = async () => {
+    const fetchPeople = async () => {
         try {
-            setLoadingPersons(true);
-            const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/persons`);
+            setLoadingPeople(true);
+            const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/people`);
             if (response.data.success) {
-                setAvailablePersons(response.data.data);
+                setAvailablePeople(response.data.data);
             }
         } catch (error) {
-            console.error('Error fetching persons:', error);
+            console.error('Error fetching people:', error);
             toast.current.show({
                 severity: 'error',
-                summary: 'Lỗi',
-                detail: 'Không thể tải danh sách người dùng',
+                summary: 'Error',
+                detail: 'Cannot fetch people',
                 life: 3000
             });
         } finally {
-            setLoadingPersons(false);
+            setLoadingPeople(false);
         }
     };
 
@@ -249,8 +249,8 @@ const QuanLyVideo = () => {
             console.error('Error fetching cameras:', error);
             toast.current.show({
                 severity: 'error',
-                summary: 'Lỗi',
-                detail: 'Không thể tải danh sách camera',
+                summary: 'Error',
+                detail: 'Cannot fetch cameras',
                 life: 3000
             });
         }
@@ -259,10 +259,10 @@ const QuanLyVideo = () => {
     const openVideoDialog = (video: VideoData) => {
         setSelectedVideo(video);
         setEditedVideo({ ...video });
-        setSelectedPersons(video.person_list);
+        setSelectedPeople(video.person_list);
         setSelectedCamera(video.camera);
         setIsEditing(false);
-        fetchPersons();
+        fetchPeople();
         fetchCameras();
         setDisplayVideoDialog(true);
     };
@@ -290,7 +290,7 @@ const QuanLyVideo = () => {
                 camera: {
                     camera_id: selectedCamera?.camera_id
                 },
-                person_list: selectedPersons.map(person => ({
+                person_list: selectedPeople.map(person => ({
                     person_id: person.person_id,
                     lastest_image_version: person.lastest_image_version,
                     behavior: person.behavior || []
@@ -306,8 +306,8 @@ const QuanLyVideo = () => {
             if (response.data.success) {
                 toast.current.show({
                     severity: 'success',
-                    summary: 'Thành công',
-                    detail: 'Cập nhật video thành công',
+                    summary: 'Success',
+                    detail: 'Video updated successfully',
                     life: 3000
                 });
                 setIsEditing(false);
@@ -317,8 +317,8 @@ const QuanLyVideo = () => {
             console.error('Error updating video:', error);
             toast.current.show({
                 severity: 'error',
-                summary: 'Lỗi',
-                detail: 'Không thể cập nhật video',
+                summary: 'Error',
+                detail: 'Cannot update video',
                 life: 3000
             });
         }
@@ -342,19 +342,19 @@ const QuanLyVideo = () => {
         if (!editingPerson || !selectedPerson) return;
 
         // Find index of the person being edited
-        const personIndex = selectedPersons.findIndex(p => p.person_id === editingPerson.person_id);
+        const personIndex = selectedPeople.findIndex(p => p.person_id === editingPerson.person_id);
         
         if (personIndex !== -1) {
             // Create updated person list
-            const updatedPersons = [...selectedPersons];
+            const updatedPeople = [...selectedPeople];
             
             // Update the person with selected behaviors and potentially new person
-            updatedPersons[personIndex] = {
+            updatedPeople[personIndex] = {
                 ...selectedPerson,
                 behavior: selectedBehaviors
             };
             
-            setSelectedPersons(updatedPersons);
+            setSelectedPeople(updatedPeople);
             hidePersonEditDialog();
         }
     };
@@ -364,19 +364,19 @@ const QuanLyVideo = () => {
 
         return (
             <Dialog
-                header="Chỉnh sửa thông tin người dùng"
+                header="Edit Person Details"
                 visible={displayPersonEditDialog}
                 style={{ width: '50vw' }}
                 footer={
                     <div>
                         <Button 
-                            label="Lưu" 
+                            label="Save" 
                             icon="pi pi-check" 
                             onClick={handlePersonUpdate} 
                             className="p-button-success mr-2"
                         />
                         <Button 
-                            label="Hủy" 
+                            label="Cancel" 
                             icon="pi pi-times" 
                             onClick={hidePersonEditDialog} 
                             className="p-button-text"
@@ -387,20 +387,20 @@ const QuanLyVideo = () => {
             >
                 <div className="grid p-fluid">
                     <div className="col-12 mb-3">
-                        <label htmlFor="person" className="font-bold block mb-2">Người dùng</label>
+                        <label htmlFor="person" className="font-bold block mb-2">Person</label>
                         <Dropdown
                             id="person"
                             value={selectedPerson}
-                            options={availablePersons}
+                            options={availablePeople}
                             onChange={(e) => setSelectedPerson(e.value)}
                             optionLabel="full_name"
-                            placeholder="Chọn người dùng"
+                            placeholder="Choose a person"
                             className="w-full"
                             filter
                         />
                     </div>
                     <div className="col-12">
-                        <label htmlFor="behaviors" className="font-bold block mb-2">Hành vi</label>
+                        <label htmlFor="behaviors" className="font-bold block mb-2">Behavior</label>
                         <MultiSelect
                             id="behaviors"
                             value={selectedBehaviors}
@@ -408,7 +408,7 @@ const QuanLyVideo = () => {
                             onChange={(e) => setSelectedBehaviors(e.value)}
                             optionLabel="label"
                             optionValue="value"
-                            placeholder="Chọn hành vi"
+                            placeholder="Choose behavior(s)"
                             display="chip"
                             className="w-full"
                         />
@@ -426,18 +426,18 @@ const QuanLyVideo = () => {
                 {isEditing ? (
                     <>
                         <Button 
-                            label="Lưu" 
+                            label="Save" 
                             icon="pi pi-check" 
                             onClick={handleUpdate} 
                             className="p-button-success mr-2" 
                         />
                         <Button 
-                            label="Hủy" 
+                            label="Cancel" 
                             icon="pi pi-times" 
                             onClick={() => {
                                 setIsEditing(false);
                                 setEditedVideo({ ...selectedVideo });
-                                setSelectedPersons(selectedVideo.person_list);
+                                setSelectedPeople(selectedVideo.person_list);
                                 setSelectedCamera(selectedVideo.camera);
                             }} 
                             className="p-button-text" 
@@ -446,13 +446,13 @@ const QuanLyVideo = () => {
                 ) : (
                     <>
                         <Button 
-                            label="Chỉnh sửa" 
+                            label="Edit" 
                             icon="pi pi-pencil" 
                             onClick={() => setIsEditing(true)} 
                             className="p-button-primary mr-2" 
                         />
                         <Button 
-                            label="Đóng" 
+                            label="Close" 
                             icon="pi pi-times" 
                             onClick={hideVideoDialog} 
                             className="p-button-text" 
@@ -464,7 +464,7 @@ const QuanLyVideo = () => {
 
         return (
             <Dialog
-                header={`Chi tiết video từ ${selectedVideo.camera.camera_id} - ${selectedVideo.camera.location}`}
+                header={`Video details from ${selectedVideo.camera.camera_id} - ${selectedVideo.camera.location}`}
                 visible={displayVideoDialog}
                 style={{ width: '70vw' }}
                 footer={videoFooter}
@@ -473,12 +473,12 @@ const QuanLyVideo = () => {
             >
                 <div className="grid">
                     <div className="col-12 mt-3">
-                        <Card title="Thông Tin Video">
+                        <Card title="Video Information">
                             <div className="grid">
                                 <div className="col-6">
-                                    <h4>Thông Tin Cơ Bản</h4>
+                                    <h4>Basic Information</h4>
                                     <div className="field">
-                                        <label className="font-bold">Mã Video:</label>
+                                        <label className="font-bold">Video ID:</label>
                                         <div>{selectedVideo._id}</div>
                                     </div>
                                     <div className="field">
@@ -489,7 +489,7 @@ const QuanLyVideo = () => {
                                                 options={availableCameras}
                                                 onChange={(e) => setSelectedCamera(e.value)}
                                                 optionLabel="camera_id"
-                                                placeholder="Chọn camera"
+                                                placeholder="Choose a camera"
                                                 className="w-full"
                                             />
                                         ) : (
@@ -497,71 +497,71 @@ const QuanLyVideo = () => {
                                         )}
                                     </div>
                                     <div className="field">
-                                        <label className="font-bold">Thời Gian Bắt Đầu:</label>
+                                        <label className="font-bold">Start Time:</label>
                                         <div>{formatDateTime(selectedVideo.start_time)}</div>
                                     </div>
                                     <div className="field">
-                                        <label className="font-bold">Thời Gian Kết Thúc:</label>
+                                        <label className="font-bold">End Time:</label>
                                         <div>{formatDateTime(selectedVideo.end_time)}</div>
                                     </div>
                                 </div>
 
                                 <div className="col-6">
-                                    <h4>Thông Tin Khác</h4>
+                                    <h4>Other Information</h4>
                                     <div className="field">
-                                        <label className="font-bold">Trạng Thái:</label>
+                                        <label className="font-bold">Status:</label>
                                         <div>
                                             {selectedVideo.video_url ? (
-                                                <Tag severity="success" value="Có sẵn" />
+                                                <Tag severity="success" value="Available" />
                                             ) : (
-                                                <Tag severity="danger" value="Không có sẵn" />
+                                                <Tag severity="danger" value="Unavailable" />
                                             )}
                                         </div>
                                     </div>
                                     <div className="field">
-                                        <label className="font-bold">Thời Lượng:</label>
+                                        <label className="font-bold">Duration:</label>
                                         <div>
                                             {selectedVideo.start_time && selectedVideo.end_time && selectedVideo.start_time !== selectedVideo.end_time ? (
-                                                `${Math.floor((new Date(selectedVideo.end_time).getTime() - new Date(selectedVideo.start_time).getTime()) / 1000)} giây`
+                                                `${Math.floor((new Date(selectedVideo.end_time).getTime() - new Date(selectedVideo.start_time).getTime()) / 1000)} sec(s)`
                                             ) : (
-                                                'Không xác định'
+                                                'N/A'
                                             )}
                                         </div>
                                     </div>
                                     <div className="field">
-                                        <label className="font-bold">Cập Nhật Camera:</label>
+                                        <label className="font-bold">Update Camera At:</label>
                                         <div>{formatDateTime(selectedVideo.camera.updated_at)}</div>
                                     </div>
                                 </div>
 
                                 <div className="col-12">
-                                    <h4>Danh Sách Người Xuất Hiện</h4>
+                                    <h4>Appearances List</h4>
                                     {isEditing ? (
                                         <div className="mb-3">
                                             <MultiSelect
-                                                value={selectedPersons}
-                                                options={availablePersons}
-                                                onChange={(e) => setSelectedPersons(e.value)}
+                                                value={selectedPeople}
+                                                options={availablePeople}
+                                                onChange={(e) => setSelectedPeople(e.value)}
                                                 optionLabel="full_name"
-                                                placeholder="Chọn người"
+                                                placeholder="Choose people"
                                                 filter
                                                 className="w-full"
                                             />
                                         </div>
                                     ) : null}
                                     <DataTable
-                                        value={selectedPersons}
+                                        value={selectedPeople}
                                         stripedRows
                                         showGridlines
                                         size="small"
-                                        emptyMessage="Không có người xuất hiện trong video"
+                                        emptyMessage="No Appearances Found in Video"
                                         scrollable
                                         scrollHeight="400px"
                                     >
-                                        <Column field="full_name" header="Họ và Tên" sortable />
-                                        <Column field="position" header="Chức Vụ" sortable />
+                                        <Column field="full_name" header="Full Name" sortable />
+                                        <Column field="position" header="Position" sortable />
                                         <Column 
-                                            header="Tổng thời gian xuất hiện" 
+                                            header="Total Appearance Duration" 
                                             body={(rowData) => {
                                                 if (rowData.timestamps) {
                                                     try {
@@ -587,7 +587,7 @@ const QuanLyVideo = () => {
                                         />
                                         <Column 
                                             field="behavior" 
-                                            header="Hành vi" 
+                                            header="Behavior" 
                                             body={(rowData) => {
                                                 if (!rowData.behavior || rowData.behavior.length === 0) return <span>--</span>;
                                             
@@ -615,23 +615,23 @@ const QuanLyVideo = () => {
                                             }}
                                         />
                                         <Column
-                                            header="Trạng Thái"
+                                            header="Status"
                                             body={(rowData) => (
                                                 <Tag
                                                     severity={rowData.full_name === "Unknown" ? "warning" : "success"}
-                                                    value={rowData.full_name === "Unknown" ? "Không xác định" : "Đã xác định"}
+                                                    value={rowData.full_name === "Unknown" ? "Undetermined" : "Identified"}
                                                 />
                                             )}
                                         />
                                         <Column 
-                                            header="Thao tác" 
+                                            header="Actions" 
                                             body={(rowData) => (
                                                 <Button 
                                                     icon="pi pi-pencil" 
                                                     rounded 
                                                     text 
                                                     onClick={() => openPersonEditDialog(rowData)}
-                                                    tooltip="Chỉnh sửa"
+                                                    tooltip="Edit"
                                                     disabled={!isEditing}
                                                 />
                                             )}
@@ -652,13 +652,13 @@ const QuanLyVideo = () => {
 
         const videoFooter = (
             <div>
-                <Button label="Đóng" icon="pi pi-times" onClick={hideVideoPlayerDialog} className="p-button-text" />
+                <Button label="Close" icon="pi pi-times" onClick={hideVideoPlayerDialog} className="p-button-text" />
             </div>
         );
 
         return (
             <Dialog
-                header={`Video từ ${selectedVideo.camera.camera_id} - ${selectedVideo.camera.location}`}
+                header={`Video from ${selectedVideo.camera.camera_id} - ${selectedVideo.camera.location}`}
                 visible={displayVideoPlayerDialog}
                 style={{ width: '80vw' }}
                 footer={videoFooter}
@@ -686,20 +686,20 @@ const QuanLyVideo = () => {
             if (response.data.success) {
                 toast.current.show({
                     severity: 'success',
-                    summary: 'Thành công',
-                    detail: 'Đã xóa video thành công',
+                    summary: 'Success',
+                    detail: 'Video deleted successfully',
                     life: 3000
                 });
                 fetchVideos(currentPage + 1, rowsPerPage);
             } else {
-                throw new Error('Không thể xóa video');
+                throw new Error('Cannot delete video');
             }
         } catch (error) {
             console.error('Error deleting video:', error);
             toast.current.show({
                 severity: 'error',
-                summary: 'Lỗi',
-                detail: 'Không thể xóa video',
+                summary: 'Error',
+                detail: 'Cannot delete video',
                 life: 3000
             });
         } finally {
@@ -711,14 +711,14 @@ const QuanLyVideo = () => {
     const renderDeleteDialog = () => {
         return (
             <Dialog
-                header="Xác nhận xóa"
+                header="Confirm Delete Video"
                 visible={displayDeleteDialog}
                 style={{ width: '450px' }}
                 modal
                 footer={
                     <div>
                         <Button 
-                            label="Không" 
+                            label="No" 
                             icon="pi pi-times" 
                             onClick={() => {
                                 setDisplayDeleteDialog(false);
@@ -727,7 +727,7 @@ const QuanLyVideo = () => {
                             className="p-button-text" 
                         />
                         <Button 
-                            label="Có" 
+                            label="Yes" 
                             icon="pi pi-check" 
                             onClick={handleDeleteVideo} 
                             className="p-button-danger" 
@@ -742,7 +742,7 @@ const QuanLyVideo = () => {
                 <div className="flex align-items-center justify-content-center">
                     <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem', color: 'var(--yellow-700)' }} />
                     <span>
-                        Bạn có chắc chắn muốn xóa video từ camera <b>{videoToDelete?.camera.camera_id}</b> lúc <b>{videoToDelete ? formatDateTime(videoToDelete.start_time) : ''}</b>?
+                        Are you sure you want delete this video from <b>{videoToDelete?.camera.camera_id}</b> lúc <b>{videoToDelete ? formatDateTime(videoToDelete.start_time) : ''}</b>?
                     </span>
                 </div>
             </Dialog>
@@ -754,43 +754,43 @@ const QuanLyVideo = () => {
 
             <Toast ref={toast} />
 
-            <h1 className="text-3xl font-bold mb-4">Hệ Thống Quản Lý Video Giám Sát</h1>
+            <h1 className="text-3xl font-bold mb-4">Video Management System</h1>
 
             <div className="card">
                 <DataTable
                     value={videos}
                     loading={loading}
                     responsiveLayout="scroll"
-                    emptyMessage="Không tìm thấy video nào"
+                    emptyMessage="No videos found"
                     className="p-datatable-sm"
                     showGridlines
                     stripedRows
                 >
                     <Column field="camera.camera_id" header="Camera" sortable />
-                    <Column field="camera.location" header="Vị Trí" sortable />
+                    <Column field="camera.location" header="Location" sortable />
                     <Column
                         field="start_time"
-                        header="Thời Gian Bắt Đầu"
+                        header="Start Time"
                         sortable
                         body={(rowData) => formatDateTime(rowData.start_time)}
                     />
                     <Column
-                        header="Thời Lượng"
+                        header="Duration"
                         body={durationTemplate}
                         style={{ width: '120px' }}
                     />
                     <Column
-                        header="Người Xuất Hiện"
-                        body={personsTemplate}
+                        header="Appearances"
+                        body={peopleTemplate}
                         style={{ minWidth: '200px' }}
                     />
                     <Column
-                        header="Trạng Thái"
+                        header="Status"
                         body={statusTemplate}
                         style={{ width: '120px', textAlign: 'center' }}
                     />
                     <Column
-                        header="Thao Tác"
+                        header="Actions"
                         body={actionTemplate}
                         style={{ width: '150px', textAlign: 'center' }}
                     />
@@ -816,4 +816,4 @@ const QuanLyVideo = () => {
     );
 };
 
-export default QuanLyVideo;
+export default VideoManagement;
