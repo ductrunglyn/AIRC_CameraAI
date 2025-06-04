@@ -54,6 +54,8 @@ const CameraPage = () => {
     const [displayEditDialog, setDisplayEditDialog] = useState(false);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [searchKeywords, setSearchKeywords] = useState<Partial<Camera>>({});
+    const [sortField, setSortField] = useState<string | undefined>(undefined);
+    const [sortOrder, setSortOrder] = useState<1 | 0 | -1 | null | undefined>(undefined);
     const toast = useRef<any>(null);
 
     const statusOptions = [
@@ -108,9 +110,11 @@ const CameraPage = () => {
         fetchCameras(1, rowsPerPage, searchKeywords);
     };
 
-    const getAllCameras = () => {
+    const getAll = () => {
         setCurrentPage(0);
         fetchCameras(1, rowsPerPage, {});
+        setSortField(undefined);
+        setSortOrder(undefined);
         setSearchKeywords({});
     };
 
@@ -305,6 +309,12 @@ const CameraPage = () => {
         }
     };
 
+    const handleEnterKey = (e: React.KeyboardEvent<HTMLInputElement | HTMLDivElement | HTMLTextAreaElement>) => {
+        if (e.key === 'Enter') {
+            onSearch();
+        }
+    };
+
     return (
         <div className="main-layout">
             <Toast ref={toast} />
@@ -314,40 +324,42 @@ const CameraPage = () => {
                 <div className="grid p-fluid">
                     <div className="col-4">
                         <label>Camera Code</label>
-                        <InputText value={searchKeywords.camera_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, camera_code: e.target.value })} />
+                        <InputText onKeyDown={handleEnterKey} value={searchKeywords.camera_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, camera_code: e.target.value })} />
                     </div>
                     <div className="col-4">
                         <label>Camera Name</label>
-                        <InputText value={searchKeywords.camera_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, camera_name: e.target.value })} />
+                        <InputText onKeyDown={handleEnterKey} value={searchKeywords.camera_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, camera_name: e.target.value })} />
                     </div>
                     <div className="col-4">
                         <label>Location ID</label>
-                        <InputText value={searchKeywords.location_id || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, location_id: e.target.value })} />
+                        <InputText onKeyDown={handleEnterKey} value={searchKeywords.location_id || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, location_id: e.target.value })} />
                     </div>
                     <div className="col-4">
                         <label>IP Address</label>
-                        <InputText value={searchKeywords.ip_address || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, ip_address: e.target.value })} />
+                        <InputText onKeyDown={handleEnterKey} value={searchKeywords.ip_address || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, ip_address: e.target.value })} />
                     </div>
                     <div className="col-4">
                         <label>Port</label>
                         <InputText
                             type="number"
+                            onKeyDown={handleEnterKey}
                             value={searchKeywords.port !== undefined ? searchKeywords.port.toString() : ''}
                             onChange={(e) => setSearchKeywords({ ...searchKeywords, port: e.target.value === '' ? undefined : parseInt(e.target.value) })}
                         />
                     </div>
                     <div className="col-4">
-                        <label>Connection String</label>
-                        <InputText value={searchKeywords.connection_string || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, connection_string: e.target.value })} />
+                        <label>URL String</label>
+                        <InputText onKeyDown={handleEnterKey} value={searchKeywords.connection_string || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, connection_string: e.target.value })} />
                     </div>
                     <div className="col-4">
                         <label>Resolution</label>
-                        <InputText value={searchKeywords.resolution || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, resolution: e.target.value })} />
+                        <InputText onKeyDown={handleEnterKey} value={searchKeywords.resolution || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, resolution: e.target.value })} />
                     </div>
                     <div className="col-4">
                         <label>FPS</label>
                         <InputText
                             type="number"
+                            onKeyDown={handleEnterKey}
                             value={searchKeywords.fps !== undefined ? searchKeywords.fps.toString() : ''}
                             onChange={(e) => {
                                 const val = e.target.value;
@@ -357,7 +369,13 @@ const CameraPage = () => {
                     </div>
                     <div className="col-4">
                         <label>Status</label>
-                        <Dropdown value={searchKeywords.status || ''} options={[{ label: 'All', value: '' }, ...statusOptions]} onChange={(e) => setSearchKeywords({ ...searchKeywords, status: e.value })} placeholder="Select status" />
+                        <Dropdown
+                            onKeyDown={handleEnterKey}
+                            value={searchKeywords.status || ''}
+                            options={[{ label: 'All', value: '' }, ...statusOptions]}
+                            onChange={(e) => setSearchKeywords({ ...searchKeywords, status: e.value })}
+                            placeholder="Select status"
+                        />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -368,23 +386,36 @@ const CameraPage = () => {
                             openEditDialog();
                         }}
                     />
-                    <Button label="Clear Filters" icon="pi pi-filter-slash" onClick={getAllCameras} className="p-button-secondary mr-2 ml-auto" />
+                    <Button label="Clear Filters" icon="pi pi-filter-slash" onClick={getAll} className="p-button-secondary mr-2 ml-auto" />
                     <Button label="Apply" icon="pi pi-search" onClick={onSearch} className="p-button-success mr-2" />
                 </div>
             </div>
 
             {/* Camera Data Table */}
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
-                <DataTable value={cameras} loading={loading} paginator={false} rows={rowsPerPage} emptyMessage="Found no cameras" className="p-datatable-gridlines">
+                <DataTable
+                    value={cameras}
+                    loading={loading}
+                    sortField={sortField}
+                    sortOrder={sortOrder}
+                    onSort={(e) => {
+                        setSortField(e.sortField);
+                        setSortOrder(e.sortOrder);
+                    }}
+                    paginator={false}
+                    rows={rowsPerPage}
+                    emptyMessage="Found no cameras"
+                    className="p-datatable-gridlines"
+                >
                     <Column field="camera_code" header="Code" sortable style={{ minWidth: '5rem' }} />
-                    <Column field="camera_name" header="Name" sortable style={{ minWidth: '15rem' }}/>
-                    <Column field="ip_address" header="IP Address" style={{ minWidth: '5rem' }}/>
-                    <Column field="port" header="Port" style={{ minWidth: '5rem' }}/>
-                    <Column field="connection_string" header="URL String" style={{ minWidth: '10rem' }}/>
-                    <Column field="location_id" header="Location ID" style={{ minWidth: '12rem' }}/>
-                    <Column field="resolution" header="Resolution" style={{ minWidth: '7rem' }}/>
+                    <Column field="camera_name" header="Name" sortable style={{ minWidth: '15rem' }} />
+                    <Column field="ip_address" header="IP Address" style={{ minWidth: '5rem' }} />
+                    <Column field="port" header="Port" style={{ minWidth: '5rem' }} />
+                    <Column field="connection_string" header="URL String" style={{ minWidth: '10rem' }} />
+                    <Column field="location_id" header="Location ID" style={{ minWidth: '12rem' }} />
+                    <Column field="resolution" header="Resolution" style={{ minWidth: '7rem' }} />
                     <Column field="fps" header="FPS" style={{ minWidth: '3rem' }} className="text-center" sortable />
-                    <Column field="status" header="Status" sortable style={{ minWidth: '5rem' }}/>
+                    <Column field="status" header="Status" sortable style={{ minWidth: '5rem' }} />
                     <Column field="created_at" header="Created At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
                     <Column field="updated_at" header="Updated At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
                     <Column

@@ -50,6 +50,8 @@ const SeverityPage = () => {
     const [displayEditDialog, setDisplayEditDialog] = useState(false);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [searchKeywords, setSearchKeywords] = useState<Partial<Severity>>({});
+    const [sortField, setSortField] = useState<string | undefined>(undefined);
+    const [sortOrder, setSortOrder] = useState<1 | 0 | -1 | null | undefined>(undefined);
     const toast = useRef<any>(null);
 
     useEffect(() => {
@@ -97,9 +99,11 @@ const SeverityPage = () => {
         fetchSeveritys(1, rowsPerPage, searchKeywords);
     };
 
-    const getAllSeveritys = () => {
+    const getAll = () => {
         setCurrentPage(0);
         fetchSeveritys(1, rowsPerPage, {});
+        setSortField(undefined);
+        setSortOrder(undefined);
         setSearchKeywords({});
     };
 
@@ -274,6 +278,12 @@ const SeverityPage = () => {
         }
     };
 
+    const handleEnterKey = (e: React.KeyboardEvent<HTMLInputElement | HTMLDivElement | HTMLTextAreaElement>) => {
+        if (e.key === 'Enter') {
+            onSearch();
+        }
+    };
+
     return (
         <div className="main-layout">
             <Toast ref={toast} />
@@ -283,23 +293,24 @@ const SeverityPage = () => {
                 <div className="grid p-fluid">
                     <div className="col-4">
                         <label>Severity Code</label>
-                        <InputText value={searchKeywords.severity_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, severity_code: e.target.value })} />
+                        <InputText onKeyDown={handleEnterKey} value={searchKeywords.severity_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, severity_code: e.target.value })} />
                     </div>
                     <div className="col-4">
                         <label>Severity Name</label>
-                        <InputText value={searchKeywords.severity_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, severity_name: e.target.value })} />
+                        <InputText onKeyDown={handleEnterKey} value={searchKeywords.severity_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, severity_name: e.target.value })} />
                     </div>
                     <div className="col-4">
                         <label>Level</label>
                         <InputText
                             type="number"
+                            onKeyDown={handleEnterKey}
                             value={searchKeywords.level !== undefined ? searchKeywords.level.toString() : ''}
                             onChange={(e) => setSearchKeywords({ ...searchKeywords, level: e.target.value === '' ? undefined : parseInt(e.target.value) })}
                         />
                     </div>
                     <div className="col-12">
                         <label>Description</label>
-                        <InputTextarea value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize />
+                        <InputTextarea onKeyDown={handleEnterKey} value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -310,14 +321,27 @@ const SeverityPage = () => {
                             openEditDialog();
                         }}
                     />
-                    <Button label="Clear Filters" icon="pi pi-filter-slash" onClick={getAllSeveritys} className="p-button-secondary mr-2 ml-auto" />
+                    <Button label="Clear Filters" icon="pi pi-filter-slash" onClick={getAll} className="p-button-secondary mr-2 ml-auto" />
                     <Button label="Apply" icon="pi pi-search" onClick={onSearch} className="p-button-success mr-2" />
                 </div>
             </div>
 
             {/* Severity Data Table */}
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
-                <DataTable className="p-datatable-gridlines" value={severities} loading={loading} paginator={false} rows={rowsPerPage} stripedRows>
+                <DataTable
+                    className="p-datatable-gridlines"
+                    value={severities}
+                    loading={loading}
+                    sortField={sortField}
+                    sortOrder={sortOrder}
+                    onSort={(e) => {
+                        setSortField(e.sortField);
+                        setSortOrder(e.sortOrder);
+                    }}
+                    paginator={false}
+                    rows={rowsPerPage}
+                    stripedRows
+                >
                     <Column field="severity_code" header="Code" sortable style={{ minWidth: '5rem' }} />
                     <Column field="severity_name" header="Name" sortable style={{ minWidth: '5rem' }} />
                     <Column field="level" header="Level" sortable style={{ minWidth: '3rem' }} className="text-center" />

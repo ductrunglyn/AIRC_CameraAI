@@ -48,7 +48,6 @@ interface PersonSearchCriteria {
     latest_image_version?: number;
 }
 
-
 interface ApiResponse {
     page: number;
     limit: number;
@@ -69,6 +68,8 @@ const PersonManagements = () => {
     const [displayEditDialog, setDisplayEditDialog] = useState(false);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [searchKeywords, setSearchKeywords] = useState<Partial<PersonSearchCriteria>>({});
+    const [sortField, setSortField] = useState<string | undefined>(undefined);
+    const [sortOrder, setSortOrder] = useState<1 | 0 | -1 | null | undefined>(undefined);
     const toast = useRef<any>(null);
     const dt = useRef<any>(null);
 
@@ -83,9 +84,9 @@ const PersonManagements = () => {
             if (keywords) {
                 Object.entries(keywords).forEach(([key, value]) => {
                     if (value !== undefined && value !== '') {
-                        if( key === 'birth_date') {
+                        if (key === 'birth_date') {
                             url += `&${encodeURIComponent(key)}=${encodeURIComponent(reformatDate(value as string))}`;
-                        }else{
+                        } else {
                             url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
                         }
                     }
@@ -124,6 +125,8 @@ const PersonManagements = () => {
     const getAll = () => {
         setCurrentPage(0);
         fetchPeople(1, rowsPerPage, {});
+        setSortField(undefined);
+        setSortOrder(undefined);
         setSearchKeywords({});
     };
 
@@ -179,7 +182,7 @@ const PersonManagements = () => {
             console.error('Error formatting date:', error);
             return '';
         }
-    }
+    };
 
     const positionBodyTemplate = (rowData: Person) => {
         const getSeverity = (position_id?: string) => {
@@ -210,6 +213,8 @@ const PersonManagements = () => {
             if (formData._id) {
                 // Update existing person
                 const response = await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/people/${formData._id}`, formData);
+                console.log('Submitted Data:', formData);
+                console.log('API Response:', response.data);
                 if (response.data.success) {
                     toast.current.show({
                         severity: 'success',
@@ -308,7 +313,7 @@ const PersonManagements = () => {
                         <label>Birthdate</label>
                         <Calendar
                             value={formData.birth_date ? new Date(formData.birth_date) : null}
-                            onChange={(e) => setFormData({ ...formData, birth_date: e.value ? format(e.value as Date, 'yyyy-MM-dd') : ''})}
+                            onChange={(e) => setFormData({ ...formData, birth_date: e.value ? format(e.value as Date, 'yyyy-MM-dd') : '' })}
                             dateFormat="dd/mm/yy"
                             showIcon
                             showButtonBar
@@ -334,7 +339,7 @@ const PersonManagements = () => {
                     </div>
                     <div className="col-12">
                         <label>Latest Image Version</label>
-                        <InputText type="number" value={(formData.latest_image_version ?? 0).toString()} onChange={(e) => setFormData({ ...formData, latest_image_version: !isEditing? 0 : parseInt(e.target.value)})} readOnly={!isEditing} />
+                        <InputText type="number" value={(formData.latest_image_version ?? 0).toString()} onChange={(e) => setFormData({ ...formData, latest_image_version: !isEditing ? 0 : parseInt(e.target.value) })} readOnly={!isEditing} />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -379,6 +384,12 @@ const PersonManagements = () => {
         );
     };
 
+    const handleEnterKey = (e: React.KeyboardEvent<HTMLInputElement | HTMLDivElement>) => {
+        if (e.key === 'Enter') {
+            onSearch();
+        }
+    };
+
     return (
         <div className="main-layout">
             <Toast ref={toast} />
@@ -388,7 +399,7 @@ const PersonManagements = () => {
                 <div className="grid p-fluid">
                     <div className="col-4">
                         <label>Person Code</label>
-                        <InputText value={searchKeywords.person_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, person_code: e.target.value })} />
+                        <InputText value={searchKeywords.person_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, person_code: e.target.value })} onKeyDown={handleEnterKey} />
                     </div>
                     <div className="col-4">
                         <label>Gender</label>
@@ -401,13 +412,14 @@ const PersonManagements = () => {
                             ]}
                             onChange={(e) => setSearchKeywords({ ...searchKeywords, gender: e.value })}
                             placeholder="Select Gender"
+                            onKeyDown={handleEnterKey}
                         />
                     </div>
                     <div className="col-4">
                         <label>Birthdate</label>
                         <Calendar
                             value={searchKeywords.birth_date ? new Date(searchKeywords.birth_date) : null}
-                            onChange={(e) => setSearchKeywords({ ...searchKeywords, birth_date: e.value ?? undefined})}
+                            onChange={(e) => setSearchKeywords({ ...searchKeywords, birth_date: e.value ?? undefined })}
                             dateFormat="dd/mm/yy"
                             showIcon
                             showButtonBar
@@ -417,23 +429,23 @@ const PersonManagements = () => {
                     </div>
                     <div className="col-6">
                         <label>Full Name</label>
-                        <InputText value={searchKeywords.full_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, full_name: e.target.value })} />
+                        <InputText value={searchKeywords.full_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, full_name: e.target.value })} onKeyDown={handleEnterKey} />
                     </div>
                     <div className="col-6">
                         <label>Email</label>
-                        <InputText value={searchKeywords.email || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, email: e.target.value })} />
+                        <InputText value={searchKeywords.email || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, email: e.target.value })} onKeyDown={handleEnterKey} />
                     </div>
                     <div className="col-6">
                         <label>Phone Number</label>
-                        <InputText value={searchKeywords.phone_number || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, phone_number: e.target.value })} />
+                        <InputText value={searchKeywords.phone_number || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, phone_number: e.target.value })} onKeyDown={handleEnterKey} />
                     </div>
                     <div className="col-6">
                         <label>Address</label>
-                        <InputText value={searchKeywords.address || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, address: e.target.value })} />
+                        <InputText value={searchKeywords.address || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, address: e.target.value })} onKeyDown={handleEnterKey} />
                     </div>
                     <div className="col-9">
                         <label>Position ID</label>
-                        <InputText value={searchKeywords.position_id || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, position_id: e.target.value })} />
+                        <InputText value={searchKeywords.position_id || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, position_id: e.target.value })} onKeyDown={handleEnterKey} />
                     </div>
                     <div className="col-3">
                         <label>Latest Image Version</label>
@@ -441,6 +453,7 @@ const PersonManagements = () => {
                             type="number"
                             value={searchKeywords.latest_image_version !== undefined ? searchKeywords.latest_image_version.toString() : ''}
                             onChange={(e) => setSearchKeywords({ ...searchKeywords, latest_image_version: e.target.value === '' ? undefined : parseInt(e.target.value) })}
+                            onKeyDown={handleEnterKey}
                         />
                     </div>
                 </div>
@@ -470,14 +483,20 @@ const PersonManagements = () => {
                     loading={loading}
                     stripedRows
                     dataKey="_id"
+                    sortField={sortField}
+                    sortOrder={sortOrder}
+                    onSort={(e) => {
+                        setSortField(e.sortField);
+                        setSortOrder(e.sortOrder);
+                    }}
                 >
                     <Column field="person_code" header="Code" sortable style={{ minWidth: '5rem' }} />
                     <Column field="full_name" header="Name" sortable style={{ minWidth: '14rem' }} />
                     <Column field="gender" header="Gender" sortable style={{ minWidth: '5rem' }} />
-                    <Column field="birth_date" header="Birth Date" sortable style={{ minWidth: '8rem' }} body={(rowData) => formatDate(rowData.birth_date)} />
+                    <Column field="birth_date" header="Birth Date" sortable style={{ minWidth: '10rem' }} body={(rowData) => formatDate(rowData.birth_date)} />
                     <Column field="email" header="Email" sortable style={{ minWidth: '14rem' }} />
                     <Column field="phone_number" header="Phone Number" style={{ minWidth: '10rem' }} />
-                    <Column field="address" header="Địa Chỉ" style={{ minWidth: '14rem' }} />
+                    <Column field="address" header="Address" style={{ minWidth: '14rem' }} />
                     <Column field="position_id" header="Position ID" sortable style={{ minWidth: '10rem' }} body={positionBodyTemplate} />
                     <Column field="latest_image_version" header="Image Version" sortable style={{ minWidth: '5rem' }} className="text-center" body={imageVersionBodyTemplate} />
                     <Column field="created_at" header="Created At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />

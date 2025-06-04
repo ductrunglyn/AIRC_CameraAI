@@ -49,6 +49,8 @@ const BehaviorPage = () => {
     const [displayEditDialog, setDisplayEditDialog] = useState(false);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [searchKeywords, setSearchKeywords] = useState<Partial<Behavior>>({});
+    const [sortField, setSortField] = useState<string | undefined>(undefined);
+    const [sortOrder, setSortOrder] = useState<1 | 0 | -1 | null | undefined>(undefined);
     const toast = useRef<any>(null);
 
     useEffect(() => {
@@ -96,9 +98,11 @@ const BehaviorPage = () => {
         fetchBehaviors(1, rowsPerPage, searchKeywords);
     };
 
-    const getAllBehaviors = () => {
+    const getAll = () => {
         setCurrentPage(0);
         fetchBehaviors(1, rowsPerPage, {});
+        setSortField(undefined);
+        setSortOrder(undefined);
         setSearchKeywords({});
     };
 
@@ -269,6 +273,12 @@ const BehaviorPage = () => {
         );
     };
 
+    const handleEnterKey = (e: React.KeyboardEvent<HTMLInputElement | HTMLDivElement | HTMLTextAreaElement>) => {
+        if (e.key === 'Enter') {
+            onSearch();
+        }
+    };
+
     return (
         <div className="main-layout">
             <Toast ref={toast} />
@@ -278,15 +288,15 @@ const BehaviorPage = () => {
                 <div className="grid p-fluid">
                     <div className="col-6">
                         <label>Behavior Code</label>
-                        <InputText value={searchKeywords.behavior_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, behavior_code: e.target.value })} />
+                        <InputText onKeyDown={handleEnterKey} value={searchKeywords.behavior_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, behavior_code: e.target.value })} />
                     </div>
                     <div className="col-6">
                         <label>Behavior Name</label>
-                        <InputText value={searchKeywords.behavior_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, behavior_name: e.target.value })} />
+                        <InputText onKeyDown={handleEnterKey} value={searchKeywords.behavior_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, behavior_name: e.target.value })} />
                     </div>
                     <div className="col-12">
                         <label>Description</label>
-                        <InputTextarea value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize />
+                        <InputTextarea onKeyDown={handleEnterKey} value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -297,14 +307,28 @@ const BehaviorPage = () => {
                             openEditDialog();
                         }}
                     />
-                    <Button label="Clear Filters" icon="pi pi-filter-slash" onClick={getAllBehaviors} className="p-button-secondary mr-2 ml-auto" />
+                    <Button label="Clear Filters" icon="pi pi-filter-slash" onClick={getAll} className="p-button-secondary mr-2 ml-auto" />
                     <Button label="Apply" icon="pi pi-search" onClick={onSearch} className="p-button-success mr-2" />
                 </div>
             </div>
 
             {/* Behavior Data Table */}
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
-                <DataTable value={behaviors} loading={loading} paginator={false} rows={rowsPerPage} className="p-datatable-gridlines" dataKey="behavior_code" emptyMessage="No Behaviors found">
+                <DataTable
+                    value={behaviors}
+                    loading={loading}
+                    paginator={false}
+                    rows={rowsPerPage}
+                    sortField={sortField}
+                    sortOrder={sortOrder}
+                    onSort={(e) => {
+                        setSortField(e.sortField);
+                        setSortOrder(e.sortOrder);
+                    }}
+                    className="p-datatable-gridlines"
+                    dataKey="behavior_code"
+                    emptyMessage="No Behaviors found"
+                >
                     <Column field="behavior_code" header="Code" sortable style={{ minWidth: '5rem' }} />
                     <Column field="behavior_name" header="Name" sortable style={{ minWidth: '10rem' }} />
                     <Column field="description" header="Description" style={{ minWidth: '30rem' }} />

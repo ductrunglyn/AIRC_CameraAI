@@ -49,6 +49,8 @@ const PositionPage = () => {
     const [displayEditDialog, setDisplayEditDialog] = useState(false);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [searchKeywords, setSearchKeywords] = useState<Partial<Position>>({});
+    const [sortField, setSortField] = useState<string | undefined>(undefined);
+    const [sortOrder, setSortOrder] = useState<1 | 0 | -1 | null | undefined>(undefined);
     const toast = useRef<any>(null);
 
     useEffect(() => {
@@ -96,9 +98,11 @@ const PositionPage = () => {
         fetchPositions(1, rowsPerPage, searchKeywords);
     };
 
-    const getAllPositions = () => {
+    const getAll = () => {
         setCurrentPage(0);
         fetchPositions(1, rowsPerPage, {});
+        setSortField(undefined);
+        setSortOrder(undefined);
         setSearchKeywords({});
     };
 
@@ -269,6 +273,12 @@ const PositionPage = () => {
         }
     };
 
+    const handleEnterKey = (e: React.KeyboardEvent<HTMLInputElement | HTMLDivElement | HTMLTextAreaElement>) => {
+        if (e.key === 'Enter') {
+            onSearch();
+        }
+    };
+
     return (
         <div className="main-layout">
             <Toast ref={toast} />
@@ -278,15 +288,15 @@ const PositionPage = () => {
                 <div className="grid p-fluid">
                     <div className="col-6">
                         <label>Position Code</label>
-                        <InputText value={searchKeywords.position_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, position_code: e.target.value })} />
+                        <InputText onKeyDown={handleEnterKey} value={searchKeywords.position_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, position_code: e.target.value })} />
                     </div>
                     <div className="col-6">
                         <label>Position Name</label>
-                        <InputText value={searchKeywords.position_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, position_name: e.target.value })} />
+                        <InputText onKeyDown={handleEnterKey} value={searchKeywords.position_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, position_name: e.target.value })} />
                     </div>
                     <div className="col-12">
                         <label>Description</label>
-                        <InputTextarea value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize />
+                        <InputTextarea onKeyDown={handleEnterKey} value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -297,14 +307,27 @@ const PositionPage = () => {
                             openEditDialog();
                         }}
                     />
-                    <Button label="Clear Filters" icon="pi pi-filter-slash" onClick={getAllPositions} className="p-button-secondary mr-2 ml-auto" />
+                    <Button label="Clear Filters" icon="pi pi-filter-slash" onClick={getAll} className="p-button-secondary mr-2 ml-auto" />
                     <Button label="Apply" icon="pi pi-search" onClick={onSearch} className="p-button-success mr-2" />
                 </div>
             </div>
 
             {/* Position Data Table */}
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
-                <DataTable className="p-datatable-gridlines" value={positions} loading={loading} paginator={false} rows={rowsPerPage} stripedRows>
+                <DataTable
+                    className="p-datatable-gridlines"
+                    value={positions}
+                    loading={loading}
+                    sortField={sortField}
+                    sortOrder={sortOrder}
+                    onSort={(e) => {
+                        setSortField(e.sortField);
+                        setSortOrder(e.sortOrder);
+                    }}
+                    paginator={false}
+                    rows={rowsPerPage}
+                    stripedRows
+                >
                     <Column field="position_code" header="Code" sortable style={{ minWidth: '5rem' }} />
                     <Column field="position_name" header="Name" sortable style={{ minWidth: '8rem' }} />
                     <Column field="description" header="Description" style={{ minWidth: '30rem' }} />
