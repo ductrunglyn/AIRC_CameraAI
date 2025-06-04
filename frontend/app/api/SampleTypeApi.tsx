@@ -4,14 +4,14 @@ export const ListSampleTypes = async () => {
     try {
         // Get authorization headers
         const headers = {
-            'Authorization': `Bearer ${localStorage.getItem('accessToken')}`,
-            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
+            'Content-Type': 'application/json'
         };
 
         // Send a GET request to the backend workstations endpoint
         const response = await fetch(`${NEXT_PUBLIC_API_BASE_URL}/sample-types?page=1&limit=10`, {
             method: 'GET',
-            headers,
+            headers
         });
 
         // Parse the response
@@ -26,6 +26,4 @@ export const ListSampleTypes = async () => {
     } catch (error) {
         console.error('An error occurred while fetching Sample Types:', error);
     }
-}
-
-
+};

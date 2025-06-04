@@ -1,12 +1,12 @@
-import AuthService from "@/modules/admin/service/AuthService";
-import { deleteCookie, getCookie } from "cookies-next";
+import AuthService from '@/modules/admin/service/AuthService';
+import { deleteCookie, getCookie } from 'cookies-next';
 
 // ✅ **Hàm xóa toàn bộ dữ liệu trên client**
 const clearClientStorage = () => {
-    console.log("🗑 Clearing all authentication data...");
+    console.log('🗑 Clearing all authentication data...');
 
     // Xóa cookies từ phía client (chỉ áp dụng với non-HttpOnly cookies)
-    ['accessToken', 'refreshToken', 'permissions', 'grantAll'].forEach(cookie => deleteCookie(cookie));
+    ['accessToken', 'refreshToken', 'permissions', 'grantAll'].forEach((cookie) => deleteCookie(cookie));
 
     // Xóa LocalStorage & SessionStorage
     localStorage.clear();
@@ -22,7 +22,7 @@ const getAuthHeaders = () => {
     }
 
     return {
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${token}`
     };
 };
 
@@ -39,9 +39,9 @@ export const logout = async () => {
         const result = await response.data;
 
         if (response.ok && result.success) {
-            console.log("✅ Logout successful:", result.message);
+            console.log('✅ Logout successful:', result.message);
         } else {
-            console.error("❌ Logout failed:", result.message);
+            console.error('❌ Logout failed:', result.message);
         }
 
         // 2️⃣ Xóa toàn bộ dữ liệu xác thực trên client

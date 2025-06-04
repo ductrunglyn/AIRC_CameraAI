@@ -11,7 +11,7 @@ class KeyService {
     async getKeys(page: number, limit: number) {
         try {
             const response = await api.get(this.baseUrl, {
-                params: { page, limit },
+                params: { page, limit }
             });
             return response.data;
         } catch (error) {
@@ -22,8 +22,7 @@ class KeyService {
 
     async createKeys(quantity: number) {
         try {
-            const response = await api.post(this.baseUrl, { quantity }, {
-            });
+            const response = await api.post(this.baseUrl, { quantity }, {});
             return response.data;
         } catch (error) {
             console.error('Failed to create keys:', error);

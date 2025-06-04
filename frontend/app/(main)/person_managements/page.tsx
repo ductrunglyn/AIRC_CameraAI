@@ -12,6 +12,7 @@ import { Tag } from 'primereact/tag';
 import { Paginator } from 'primereact/paginator';
 import axios from 'axios';
 import { format } from 'date-fns';
+import { useTranslation } from 'react-i18next';
 
 // PrimeReact styles (these might be imported globally elsewhere)
 import 'primereact/resources/primereact.min.css';
@@ -71,6 +72,7 @@ const PersonManagements = () => {
     const [sortField, setSortField] = useState<string | undefined>(undefined);
     const [sortOrder, setSortOrder] = useState<1 | 0 | -1 | null | undefined>(undefined);
     const toast = useRef<any>(null);
+    const { t } = useTranslation();
     const dt = useRef<any>(null);
 
     useEffect(() => {
@@ -102,8 +104,8 @@ const PersonManagements = () => {
         } catch (error) {
             toast.current.show({
                 severity: 'error',
-                summary: 'Lỗi',
-                detail: 'Cannot load personnel data',
+                summary: t('Lỗi'),
+                detail: t('Cannot load personnel data'),
                 life: 3000
             });
             console.error('Error while loading personnel data:', error);
@@ -218,8 +220,8 @@ const PersonManagements = () => {
                 if (response.data.success) {
                     toast.current.show({
                         severity: 'success',
-                        summary: 'Success',
-                        detail: 'Person updated successfully',
+                        summary: t('Success'),
+                        detail: t('Person updated successfully'),
                         life: 3000
                     });
                 } else {
@@ -231,8 +233,8 @@ const PersonManagements = () => {
                 if (response.data.success) {
                     toast.current.show({
                         severity: 'success',
-                        summary: 'Success',
-                        detail: 'Person added successfully',
+                        summary: t('Success'),
+                        detail: t('Person added successfully'),
                         life: 3000
                     });
                 } else {
@@ -244,7 +246,7 @@ const PersonManagements = () => {
         } catch (error) {
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
+                summary: t('Error'),
                 detail: formData._id ? 'Failed to update person' : 'Failed to add person',
                 life: 3000
             });
@@ -262,8 +264,8 @@ const PersonManagements = () => {
             if (response.data.success) {
                 toast.current.show({
                     severity: 'success',
-                    summary: 'Success',
-                    detail: 'Person deleted successfully',
+                    summary: t('Success'),
+                    detail: t('Person deleted successfully'),
                     life: 3000
                 });
                 hideDeleteDialog();
@@ -274,8 +276,8 @@ const PersonManagements = () => {
         } catch (error) {
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to delete person',
+                summary: t('Error'),
+                detail: t('Failed to delete person'),
                 life: 3000
             });
             console.error('Error while deleting person:', error);
@@ -289,11 +291,11 @@ const PersonManagements = () => {
             <Dialog header={isEditing ? 'Edit person' : 'Add person'} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
                 <div className="grid p-fluid">
                     <div className="col-6">
-                        <label>Code</label>
+                        <label>{t('Code')}</label>
                         <InputText value={formData.person_code || ''} onChange={(e) => setFormData({ ...formData, person_code: e.target.value })} readOnly={isEditing} />
                     </div>
                     <div className="col-6">
-                        <label>Gender</label>
+                        <label>{t('Gender')}</label>
                         <Dropdown
                             value={formData.gender || ''}
                             options={[
@@ -306,11 +308,11 @@ const PersonManagements = () => {
                         />
                     </div>
                     <div className="col-12">
-                        <label>Full Name</label>
+                        <label>{t('Full Name')}</label>
                         <InputText value={formData.full_name || ''} onChange={(e) => setFormData({ ...formData, full_name: e.target.value })} />
                     </div>
                     <div className="col-12">
-                        <label>Birthdate</label>
+                        <label>{t('Birthdate')}</label>
                         <Calendar
                             value={formData.birth_date ? new Date(formData.birth_date) : null}
                             onChange={(e) => setFormData({ ...formData, birth_date: e.value ? format(e.value as Date, 'yyyy-MM-dd') : '' })}
@@ -322,29 +324,29 @@ const PersonManagements = () => {
                         />
                     </div>
                     <div className="col-12">
-                        <label>Email</label>
+                        <label>{t('Email')}</label>
                         <InputText value={formData.email || ''} onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
                     </div>
                     <div className="col-12">
-                        <label>Phone Number</label>
+                        <label>{t('Phone Number')}</label>
                         <InputText value={formData.phone_number || ''} onChange={(e) => setFormData({ ...formData, phone_number: e.target.value })} />
                     </div>
                     <div className="col-12">
-                        <label>Address</label>
+                        <label>{t('Address')}</label>
                         <InputText value={formData.address || ''} onChange={(e) => setFormData({ ...formData, address: e.target.value })} />
                     </div>
                     <div className="col-12">
-                        <label>Position ID</label>
+                        <label>{t('Position ID')}</label>
                         <InputText value={formData.position_id || ''} onChange={(e) => setFormData({ ...formData, position_id: e.target.value })} />
                     </div>
                     <div className="col-12">
-                        <label>Latest Image Version</label>
+                        <label>{t('Latest Image Version')}</label>
                         <InputText type="number" value={(formData.latest_image_version ?? 0).toString()} onChange={(e) => setFormData({ ...formData, latest_image_version: !isEditing ? 0 : parseInt(e.target.value) })} readOnly={!isEditing} />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
-                    <Button label="Save" icon="pi pi-check" onClick={savePerson} className="p-button-success mr-2" />
-                    <Button label="Cancel" icon="pi pi-times" onClick={hideEditDialog} className="p-button-text" />
+                    <Button label={t('Save')} icon="pi pi-check" onClick={savePerson} className="p-button-success mr-2" />
+                    <Button label={t('Cancel')} icon="pi pi-times" onClick={hideEditDialog} className="p-button-text" />
                 </div>
             </Dialog>
         );
@@ -353,15 +355,15 @@ const PersonManagements = () => {
     const renderDeleteDialog = () => {
         return (
             <Dialog
-                header="Confirm Deletion"
+                header={t('Confirm Deletion')}
                 visible={displayDeleteDialog}
                 style={{ width: '450px' }}
                 modal
                 footer={
                     <div>
-                        <Button label="Yes" icon="pi pi-check" onClick={deletePerson} className="p-button-danger" />
+                        <Button label={t('Yes')} icon="pi pi-check" onClick={deletePerson} className="p-button-danger" />
                         <Button
-                            label="No"
+                            label={t('No')}
                             icon="pi pi-times"
                             onClick={() => {
                                 setDisplayDeleteDialog(false);
@@ -393,16 +395,16 @@ const PersonManagements = () => {
     return (
         <div className="main-layout">
             <Toast ref={toast} />
-            <h1 className="text-2xl font-bold mb-4">People</h1>
+            <h1 className="text-2xl font-bold mb-4">{t('People')}</h1>
             {/* Search Section Card */}
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
                 <div className="grid p-fluid">
                     <div className="col-4">
-                        <label>Person Code</label>
+                        <label>{t('Person Code')}</label>
                         <InputText value={searchKeywords.person_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, person_code: e.target.value })} onKeyDown={handleEnterKey} />
                     </div>
                     <div className="col-4">
-                        <label>Gender</label>
+                        <label>{t('Gender')}</label>
                         <Dropdown
                             value={searchKeywords.gender || ''}
                             options={[
@@ -416,7 +418,7 @@ const PersonManagements = () => {
                         />
                     </div>
                     <div className="col-4">
-                        <label>Birthdate</label>
+                        <label>{t('Birthdate')}</label>
                         <Calendar
                             value={searchKeywords.birth_date ? new Date(searchKeywords.birth_date) : null}
                             onChange={(e) => setSearchKeywords({ ...searchKeywords, birth_date: e.value ?? undefined })}
@@ -428,27 +430,27 @@ const PersonManagements = () => {
                         />
                     </div>
                     <div className="col-6">
-                        <label>Full Name</label>
+                        <label>{t('Full Name')}</label>
                         <InputText value={searchKeywords.full_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, full_name: e.target.value })} onKeyDown={handleEnterKey} />
                     </div>
                     <div className="col-6">
-                        <label>Email</label>
+                        <label>{t('Email')}</label>
                         <InputText value={searchKeywords.email || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, email: e.target.value })} onKeyDown={handleEnterKey} />
                     </div>
                     <div className="col-6">
-                        <label>Phone Number</label>
+                        <label>{t('Phone Number')}</label>
                         <InputText value={searchKeywords.phone_number || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, phone_number: e.target.value })} onKeyDown={handleEnterKey} />
                     </div>
                     <div className="col-6">
-                        <label>Address</label>
+                        <label>{t('Address')}</label>
                         <InputText value={searchKeywords.address || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, address: e.target.value })} onKeyDown={handleEnterKey} />
                     </div>
                     <div className="col-9">
-                        <label>Position ID</label>
+                        <label>{t('Position ID')}</label>
                         <InputText value={searchKeywords.position_id || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, position_id: e.target.value })} onKeyDown={handleEnterKey} />
                     </div>
                     <div className="col-3">
-                        <label>Latest Image Version</label>
+                        <label>{t('Latest Image Version')}</label>
                         <InputText
                             type="number"
                             value={searchKeywords.latest_image_version !== undefined ? searchKeywords.latest_image_version.toString() : ''}
@@ -459,14 +461,14 @@ const PersonManagements = () => {
                 </div>
                 <div className="flex justify-content-end mt-3">
                     <Button
-                        label="Add Person"
+                        label={t('Add Person')}
                         icon="pi pi-plus"
                         onClick={() => {
                             openEditDialog();
                         }}
                     />
-                    <Button label="Clear Filters" icon="pi pi-filter-slash" onClick={getAll} className="p-button-secondary mr-2 ml-auto" />
-                    <Button label="Apply" icon="pi pi-search" onClick={onSearch} className="p-button-success mr-2" />
+                    <Button label={t('Clear Filters')} icon="pi pi-filter-slash" onClick={getAll} className="p-button-secondary mr-2 ml-auto" />
+                    <Button label={t('Apply')} icon="pi pi-search" onClick={onSearch} className="p-button-success mr-2" />
                 </div>
             </div>
 
@@ -479,7 +481,7 @@ const PersonManagements = () => {
                     totalRecords={totalRecords}
                     rowsPerPageOptions={[5, 10, 25, 50]}
                     className="p-datatable-gridlines"
-                    emptyMessage="Data not found."
+                    emptyMessage={t('Data not found.')}
                     loading={loading}
                     stripedRows
                     dataKey="_id"
@@ -490,19 +492,19 @@ const PersonManagements = () => {
                         setSortOrder(e.sortOrder);
                     }}
                 >
-                    <Column field="person_code" header="Code" sortable style={{ minWidth: '5rem' }} />
-                    <Column field="full_name" header="Name" sortable style={{ minWidth: '14rem' }} />
-                    <Column field="gender" header="Gender" sortable style={{ minWidth: '5rem' }} />
-                    <Column field="birth_date" header="Birth Date" sortable style={{ minWidth: '10rem' }} body={(rowData) => formatDate(rowData.birth_date)} />
-                    <Column field="email" header="Email" sortable style={{ minWidth: '14rem' }} />
-                    <Column field="phone_number" header="Phone Number" style={{ minWidth: '10rem' }} />
-                    <Column field="address" header="Address" style={{ minWidth: '14rem' }} />
-                    <Column field="position_id" header="Position ID" sortable style={{ minWidth: '10rem' }} body={positionBodyTemplate} />
-                    <Column field="latest_image_version" header="Image Version" sortable style={{ minWidth: '5rem' }} className="text-center" body={imageVersionBodyTemplate} />
-                    <Column field="created_at" header="Created At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
-                    <Column field="updated_at" header="Updated At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="person_code" header={t('Code')} sortable style={{ minWidth: '5rem' }} />
+                    <Column field="full_name" header={t('Name')} sortable style={{ minWidth: '14rem' }} />
+                    <Column field="gender" header={t('Gender')} sortable style={{ minWidth: '5rem' }} />
+                    <Column field="birth_date" header={t('Birth Date')} sortable style={{ minWidth: '10rem' }} body={(rowData) => formatDate(rowData.birth_date)} />
+                    <Column field="email" header={t('Email')} sortable style={{ minWidth: '14rem' }} />
+                    <Column field="phone_number" header={t('Phone Number')} style={{ minWidth: '10rem' }} />
+                    <Column field="address" header={t('Address')} style={{ minWidth: '14rem' }} />
+                    <Column field="position_id" header={t('Position ID')} sortable style={{ minWidth: '10rem' }} body={positionBodyTemplate} />
+                    <Column field="latest_image_version" header={t('Image Version')} sortable style={{ minWidth: '5rem' }} className="text-center" body={imageVersionBodyTemplate} />
+                    <Column field="created_at" header={t('Created At')} sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="updated_at" header={t('Updated At')} sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
                     <Column
-                        header="Actions"
+                        header={t('Actions')}
                         body={(rowData: Person) => (
                             <div className="flex justify-content-center align-items-center">
                                 <Button icon="pi pi-pencil" onClick={() => openEditDialog(rowData)} text rounded className="mr-2" />

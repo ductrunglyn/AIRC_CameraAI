@@ -10,6 +10,7 @@ import axios from 'axios';
 import { InputText } from 'primereact/inputtext';
 import { Dropdown } from 'primereact/dropdown';
 import { format } from 'date-fns';
+import { useTranslation } from 'react-i18next';
 
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
@@ -56,6 +57,7 @@ const CameraPage = () => {
     const [searchKeywords, setSearchKeywords] = useState<Partial<Camera>>({});
     const [sortField, setSortField] = useState<string | undefined>(undefined);
     const [sortOrder, setSortOrder] = useState<1 | 0 | -1 | null | undefined>(undefined);
+    const { t } = useTranslation();
     const toast = useRef<any>(null);
 
     const statusOptions = [
@@ -90,8 +92,8 @@ const CameraPage = () => {
         } catch (error) {
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to fetch cameras',
+                summary: t('Error'),
+                detail: t('Failed to fetch cameras'),
                 life: 3000
             });
             console.error('Error while fetching cameras:', error);
@@ -152,8 +154,8 @@ const CameraPage = () => {
                 if (response.data.success) {
                     toast.current.show({
                         severity: 'success',
-                        summary: 'Success',
-                        detail: 'Camera updated successfully',
+                        summary: t('Success'),
+                        detail: t('Camera updated successfully'),
                         life: 3000
                     });
                 } else {
@@ -165,8 +167,8 @@ const CameraPage = () => {
                 if (response.data.success) {
                     toast.current.show({
                         severity: 'success',
-                        summary: 'Success',
-                        detail: 'Camera added successfully',
+                        summary: t('Success'),
+                        detail: t('Camera added successfully'),
                         life: 3000
                     });
                 } else {
@@ -178,7 +180,7 @@ const CameraPage = () => {
         } catch (error) {
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
+                summary: t('Error'),
                 detail: formData._id ? 'Failed to update camera' : 'Failed to add camera',
                 life: 3000
             });
@@ -196,8 +198,8 @@ const CameraPage = () => {
             if (response.data.success) {
                 toast.current.show({
                     severity: 'success',
-                    summary: 'Success',
-                    detail: 'Camera deleted successfully',
+                    summary: t('Success'),
+                    detail: t('Camera deleted successfully'),
                     life: 3000
                 });
                 hideDeleteDialog();
@@ -208,8 +210,8 @@ const CameraPage = () => {
         } catch (error) {
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to delete camera',
+                summary: t('Error'),
+                detail: t('Failed to delete camera'),
                 life: 3000
             });
             console.error('Error while deleting camera:', error);
@@ -223,45 +225,45 @@ const CameraPage = () => {
             <Dialog header={isEditing ? 'Edit Camera' : 'Add Camera'} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
                 <div className="grid p-fluid">
                     <div className="col-6">
-                        <label>Camera Code</label>
+                        <label>{t('Camera Code')}</label>
                         <InputText value={formData.camera_code || ''} onChange={(e) => setFormData({ ...formData, camera_code: e.target.value })} readOnly={isEditing} />
                     </div>
                     <div className="col-6">
-                        <label>Camera Name</label>
+                        <label>{t('Camera Name')}</label>
                         <InputText value={formData.camera_name || ''} onChange={(e) => setFormData({ ...formData, camera_name: e.target.value })} />
                     </div>
                     <div className="col-6">
-                        <label>IP Address</label>
+                        <label>{t('IP Address')}</label>
                         <InputText value={formData.ip_address || ''} onChange={(e) => setFormData({ ...formData, ip_address: e.target.value })} />
                     </div>
                     <div className="col-6">
-                        <label>Port</label>
+                        <label>{t('Port')}</label>
                         <InputText type="number" value={(formData.port ?? 0).toString()} onChange={(e) => setFormData({ ...formData, port: parseInt(e.target.value) })} />
                     </div>
                     <div className="col-6">
-                        <label>Connection String</label>
+                        <label>{t('Connection String')}</label>
                         <InputText value={formData.connection_string || ''} onChange={(e) => setFormData({ ...formData, connection_string: e.target.value })} />
                     </div>
                     <div className="col-6">
-                        <label>Resolution</label>
+                        <label>{t('Resolution')}</label>
                         <InputText value={formData.resolution || ''} onChange={(e) => setFormData({ ...formData, resolution: e.target.value })} />
                     </div>
                     <div className="col-6">
-                        <label>FPS</label>
+                        <label>{t('FPS')}</label>
                         <InputText type="number" value={(formData.fps ?? 0).toString()} onChange={(e) => setFormData({ ...formData, fps: parseInt(e.target.value) })} />
                     </div>
                     <div className="col-6">
-                        <label>Status</label>
+                        <label>{t('Status')}</label>
                         <Dropdown value={formData.status || ''} options={statusOptions} onChange={(e) => setFormData({ ...formData, status: e.value })} placeholder="Select status" />
                     </div>
                     <div className="col-12">
-                        <label>Location ID</label>
+                        <label>{t('Location ID')}</label>
                         <InputText value={formData.location_id || ''} onChange={(e) => setFormData({ ...formData, location_id: e.target.value })} />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
-                    <Button label="Save" icon="pi pi-check" onClick={saveCamera} className="p-button-success mr-2" />
-                    <Button label="Cancel" icon="pi pi-times" onClick={hideEditDialog} className="p-button-text" />
+                    <Button label={t('Save')} icon="pi pi-check" onClick={saveCamera} className="p-button-success mr-2" />
+                    <Button label={t('Cancel')} icon="pi pi-times" onClick={hideEditDialog} className="p-button-text" />
                 </div>
             </Dialog>
         );
@@ -270,15 +272,15 @@ const CameraPage = () => {
     const renderDeleteDialog = () => {
         return (
             <Dialog
-                header="Confirm Deletion"
+                header={t('Confirm Deletion')}
                 visible={displayDeleteDialog}
                 style={{ width: '450px' }}
                 modal
                 footer={
                     <div>
-                        <Button label="Yes" icon="pi pi-check" onClick={deleteCamera} className="p-button-danger" />
+                        <Button label={t('Yes')} icon="pi pi-check" onClick={deleteCamera} className="p-button-danger" />
                         <Button
-                            label="No"
+                            label={t('No')}
                             icon="pi pi-times"
                             onClick={() => {
                                 setDisplayDeleteDialog(false);
@@ -318,28 +320,28 @@ const CameraPage = () => {
     return (
         <div className="main-layout">
             <Toast ref={toast} />
-            <h1 className="text-2xl font-bold mb-4">Camera Management</h1>
+            <h1 className="text-2xl font-bold mb-4">{t('Camera Management')}</h1>
             {/* Search Section Card */}
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
                 <div className="grid p-fluid">
                     <div className="col-4">
-                        <label>Camera Code</label>
+                        <label>{t('Camera Code')}</label>
                         <InputText onKeyDown={handleEnterKey} value={searchKeywords.camera_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, camera_code: e.target.value })} />
                     </div>
                     <div className="col-4">
-                        <label>Camera Name</label>
+                        <label>{t('Camera Name')}</label>
                         <InputText onKeyDown={handleEnterKey} value={searchKeywords.camera_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, camera_name: e.target.value })} />
                     </div>
                     <div className="col-4">
-                        <label>Location ID</label>
+                        <label>{t('Location ID')}</label>
                         <InputText onKeyDown={handleEnterKey} value={searchKeywords.location_id || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, location_id: e.target.value })} />
                     </div>
                     <div className="col-4">
-                        <label>IP Address</label>
+                        <label>{t('IP Address')}</label>
                         <InputText onKeyDown={handleEnterKey} value={searchKeywords.ip_address || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, ip_address: e.target.value })} />
                     </div>
                     <div className="col-4">
-                        <label>Port</label>
+                        <label>{t('Port')}</label>
                         <InputText
                             type="number"
                             onKeyDown={handleEnterKey}
@@ -348,15 +350,15 @@ const CameraPage = () => {
                         />
                     </div>
                     <div className="col-4">
-                        <label>URL String</label>
+                        <label>{t('URL String')}</label>
                         <InputText onKeyDown={handleEnterKey} value={searchKeywords.connection_string || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, connection_string: e.target.value })} />
                     </div>
                     <div className="col-4">
-                        <label>Resolution</label>
+                        <label>{t('Resolution')}</label>
                         <InputText onKeyDown={handleEnterKey} value={searchKeywords.resolution || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, resolution: e.target.value })} />
                     </div>
                     <div className="col-4">
-                        <label>FPS</label>
+                        <label>{t('FPS')}</label>
                         <InputText
                             type="number"
                             onKeyDown={handleEnterKey}
@@ -368,7 +370,7 @@ const CameraPage = () => {
                         />
                     </div>
                     <div className="col-4">
-                        <label>Status</label>
+                        <label>{t('Status')}</label>
                         <Dropdown
                             onKeyDown={handleEnterKey}
                             value={searchKeywords.status || ''}
@@ -380,14 +382,14 @@ const CameraPage = () => {
                 </div>
                 <div className="flex justify-content-end mt-3">
                     <Button
-                        label="Add Camera"
+                        label={t('Add Camera')}
                         icon="pi pi-plus"
                         onClick={() => {
                             openEditDialog();
                         }}
                     />
-                    <Button label="Clear Filters" icon="pi pi-filter-slash" onClick={getAll} className="p-button-secondary mr-2 ml-auto" />
-                    <Button label="Apply" icon="pi pi-search" onClick={onSearch} className="p-button-success mr-2" />
+                    <Button label={t('Clear Filters')} icon="pi pi-filter-slash" onClick={getAll} className="p-button-secondary mr-2 ml-auto" />
+                    <Button label={t('Apply')} icon="pi pi-search" onClick={onSearch} className="p-button-success mr-2" />
                 </div>
             </div>
 
@@ -404,22 +406,22 @@ const CameraPage = () => {
                     }}
                     paginator={false}
                     rows={rowsPerPage}
-                    emptyMessage="Found no cameras"
+                    emptyMessage={t('Found no cameras')}
                     className="p-datatable-gridlines"
                 >
-                    <Column field="camera_code" header="Code" sortable style={{ minWidth: '5rem' }} />
-                    <Column field="camera_name" header="Name" sortable style={{ minWidth: '15rem' }} />
-                    <Column field="ip_address" header="IP Address" style={{ minWidth: '5rem' }} />
-                    <Column field="port" header="Port" style={{ minWidth: '5rem' }} />
-                    <Column field="connection_string" header="URL String" style={{ minWidth: '10rem' }} />
-                    <Column field="location_id" header="Location ID" style={{ minWidth: '12rem' }} />
-                    <Column field="resolution" header="Resolution" style={{ minWidth: '7rem' }} />
-                    <Column field="fps" header="FPS" style={{ minWidth: '3rem' }} className="text-center" sortable />
-                    <Column field="status" header="Status" sortable style={{ minWidth: '5rem' }} />
-                    <Column field="created_at" header="Created At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
-                    <Column field="updated_at" header="Updated At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="camera_code" header={t('Code')} sortable style={{ minWidth: '5rem' }} />
+                    <Column field="camera_name" header={t('Name')} sortable style={{ minWidth: '15rem' }} />
+                    <Column field="ip_address" header={t('IP Address')} style={{ minWidth: '5rem' }} />
+                    <Column field="port" header={t('Port')} style={{ minWidth: '5rem' }} />
+                    <Column field="connection_string" header={t('URL String')} style={{ minWidth: '10rem' }} />
+                    <Column field="location_id" header={t('Location ID')} style={{ minWidth: '12rem' }} />
+                    <Column field="resolution" header={t('Resolution')} style={{ minWidth: '7rem' }} />
+                    <Column field="fps" header={t('FPS')} style={{ minWidth: '3rem' }} className="text-center" sortable />
+                    <Column field="status" header={t('Status')} sortable style={{ minWidth: '5rem' }} />
+                    <Column field="created_at" header={t('Created At')} sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="updated_at" header={t('Updated At')} sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
                     <Column
-                        header="Actions"
+                        header={t('Actions')}
                         body={(rowData: Camera) => (
                             <div className="flex justify-content-center align-items-center">
                                 <Button icon="pi pi-pencil" onClick={() => openEditDialog(rowData)} text rounded className="mr-2" />

@@ -10,7 +10,7 @@ const UserMenu = () => {
             // Gọi API logout
             await logout();
         } catch (error) {
-            console.error("❌ Error during logout:", error);
+            console.error('❌ Error during logout:', error);
         }
     };
 

@@ -10,6 +10,7 @@ import axios from 'axios';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { format } from 'date-fns';
+import { useTranslation } from 'react-i18next';
 
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
@@ -52,6 +53,7 @@ const PositionPage = () => {
     const [sortField, setSortField] = useState<string | undefined>(undefined);
     const [sortOrder, setSortOrder] = useState<1 | 0 | -1 | null | undefined>(undefined);
     const toast = useRef<any>(null);
+    const { t } = useTranslation();
 
     useEffect(() => {
         fetchPositions(currentPage + 1, rowsPerPage);
@@ -78,8 +80,8 @@ const PositionPage = () => {
         } catch (error) {
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to fetch positions',
+                summary: t('Error'),
+                detail: t('Failed to fetch positions'),
                 life: 3000
             });
             console.error('Error while fetching positions:', error);
@@ -140,8 +142,8 @@ const PositionPage = () => {
                 if (response.data.success) {
                     toast.current.show({
                         severity: 'success',
-                        summary: 'Success',
-                        detail: 'Position updated successfully',
+                        summary: t('Success'),
+                        detail: t('Position updated successfully'),
                         life: 3000
                     });
                 } else {
@@ -153,8 +155,8 @@ const PositionPage = () => {
                 if (response.data.success) {
                     toast.current.show({
                         severity: 'success',
-                        summary: 'Success',
-                        detail: 'Position added successfully',
+                        summary: t('Success'),
+                        detail: t('Position added successfully'),
                         life: 3000
                     });
                 } else {
@@ -166,7 +168,7 @@ const PositionPage = () => {
         } catch (error) {
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
+                summary: t('Error'),
                 detail: formData._id ? 'Failed to update position' : 'Failed to add position',
                 life: 3000
             });
@@ -184,8 +186,8 @@ const PositionPage = () => {
             if (response.data.success) {
                 toast.current.show({
                     severity: 'success',
-                    summary: 'Success',
-                    detail: 'Position deleted successfully',
+                    summary: t('Success'),
+                    detail: t('Position deleted successfully'),
                     life: 3000
                 });
                 hideDeleteDialog();
@@ -196,8 +198,8 @@ const PositionPage = () => {
         } catch (error) {
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to delete position',
+                summary: t('Error'),
+                detail: t('Failed to delete position'),
                 life: 3000
             });
             console.error('Error while deleting position:', error);
@@ -211,21 +213,21 @@ const PositionPage = () => {
             <Dialog header={isEditing ? 'Edit position' : 'Add position'} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
                 <div className="grid p-fluid">
                     <span className="col-6">
-                        <label>Code</label>
+                        <label>{t('Code')}</label>
                         <InputText value={formData.position_code || ''} onChange={(e) => setFormData({ ...formData, position_code: e.target.value })} readOnly={isEditing} />
                     </span>
                     <div className="col-6">
-                        <label>Name</label>
+                        <label>{t('Name')}</label>
                         <InputText value={formData.position_name || ''} onChange={(e) => setFormData({ ...formData, position_name: e.target.value })} />
                     </div>
                     <div className="col-12">
-                        <label>Description</label>
+                        <label>{t('Description')}</label>
                         <InputTextarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} autoResize />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
-                    <Button label="Save" icon="pi pi-check" onClick={savePosition} className="p-button-success mr-2" />
-                    <Button label="Cancel" icon="pi pi-times" onClick={hideEditDialog} className="p-button-text" />
+                    <Button label={t('Save')} icon="pi pi-check" onClick={savePosition} className="p-button-success mr-2" />
+                    <Button label={t('Cancel')} icon="pi pi-times" onClick={hideEditDialog} className="p-button-text" />
                 </div>
             </Dialog>
         );
@@ -234,15 +236,15 @@ const PositionPage = () => {
     const renderDeleteDialog = () => {
         return (
             <Dialog
-                header="Confirm Deletion"
+                header={t('Confirm Deletion')}
                 visible={displayDeleteDialog}
                 style={{ width: '450px' }}
                 modal
                 footer={
                     <div>
-                        <Button label="Yes" icon="pi pi-check" onClick={deletePosition} className="p-button-danger" />
+                        <Button label={t('Yes')} icon="pi pi-check" onClick={deletePosition} className="p-button-danger" />
                         <Button
-                            label="No"
+                            label={t('No')}
                             icon="pi pi-times"
                             onClick={() => {
                                 setDisplayDeleteDialog(false);
@@ -282,33 +284,33 @@ const PositionPage = () => {
     return (
         <div className="main-layout">
             <Toast ref={toast} />
-            <h1 className="text-2xl font-bold mb-4">Positions</h1>
+            <h1 className="text-2xl font-bold mb-4">{t('Positions')}</h1>
             {/* Search Section Card */}
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
                 <div className="grid p-fluid">
                     <div className="col-6">
-                        <label>Position Code</label>
+                        <label>{t('Position Code')}</label>
                         <InputText onKeyDown={handleEnterKey} value={searchKeywords.position_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, position_code: e.target.value })} />
                     </div>
                     <div className="col-6">
-                        <label>Position Name</label>
+                        <label>{t('Position Name')}</label>
                         <InputText onKeyDown={handleEnterKey} value={searchKeywords.position_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, position_name: e.target.value })} />
                     </div>
                     <div className="col-12">
-                        <label>Description</label>
+                        <label>{t('Description')}</label>
                         <InputTextarea onKeyDown={handleEnterKey} value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
                     <Button
-                        label="Add Position"
+                        label={t('Add Position')}
                         icon="pi pi-plus"
                         onClick={() => {
                             openEditDialog();
                         }}
                     />
-                    <Button label="Clear Filters" icon="pi pi-filter-slash" onClick={getAll} className="p-button-secondary mr-2 ml-auto" />
-                    <Button label="Apply" icon="pi pi-search" onClick={onSearch} className="p-button-success mr-2" />
+                    <Button label={t('Clear Filters')} icon="pi pi-filter-slash" onClick={getAll} className="p-button-secondary mr-2 ml-auto" />
+                    <Button label={t('Apply')} icon="pi pi-search" onClick={onSearch} className="p-button-success mr-2" />
                 </div>
             </div>
 
@@ -328,13 +330,13 @@ const PositionPage = () => {
                     rows={rowsPerPage}
                     stripedRows
                 >
-                    <Column field="position_code" header="Code" sortable style={{ minWidth: '5rem' }} />
-                    <Column field="position_name" header="Name" sortable style={{ minWidth: '8rem' }} />
-                    <Column field="description" header="Description" style={{ minWidth: '30rem' }} />
-                    <Column field="created_at" header="Created At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
-                    <Column field="updated_at" header="Updated At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="position_code" header={t('Code')} sortable style={{ minWidth: '5rem' }} />
+                    <Column field="position_name" header={t('Name')} sortable style={{ minWidth: '8rem' }} />
+                    <Column field="description" header={t('Description')} style={{ minWidth: '30rem' }} />
+                    <Column field="created_at" header={t('Created At')} sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="updated_at" header={t('Updated At')} sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
                     <Column
-                        header="Actions"
+                        header={t('Actions')}
                         body={(rowData: Position) => (
                             <div className="flex justify-content-center align-items-center">
                                 <Button icon="pi pi-pencil" onClick={() => openEditDialog(rowData)} text rounded className="mr-2" />

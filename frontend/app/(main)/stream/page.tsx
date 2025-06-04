@@ -55,13 +55,7 @@ export default function VideoFeed() {
                 <i className="pi pi-video text-2xl text-primary" />
                 <h2 className="text-xl font-medium m-0">Camera An Ninh</h2>
             </div>
-            <div>
-                {!error ? (
-                    <Message severity="success" text="Đã kết nối" className="p-0" />
-                ) : (
-                    <Message severity="error" text="Mất kết nối" className="p-0" />
-                )}
-            </div>
+            <div>{!error ? <Message severity="success" text="Đã kết nối" className="p-0" /> : <Message severity="error" text="Mất kết nối" className="p-0" />}</div>
         </div>
     );
 
@@ -78,22 +72,10 @@ export default function VideoFeed() {
                         <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-4 w-4/5 md:w-2/3">
                             <i className="pi pi-exclamation-circle text-4xl text-red-500 mb-2"></i>
                             <Message severity="error" text={error} style={{ width: '100%' }} />
-                            <Button
-                                label="Thử lại"
-                                icon="pi pi-refresh"
-                                onClick={retryLoadingImage}
-                                className="mt-3 p-button-raised"
-                            />
+                            <Button label="Thử lại" icon="pi pi-refresh" onClick={retryLoadingImage} className="mt-3 p-button-raised" />
                         </div>
                     ) : (
-                        <img
-                            ref={videoRef}
-                            src={videoUrl}
-                            alt="Video Feed"
-                            className="w-full h-full object-cover"
-                            onError={handleImageError}
-                            onLoad={() => setIsLoading(false)}
-                        />
+                        <img ref={videoRef} src={videoUrl} alt="Video Feed" className="w-full h-full object-cover" onError={handleImageError} onLoad={() => setIsLoading(false)} />
                     )}
                 </div>
 
@@ -101,17 +83,12 @@ export default function VideoFeed() {
 
                 <div className="flex flex-column md:flex-row md:justify-content-between align-items-center gap-3 mt-3">
                     <div className="flex align-items-center gap-2">
-                        <Badge value={!error ? "ONLINE" : "OFFLINE"} severity={!error ? "success" : "danger"} />
+                        <Badge value={!error ? 'ONLINE' : 'OFFLINE'} severity={!error ? 'success' : 'danger'} />
                         <span className="text-sm text-600">Status</span>
                     </div>
-                    <Button
-                        icon="pi pi-sync"
-                        label="Tải lại"
-                        className="p-button-outlined p-button-sm"
-                        onClick={retryLoadingImage}
-                    />
+                    <Button icon="pi pi-sync" label="Tải lại" className="p-button-outlined p-button-sm" onClick={retryLoadingImage} />
                 </div>
             </Panel>
         </div>
     );
-} 
+}

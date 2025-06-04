@@ -1,60 +1,60 @@
 export enum Permissions {
-  // Permission Resources
-  LIST_ALL_PERMISSIONS = "permission.list_all",
-  GET_PERMISSION = "permission.get",
-  ADD_PERMISSION = "permission.add",
-  EDIT_PERMISSION = "permission.edit",
-  EDIT_MANY_PERMISSIONS = "permission.edit_many",
-  CHANGE_STATUS_PERMISSION = "permission.change_status",
-  DELETE_PERMISSION = "permission.delete",
-  DELETE_MANY_PERMISSIONS = "permission.delete_many",
+    // Permission Resources
+    LIST_ALL_PERMISSIONS = 'permission.list_all',
+    GET_PERMISSION = 'permission.get',
+    ADD_PERMISSION = 'permission.add',
+    EDIT_PERMISSION = 'permission.edit',
+    EDIT_MANY_PERMISSIONS = 'permission.edit_many',
+    CHANGE_STATUS_PERMISSION = 'permission.change_status',
+    DELETE_PERMISSION = 'permission.delete',
+    DELETE_MANY_PERMISSIONS = 'permission.delete_many',
 
-  // Role Resources
-  LIST_ALL_ROLES = "role.list_all",
-  GET_ROLE = "role.get",
-  ADD_ROLE = "role.add",
-  EDIT_ROLE = "role.edit",
-  EDIT_MANY_ROLES = "role.edit_many",
-  CHANGE_STATUS_ROLE = "role.change_status",
-  DELETE_ROLE = "role.delete",
-  DELETE_MANY_ROLES = "role.delete_many",
+    // Role Resources
+    LIST_ALL_ROLES = 'role.list_all',
+    GET_ROLE = 'role.get',
+    ADD_ROLE = 'role.add',
+    EDIT_ROLE = 'role.edit',
+    EDIT_MANY_ROLES = 'role.edit_many',
+    CHANGE_STATUS_ROLE = 'role.change_status',
+    DELETE_ROLE = 'role.delete',
+    DELETE_MANY_ROLES = 'role.delete_many',
 
-  // User Resources
-  LIST_ALL_USERS = "user.list_all",
-  GET_USER = "user.get",
-  ADD_USER = "user.add",
-  EDIT_USER = "user.edit",
-  EDIT_MANY_USERS = "user.edit_many",
-  CHANGE_STATUS_USER = "user.change_status",
+    // User Resources
+    LIST_ALL_USERS = 'user.list_all',
+    GET_USER = 'user.get',
+    ADD_USER = 'user.add',
+    EDIT_USER = 'user.edit',
+    EDIT_MANY_USERS = 'user.edit_many',
+    CHANGE_STATUS_USER = 'user.change_status',
 
-  // Access History Resources
-  LIST_ALL_ACCESS_HISTORY = "access_history.list_all",
+    // Access History Resources
+    LIST_ALL_ACCESS_HISTORY = 'access_history.list_all',
 
-  // Device Resources
-  LIST_ALL_DEVICES = "device.list_all",
-  GET_DEVICE = "device.get",
-  TEST_DEVICE_CONNECTION = "device.test_connection",
-  ADD_DEVICE = "device.add",
-  EDIT_DEVICE = "device.edit",
+    // Device Resources
+    LIST_ALL_DEVICES = 'device.list_all',
+    GET_DEVICE = 'device.get',
+    TEST_DEVICE_CONNECTION = 'device.test_connection',
+    ADD_DEVICE = 'device.add',
+    EDIT_DEVICE = 'device.edit',
 
-  // Device Test Index Resources
-  LIST_ALL_DEVICE_TEST_INDICES = "device_test_index.list_all",
-  GET_DEVICE_TEST_INDEX = "device_test_index.get",
-  ADD_DEVICE_TEST_INDEX = "device_test_index.add",
+    // Device Test Index Resources
+    LIST_ALL_DEVICE_TEST_INDICES = 'device_test_index.list_all',
+    GET_DEVICE_TEST_INDEX = 'device_test_index.get',
+    ADD_DEVICE_TEST_INDEX = 'device_test_index.add',
 
-  // Workstation Resources
-  LIST_ALL_WORKSTATIONS = "workstation.list_all",
-  GET_WORKSTATION = "workstation.get",
-  ADD_WORKSTATION = "workstation.add",
-  EDIT_WORKSTATION = "workstation.edit",
-  DELETE_WORKSTATION = "workstation.delete",
+    // Workstation Resources
+    LIST_ALL_WORKSTATIONS = 'workstation.list_all',
+    GET_WORKSTATION = 'workstation.get',
+    ADD_WORKSTATION = 'workstation.add',
+    EDIT_WORKSTATION = 'workstation.edit',
+    DELETE_WORKSTATION = 'workstation.delete',
 
-  // Sample Type Resources
-  LIST_ALL_SAMPLE_TYPES = "sample_type.list_all",
-  GET_SAMPLE_TYPE = "sample_type.get",
+    // Sample Type Resources
+    LIST_ALL_SAMPLE_TYPES = 'sample_type.list_all',
+    GET_SAMPLE_TYPE = 'sample_type.get',
 
-  // Key Resources
-  LIST_ALL_KEYS = "key.list_all",
-  GET_KEY = "key.get",
-  ADD_KEY = "key.add",
+    // Key Resources
+    LIST_ALL_KEYS = 'key.list_all',
+    GET_KEY = 'key.get',
+    ADD_KEY = 'key.add'
 }

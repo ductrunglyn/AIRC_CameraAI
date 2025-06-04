@@ -216,9 +216,7 @@ const NotificationList: React.FC = () => {
     const [filteredNotifications, setFilteredNotifications] = useState<INotification[]>([]);
 
     useEffect(() => {
-        const filtered = notifications.filter((notification) =>
-            activeFilter === 'all' || !notification.isRead
-        );
+        const filtered = notifications.filter((notification) => activeFilter === 'all' || !notification.isRead);
         setFilteredNotifications(filtered);
         setCurrentPage(1);
         setFirst(0);
@@ -263,25 +261,14 @@ const NotificationList: React.FC = () => {
             <div style={styles.header}>
                 <h2>THÔNG BÁO</h2>
                 <div style={styles.actions}>
-                    <GenericButton
-                        label="Tất cả"
-                        className={activeFilter === 'all' ? 'p-button p-button-primary' : 'p-button-outlined'}
-                        onClick={() => handleFilterChange('all')}
-                    />
-                    <GenericButton
-                        label="Chưa đọc"
-                        className={activeFilter === 'unread' ? 'p-button p-button-primary' : 'p-button-outlined'}
-                        onClick={() => handleFilterChange('unread')}
-                    />
+                    <GenericButton label="Tất cả" className={activeFilter === 'all' ? 'p-button p-button-primary' : 'p-button-outlined'} onClick={() => handleFilterChange('all')} />
+                    <GenericButton label="Chưa đọc" className={activeFilter === 'unread' ? 'p-button p-button-primary' : 'p-button-outlined'} onClick={() => handleFilterChange('unread')} />
                 </div>
             </div>
 
             <div style={styles.notificationList}>
                 {paginatedNotifications.map((notification) => (
-                    <NotificationItem
-                        key={notification.id}
-                        notification={notification}
-                    />
+                    <NotificationItem key={notification.id} notification={notification} />
                 ))}
             </div>
 
@@ -289,7 +276,7 @@ const NotificationList: React.FC = () => {
                 <Paginator
                     first={first}
                     rows={rows}
-                    totalRecords={totalRecords}  // Thay thế hardcode bằng totalRecords 
+                    totalRecords={totalRecords} // Thay thế hardcode bằng totalRecords
                     rowsPerPageOptions={[5, 10, 15, 20]}
                     onPageChange={onPageChange}
                     template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown"

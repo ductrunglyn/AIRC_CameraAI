@@ -8,7 +8,7 @@ class DeviceService {
         this.baseUrl = `/devices`;
     }
 
-    async getDevices(page: number, limit: number): Promise<{ data: Base.DeviceData[], total: number }> {
+    async getDevices(page: number, limit: number): Promise<{ data: Base.DeviceData[]; total: number }> {
         try {
             const response = await api.get(this.baseUrl, {
                 params: { page, limit }
@@ -22,19 +22,17 @@ class DeviceService {
 
     async createDevice(deviceData: Base.DeviceData): Promise<Base.DeviceData> {
         try {
-            const response = await api.post(this.baseUrl, deviceData, {
-            });
+            const response = await api.post(this.baseUrl, deviceData, {});
             return response.data;
         } catch (error) {
             console.error('Error creating device:', error);
             throw error;
         }
     }
-    
+
     async deleteDevice(_id: string): Promise<void> {
         try {
-            await api.put(`${this.baseUrl}/${_id}`, { status: false }, {
-            });
+            await api.put(`${this.baseUrl}/${_id}`, { status: false }, {});
         } catch (error) {
             console.error('Error deleting device:', error);
             throw error;
@@ -43,8 +41,7 @@ class DeviceService {
 
     async modidfyDevice(_id: string): Promise<void> {
         try {
-            await api.put(`${this.baseUrl}/${_id}`, { status: false }, {
-            });
+            await api.put(`${this.baseUrl}/${_id}`, { status: false }, {});
         } catch (error) {
             console.error('Error deleting device:', error);
             throw error;

@@ -46,16 +46,16 @@ const ListTestResult: React.FC = () => {
                     result: '4.8',
                     referenceRange: '4.1 - 5.9',
                     unit: 'µL',
-                    technician: 'hoant',
+                    technician: 'hoant'
                 },
                 {
                     index: 'Hemoglobin',
                     result: '13.8',
                     referenceRange: '4.5 - 8.0',
                     unit: 'g/dL',
-                    technician: 'hoant',
-                },
-            ],
+                    technician: 'hoant'
+                }
+            ]
         },
         {
             id: '23456789101',
@@ -74,16 +74,16 @@ const ListTestResult: React.FC = () => {
                     result: '7,500',
                     referenceRange: '4,000 - 11,000',
                     unit: 'µL',
-                    technician: 'hoant',
+                    technician: 'hoant'
                 },
                 {
                     index: 'PLT',
                     result: '220,000',
                     referenceRange: '150,000 - 450,000',
                     unit: 'µL',
-                    technician: 'hoant',
-                },
-            ],
+                    technician: 'hoant'
+                }
+            ]
         },
         {
             id: '34567891012',
@@ -102,16 +102,16 @@ const ListTestResult: React.FC = () => {
                     result: '12.5',
                     referenceRange: '4.5 - 8.0',
                     unit: 'g/dL',
-                    technician: 'hoant',
+                    technician: 'hoant'
                 },
                 {
                     index: 'Lymphocytes',
                     result: '35',
                     referenceRange: '20 - 40',
                     unit: '%',
-                    technician: 'hoant',
-                },
-            ],
+                    technician: 'hoant'
+                }
+            ]
         },
         {
             id: '45678910123',
@@ -130,16 +130,16 @@ const ListTestResult: React.FC = () => {
                     result: '5.1',
                     referenceRange: '4.1 - 5.9',
                     unit: 'µL',
-                    technician: 'hoant',
+                    technician: 'hoant'
                 },
                 {
                     index: 'Monocytes',
                     result: '7',
                     referenceRange: '2 - 8',
                     unit: '%',
-                    technician: 'hoant',
-                },
-            ],
+                    technician: 'hoant'
+                }
+            ]
         },
         {
             id: '56789101234',
@@ -158,19 +158,18 @@ const ListTestResult: React.FC = () => {
                     result: '180,000',
                     referenceRange: '150,000 - 450,000',
                     unit: 'µL',
-                    technician: 'hoant',
+                    technician: 'hoant'
                 },
                 {
                     index: 'PNeutrophils',
                     result: '65',
                     referenceRange: '40 - 70',
                     unit: '%',
-                    technician: 'hoant',
-                },
-            ],
-        },
+                    technician: 'hoant'
+                }
+            ]
+        }
     ]);
-    
 
     const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
 
@@ -185,11 +184,7 @@ const ListTestResult: React.FC = () => {
     return (
         <div className="p-grid">
             <div className="p-col-3">
-                <PatientList
-                    patients={patients}
-                    selectedPatient={selectedPatient}
-                    onSelect={handlePatientSelect}
-                />
+                <PatientList patients={patients} selectedPatient={selectedPatient} onSelect={handlePatientSelect} />
             </div>
             <div className="p-col-9">
                 <PatientDetails patient={selectedPatient} />

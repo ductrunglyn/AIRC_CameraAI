@@ -9,8 +9,8 @@ import { Checkbox } from '@mui/material';
 import { Base } from '@/types';
 
 const formSchema = z.object({
-    name: z.string().min(1, "Tên workstation là bắt buộc"),
-    path: z.string().min(1, "Path là bắt buộc")
+    name: z.string().min(1, 'Tên workstation là bắt buộc'),
+    path: z.string().min(1, 'Path là bắt buộc')
 });
 
 type WorkStationFormData = z.infer<typeof formSchema>;
@@ -29,7 +29,7 @@ const ModifyWorkstationForm: React.FC<ModifyWorkstationFormProps> = ({ _id, name
 
     const [formData, setFormData] = useState<WorkStationFormData>({
         name: name,
-        path: path,
+        path: path
     });
 
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -71,7 +71,7 @@ const ModifyWorkstationForm: React.FC<ModifyWorkstationFormProps> = ({ _id, name
                     severity: 'success',
                     summary: 'Thành công',
                     detail: response.message,
-                    life: 3000,
+                    life: 3000
                 });
 
                 // Reset form sau khi sửa thành công
@@ -86,51 +86,43 @@ const ModifyWorkstationForm: React.FC<ModifyWorkstationFormProps> = ({ _id, name
                 severity: 'error',
                 summary: 'Lỗi',
                 detail: 'Lỗi khi tạo máy trạm. Vui lòng thử lại.',
-                life: 3000,
+                life: 3000
             });
         }
     };
 
     return (
-      <div className="p-fluid" style={{ position: 'relative', minHeight: '20vh' }}>
-          {/* Toast để hiển thị thông báo */}
-          <Toast ref={toast} />
-  
-          <div className="formgrid grid">
-              <div className="p-3">
-                  <h3 style={{ marginBottom: '15px' }}>Thêm máy trạm</h3>
-                  <div className="formgrid grid">
-                      <div className="field col-12">
-                          <label htmlFor="ip">IP:</label>
-                          <InputText
-                              id="name"
-                              value={formData.name}
-                              onChange={(e) => handleInputChange('name', e.target.value)}
-                          />
-                          {errors.name && <small className="p-error">{errors.name}</small>}
-                      </div>
-                      <div className="field col-12">
-                          <label htmlFor="port">Port:</label>
-                          <InputText
-                              id="path"
-                              value={formData.path}
-                              onChange={(e) => handleInputChange('path', e.target.value)}
-                          />
-                          {errors.path && <small className="p-error">{errors.path}</small>}
-                      </div>
-                  </div>
-              </div>
-          </div>
-          <div className="field-checkbox">
-              <Checkbox />
-              <label>Hoạt động</label>
-          </div>
-  
-          <div style={{ width: '200px', marginLeft: '11px' }}>
-              <SaveButton label="Submit" onClick={handleSubmit} permissions={permissions} />
-          </div>
-      </div>
-  );
+        <div className="p-fluid" style={{ position: 'relative', minHeight: '20vh' }}>
+            {/* Toast để hiển thị thông báo */}
+            <Toast ref={toast} />
+
+            <div className="formgrid grid">
+                <div className="p-3">
+                    <h3 style={{ marginBottom: '15px' }}>Thêm máy trạm</h3>
+                    <div className="formgrid grid">
+                        <div className="field col-12">
+                            <label htmlFor="ip">IP:</label>
+                            <InputText id="name" value={formData.name} onChange={(e) => handleInputChange('name', e.target.value)} />
+                            {errors.name && <small className="p-error">{errors.name}</small>}
+                        </div>
+                        <div className="field col-12">
+                            <label htmlFor="port">Port:</label>
+                            <InputText id="path" value={formData.path} onChange={(e) => handleInputChange('path', e.target.value)} />
+                            {errors.path && <small className="p-error">{errors.path}</small>}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div className="field-checkbox">
+                <Checkbox />
+                <label>Hoạt động</label>
+            </div>
+
+            <div style={{ width: '200px', marginLeft: '11px' }}>
+                <SaveButton label="Submit" onClick={handleSubmit} permissions={permissions} />
+            </div>
+        </div>
+    );
 };
 
 export default ModifyWorkstationForm;

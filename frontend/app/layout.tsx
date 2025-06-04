@@ -6,6 +6,7 @@ import '../modules/base/styles/Base.scss';
 import { PrimeReactProvider } from 'primereact/api';
 import UserProvider from '@/layout/context/usercontext';
 import { LayoutProvider } from '@/layout/context/layoutcontext';
+import '../i18n/i18n.tsx';
 interface RootLayoutProps {
     children: React.ReactNode;
 }

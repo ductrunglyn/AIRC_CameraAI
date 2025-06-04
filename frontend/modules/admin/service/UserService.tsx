@@ -26,7 +26,7 @@ class UserService {
         const roles = user.roles.map((role) => role._id);
         const userData = { ...user, roles, detail_user: user.detail_user };
         console.log('Request data:', JSON.stringify(userData, null, 2)); // Log dữ liệu gửi đi với định dạng đẹp
-    
+
         try {
             const response = await api.post(this.baseUrl, userData);
             console.log('Response data:', JSON.stringify(response.data, null, 2)); // Log phản hồi từ server với định dạng đẹp

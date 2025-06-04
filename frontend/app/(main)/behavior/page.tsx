@@ -10,6 +10,7 @@ import axios from 'axios';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { format } from 'date-fns';
+import { useTranslation } from 'react-i18next';
 
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
@@ -51,6 +52,7 @@ const BehaviorPage = () => {
     const [searchKeywords, setSearchKeywords] = useState<Partial<Behavior>>({});
     const [sortField, setSortField] = useState<string | undefined>(undefined);
     const [sortOrder, setSortOrder] = useState<1 | 0 | -1 | null | undefined>(undefined);
+    const { t } = useTranslation();
     const toast = useRef<any>(null);
 
     useEffect(() => {
@@ -78,8 +80,8 @@ const BehaviorPage = () => {
         } catch (error) {
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to fetch Behaviors',
+                summary: t('Error'),
+                detail: t('Failed to fetch Behaviors'),
                 life: 3000
             });
             console.error('Error while fetching behaviors:', error);
@@ -140,8 +142,8 @@ const BehaviorPage = () => {
                 if (response.data.success) {
                     toast.current.show({
                         severity: 'success',
-                        summary: 'Success',
-                        detail: 'Behavior updated successfully',
+                        summary: t('Success'),
+                        detail: t('Behavior updated successfully'),
                         life: 3000
                     });
                 } else {
@@ -153,8 +155,8 @@ const BehaviorPage = () => {
                 if (response.data.success) {
                     toast.current.show({
                         severity: 'success',
-                        summary: 'Success',
-                        detail: 'Behavior added successfully',
+                        summary: t('Success'),
+                        detail: t('Behavior added successfully'),
                         life: 3000
                     });
                 } else {
@@ -166,7 +168,7 @@ const BehaviorPage = () => {
         } catch (error) {
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
+                summary: t('Error'),
                 detail: formData._id ? 'Failed to update behavior' : 'Failed to add behavior',
                 life: 3000
             });
@@ -184,8 +186,8 @@ const BehaviorPage = () => {
             if (response.data.success) {
                 toast.current.show({
                     severity: 'success',
-                    summary: 'Success',
-                    detail: 'Behavior deleted successfully',
+                    summary: t('Success'),
+                    detail: t('Behavior deleted successfully'),
                     life: 3000
                 });
                 hideDeleteDialog();
@@ -196,8 +198,8 @@ const BehaviorPage = () => {
         } catch (error) {
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to delete behavior',
+                summary: t('Error'),
+                detail: t('Failed to delete behavior'),
                 life: 3000
             });
             console.error('Error while deleting behavior:', error);
@@ -211,21 +213,21 @@ const BehaviorPage = () => {
             <Dialog header={isEditing ? 'Edit Behavior' : 'Add Behavior'} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
                 <div className="grid p-fluid">
                     <div className="col-6">
-                        <label>Behavior Code</label>
+                        <label>{t('Behavior Code')}</label>
                         <InputText value={formData.behavior_code || ''} onChange={(e) => setFormData({ ...formData, behavior_code: e.target.value })} readOnly={isEditing} />
                     </div>
                     <div className="col-6">
-                        <label>Behavior Name</label>
+                        <label>{t('Behavior Name')}</label>
                         <InputText value={formData.behavior_name || ''} onChange={(e) => setFormData({ ...formData, behavior_name: e.target.value })} />
                     </div>
                     <div className="col-12">
-                        <label>Description</label>
+                        <label>{t('Description')}</label>
                         <InputTextarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} autoResize />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
-                    <Button label="Save" icon="pi pi-check" onClick={saveBehavior} className="p-button-success mr-2" />
-                    <Button label="Cancel" icon="pi pi-times" onClick={hideEditDialog} className="p-button-text" />
+                    <Button label={t('Save')} icon="pi pi-check" onClick={saveBehavior} className="p-button-success mr-2" />
+                    <Button label={t('Cancel')} icon="pi pi-times" onClick={hideEditDialog} className="p-button-text" />
                 </div>
             </Dialog>
         );
@@ -242,15 +244,15 @@ const BehaviorPage = () => {
     const renderDeleteDialog = () => {
         return (
             <Dialog
-                header="Confirm Deletion"
+                header={t('Confirm Deletion')}
                 visible={displayDeleteDialog}
                 style={{ width: '450px' }}
                 modal
                 footer={
                     <div>
-                        <Button label="Yes" icon="pi pi-check" onClick={deleteBehavior} className="p-button-danger" />
+                        <Button label={t('Yes')} icon="pi pi-check" onClick={deleteBehavior} className="p-button-danger" />
                         <Button
-                            label="No"
+                            label={t('No')}
                             icon="pi pi-times"
                             onClick={() => {
                                 setDisplayDeleteDialog(false);
@@ -282,33 +284,33 @@ const BehaviorPage = () => {
     return (
         <div className="main-layout">
             <Toast ref={toast} />
-            <h1 className="text-2xl font-bold mb-4">Behaviors</h1>
+            <h1 className="text-2xl font-bold mb-4">{t('Behaviors')}</h1>
             {/* Search Section Card */}
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
                 <div className="grid p-fluid">
                     <div className="col-6">
-                        <label>Behavior Code</label>
+                        <label>{t('Behavior Code')}</label>
                         <InputText onKeyDown={handleEnterKey} value={searchKeywords.behavior_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, behavior_code: e.target.value })} />
                     </div>
                     <div className="col-6">
-                        <label>Behavior Name</label>
+                        <label>{t('Behavior Name')}</label>
                         <InputText onKeyDown={handleEnterKey} value={searchKeywords.behavior_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, behavior_name: e.target.value })} />
                     </div>
                     <div className="col-12">
-                        <label>Description</label>
+                        <label>{t('Description')}</label>
                         <InputTextarea onKeyDown={handleEnterKey} value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
                     <Button
-                        label="Add Behavior"
+                        label={t('Add Behavior')}
                         icon="pi pi-plus"
                         onClick={() => {
                             openEditDialog();
                         }}
                     />
-                    <Button label="Clear Filters" icon="pi pi-filter-slash" onClick={getAll} className="p-button-secondary mr-2 ml-auto" />
-                    <Button label="Apply" icon="pi pi-search" onClick={onSearch} className="p-button-success mr-2" />
+                    <Button label={t('Clear Filters')} icon="pi pi-filter-slash" onClick={getAll} className="p-button-secondary mr-2 ml-auto" />
+                    <Button label={t('Apply')} icon="pi pi-search" onClick={onSearch} className="p-button-success mr-2" />
                 </div>
             </div>
 
@@ -327,15 +329,15 @@ const BehaviorPage = () => {
                     }}
                     className="p-datatable-gridlines"
                     dataKey="behavior_code"
-                    emptyMessage="No Behaviors found"
+                    emptyMessage={t('No Behaviors found')}
                 >
-                    <Column field="behavior_code" header="Code" sortable style={{ minWidth: '5rem' }} />
-                    <Column field="behavior_name" header="Name" sortable style={{ minWidth: '10rem' }} />
-                    <Column field="description" header="Description" style={{ minWidth: '30rem' }} />
-                    <Column field="created_at" header="Created At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
-                    <Column field="updated_at" header="Updated At" sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="behavior_code" header={t('Code')} sortable style={{ minWidth: '5rem' }} />
+                    <Column field="behavior_name" header={t('Name')} sortable style={{ minWidth: '10rem' }} />
+                    <Column field="description" header={t('Description')} style={{ minWidth: '30rem' }} />
+                    <Column field="created_at" header={t('Created At')} sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
+                    <Column field="updated_at" header={t('Updated At')} sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
                     <Column
-                        header="Actions"
+                        header={t('Actions')}
                         body={(rowData: Behavior) => (
                             <div className="flex justify-content-center align-items-center">
                                 <Button icon="pi pi-pencil" onClick={() => openEditDialog(rowData)} text rounded className="mr-2" />

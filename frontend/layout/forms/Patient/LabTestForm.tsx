@@ -25,7 +25,7 @@ const patientData = {
     ]
 };
 
-const LabTestForm = ({ patient = patientData, onApprove }: { patient?: typeof patientData, onApprove: () => void }) => {
+const LabTestForm = ({ patient = patientData, onApprove }: { patient?: typeof patientData; onApprove: () => void }) => {
     // Hàm để kiểm tra nếu kết quả vượt ngoài khoảng tham chiếu
     const isOutOfRange = (result: string, referenceRange: string) => {
         const [min, max] = referenceRange.split('-').map((value) => parseFloat(value.trim()));
@@ -34,19 +34,16 @@ const LabTestForm = ({ patient = patientData, onApprove }: { patient?: typeof pa
     };
 
     // Hàm để tùy chỉnh style của cột kết quả
-    const resultBodyTemplate = (rowData: { result: string, referenceRange: string }) => {
+    const resultBodyTemplate = (rowData: { result: string; referenceRange: string }) => {
         const outOfRange = isOutOfRange(rowData.result, rowData.referenceRange);
         return (
-            <span
-                className={`result-cell ${outOfRange ? 'out-of-range' : ''}`}
-                style={{ fontWeight: outOfRange ? 'bold' : 'normal', color: outOfRange ? 'red' : 'inherit' }}
-            >
+            <span className={`result-cell ${outOfRange ? 'out-of-range' : ''}`} style={{ fontWeight: outOfRange ? 'bold' : 'normal', color: outOfRange ? 'red' : 'inherit' }}>
                 {rowData.result}
             </span>
         );
     };
 
-    const rowStyle = (rowData: { result: string, referenceRange: string }) => {
+    const rowStyle = (rowData: { result: string; referenceRange: string }) => {
         const outOfRange = isOutOfRange(rowData.result, rowData.referenceRange);
         return {
             backgroundColor: outOfRange ? '#C8E6C959' : 'inherit'
@@ -58,31 +55,12 @@ const LabTestForm = ({ patient = patientData, onApprove }: { patient?: typeof pa
             <h3 className="table-title" style={{ marginBottom: '20px', fontSize: '18px', fontWeight: 'bold' }}>
                 Công thức máu toàn phần
             </h3>
-            <DataTable
-                value={patient.testResults}
-                className="test-results-table"
-                responsiveLayout="scroll"
-                rowClassName={rowStyle}
-                style={{ width: '100%', borderCollapse: 'collapse' }}
-            >
+            <DataTable value={patient.testResults} className="test-results-table" responsiveLayout="scroll" rowClassName={rowStyle} style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <Column field="index" header="Chỉ số" style={{ padding: '10px', textAlign: 'left' }} />
-                <Column
-                    field="result"
-                    header="Kết quả xét nghiệm"
-                    body={resultBodyTemplate}
-                    style={{ padding: '10px', textAlign: 'left' }}
-                />
-                <Column
-                    field="referenceRange"
-                    header="Trị số tham chiếu"
-                    style={{ padding: '10px', textAlign: 'left' }}
-                />
+                <Column field="result" header="Kết quả xét nghiệm" body={resultBodyTemplate} style={{ padding: '10px', textAlign: 'left' }} />
+                <Column field="referenceRange" header="Trị số tham chiếu" style={{ padding: '10px', textAlign: 'left' }} />
                 <Column field="unit" header="Đơn vị" style={{ padding: '10px', textAlign: 'left' }} />
-                <Column
-                    field="technician"
-                    header="Kỹ thuật viên thực hiện"
-                    style={{ padding: '10px', textAlign: 'left' }}
-                />
+                <Column field="technician" header="Kỹ thuật viên thực hiện" style={{ padding: '10px', textAlign: 'left' }} />
             </DataTable>
             <button
                 className="approve-button"

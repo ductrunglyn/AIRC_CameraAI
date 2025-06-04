@@ -290,7 +290,7 @@ declare namespace Base {
         workstation: string;
         createdAt: string;
         updatedAt: string;
-    }
+    };
 
     type TestRequest = {
         _id: string;

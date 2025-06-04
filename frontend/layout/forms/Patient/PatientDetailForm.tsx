@@ -37,17 +37,29 @@ const PatientDetails: React.FC<PatientDetailsProps> = ({ patient }) => {
                 <h3 style={{ margin: 0 }}>Thông Tin Bệnh Nhân</h3>
             </div>
             <div style={{ padding: '15px', lineHeight: '1.8', fontSize: '16px' }}>
-                <div style={{display:'flex', gap:'20px'}}>
-                    <p><span style={{fontSize:'14px', fontWeight: 'bold'}}>Họ tên:</span> {patient.name}</p>
-                    <p><span style={{fontSize:'14px', fontWeight: 'bold'}}>Tuổi:</span> {patient.age}</p>
-                    <p><span style={{fontSize:'14px', fontWeight: 'bold'}}>Giới:</span> {patient.gender}</p>
+                <div style={{ display: 'flex', gap: '20px' }}>
+                    <p>
+                        <span style={{ fontSize: '14px', fontWeight: 'bold' }}>Họ tên:</span> {patient.name}
+                    </p>
+                    <p>
+                        <span style={{ fontSize: '14px', fontWeight: 'bold' }}>Tuổi:</span> {patient.age}
+                    </p>
+                    <p>
+                        <span style={{ fontSize: '14px', fontWeight: 'bold' }}>Giới:</span> {patient.gender}
+                    </p>
                 </div>
-                <div style={{display:'flex', gap:'20px'}}>
-                    <p><span style={{fontSize:'14px', fontWeight: 'bold'}}>Số thẻ BHYT:</span> {patient.healthCard}</p>
-                    <p><span style={{fontSize:'14px', fontWeight: 'bold'}}>Hạn thẻ từ:</span> 01/01/2024 <span style={{fontSize:'14px', fontWeight: 'bold'}}>đến:</span> 31/12/2024</p>
+                <div style={{ display: 'flex', gap: '20px' }}>
+                    <p>
+                        <span style={{ fontSize: '14px', fontWeight: 'bold' }}>Số thẻ BHYT:</span> {patient.healthCard}
+                    </p>
+                    <p>
+                        <span style={{ fontSize: '14px', fontWeight: 'bold' }}>Hạn thẻ từ:</span> 01/01/2024 <span style={{ fontSize: '14px', fontWeight: 'bold' }}>đến:</span> 31/12/2024
+                    </p>
                 </div>
 
-                <p><span style={{fontSize:'14px', fontWeight: 'bold'}}>Địa chỉ:</span> {patient.address}</p>
+                <p>
+                    <span style={{ fontSize: '14px', fontWeight: 'bold' }}>Địa chỉ:</span> {patient.address}
+                </p>
             </div>
         </div>
     );

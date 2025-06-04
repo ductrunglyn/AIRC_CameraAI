@@ -18,7 +18,6 @@ const TransferComponent: React.FC<TransferComponentProps> = ({ onDataChange }) =
     useEffect(() => {
         const fetchData = async () => {
             try {
-
                 const result = await GetTestLists(page, rows);
                 if (result.success) {
                     const data = result.data.map((item: any) => ({

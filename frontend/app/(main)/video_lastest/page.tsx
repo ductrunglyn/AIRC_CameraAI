@@ -1,4 +1,4 @@
-"use client";
+'use client';
 import React, { useState, useEffect, useRef } from 'react';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
@@ -14,6 +14,7 @@ import { format } from 'date-fns';
 import { InputText } from 'primereact/inputtext';
 import { Dropdown } from 'primereact/dropdown';
 import { MultiSelect } from 'primereact/multiselect';
+import { useTranslation } from 'react-i18next';
 
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
@@ -26,12 +27,12 @@ const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 // Define labels for behaviors
 const LABELS_ACTION = {
-    0: "JUMPING",
-    1: "JUMPING_JACKS",
-    2: "BOXING",
-    3: "WAVING_2HANDS",
-    4: "WAVING_1HAND",
-    5: "CLAPPING_HANDS",
+    0: 'JUMPING',
+    1: 'JUMPING_JACKS',
+    2: 'BOXING',
+    3: 'WAVING_2HANDS',
+    4: 'WAVING_1HAND',
+    5: 'CLAPPING_HANDS'
 };
 
 interface Person {
@@ -68,7 +69,6 @@ interface ApiResponse {
     success: boolean;
 }
 
-
 const VideoManagement = () => {
     const [videos, setVideos] = useState<VideoData[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
@@ -92,9 +92,10 @@ const VideoManagement = () => {
     const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [videoToDelete, setVideoToDelete] = useState<VideoData | null>(null);
+    const { t } = useTranslation();
 
     // Prepare behaviors for dropdown
-    const behaviorOptions = Object.values(LABELS_ACTION).map(label => ({
+    const behaviorOptions = Object.values(LABELS_ACTION).map((label) => ({
         label: label,
         value: label
     }));
@@ -117,8 +118,8 @@ const VideoManagement = () => {
         } catch (error) {
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
-                detail: 'Cannot fetch videos',
+                summary: t('Error'),
+                detail: t('Cannot fetch videos'),
                 life: 3000
             });
             console.error('Error while fetching videos:', error);
@@ -142,7 +143,7 @@ const VideoManagement = () => {
 
     const durationTemplate = (rowData: VideoData) => {
         if (!rowData.start_time || !rowData.end_time || rowData.start_time === rowData.end_time) {
-            return <span>N/A</span>;
+            return <span>{t('N/A')}</span>;
         }
 
         const start = new Date(rowData.start_time);
@@ -155,30 +156,23 @@ const VideoManagement = () => {
 
     const statusTemplate = (rowData: VideoData) => {
         if (rowData.video_url) {
-            return <Tag severity="success" value="Available" />;
+            return <Tag severity="success" value={t('Available')} />;
         } else {
-            return <Tag severity="danger" value="Unavailable" />;
+            return <Tag severity="danger" value={t('Unavailable')} />;
         }
     };
 
     const peopleTemplate = (rowData: VideoData) => {
         if (!rowData.person_list || rowData.person_list.length === 0) {
-            return <span>No people found</span>;
+            return <span>{t('No people found')}</span>;
         }
 
         return (
             <div>
                 {rowData.person_list.slice(0, 2).map((person, index) => (
-                    <Tag
-                        key={index}
-                        severity={person.full_name === "Unknown" ? "warning" : "info"}
-                        value={person.full_name}
-                        className="mr-1"
-                    />
+                    <Tag key={index} severity={person.full_name === 'Unknown' ? 'warning' : 'info'} value={person.full_name} className="mr-1" />
                 ))}
-                {rowData.person_list.length > 2 && (
-                    <Tag severity="info" value={`+${rowData.person_list.length - 2}`} />
-                )}
+                {rowData.person_list.length > 2 && <Tag severity="info" value={`+${rowData.person_list.length - 2}`} />}
             </div>
         );
     };
@@ -186,21 +180,8 @@ const VideoManagement = () => {
     const actionTemplate = (rowData: VideoData) => {
         return (
             <div className="flex justify-content-center">
-                <Button
-                    icon="pi pi-video"
-                    rounded
-                    text
-                    disabled={!rowData.video_url}
-                    onClick={() => openVideoPlayerDialog(rowData)}
-                    tooltip="Watch"
-                />
-                <Button
-                    icon="pi pi-info-circle"
-                    rounded
-                    text
-                    onClick={() => openVideoDialog(rowData)}
-                    tooltip="Details"
-                />
+                <Button icon="pi pi-video" rounded text disabled={!rowData.video_url} onClick={() => openVideoPlayerDialog(rowData)} tooltip={t('Watch')} />
+                <Button icon="pi pi-info-circle" rounded text onClick={() => openVideoDialog(rowData)} tooltip={t('Details')} />
                 <Button
                     icon="pi pi-trash"
                     rounded
@@ -210,7 +191,7 @@ const VideoManagement = () => {
                         setVideoToDelete(rowData);
                         setDisplayDeleteDialog(true);
                     }}
-                    tooltip="Delete"
+                    tooltip={t('Delete')}
                 />
             </div>
         );
@@ -227,8 +208,8 @@ const VideoManagement = () => {
             console.error('Error fetching people:', error);
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
-                detail: 'Cannot fetch people',
+                summary: t('Error'),
+                detail: t('Cannot fetch people'),
                 life: 3000
             });
         } finally {
@@ -250,8 +231,8 @@ const VideoManagement = () => {
             console.error('Error fetching cameras:', error);
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
-                detail: 'Cannot fetch cameras',
+                summary: t('Error'),
+                detail: t('Cannot fetch cameras'),
                 life: 3000
             });
         }
@@ -291,7 +272,7 @@ const VideoManagement = () => {
                 camera: {
                     camera_id: selectedCamera?.camera_id
                 },
-                person_list: selectedPeople.map(person => ({
+                person_list: selectedPeople.map((person) => ({
                     person_id: person.person_id,
                     lastest_image_version: person.lastest_image_version,
                     behavior: person.behavior || []
@@ -299,16 +280,13 @@ const VideoManagement = () => {
                 video_url: editedVideo.video_url
             };
 
-            const response = await axios.put(
-                `${NEXT_PUBLIC_API_BASE_URL}/videos/${editedVideo._id}`,
-                updatePayload
-            );
+            const response = await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/videos/${editedVideo._id}`, updatePayload);
 
             if (response.data.success) {
                 toast.current.show({
                     severity: 'success',
-                    summary: 'Success',
-                    detail: 'Video updated successfully',
+                    summary: t('Success'),
+                    detail: t('Video updated successfully'),
                     life: 3000
                 });
                 setIsEditing(false);
@@ -318,8 +296,8 @@ const VideoManagement = () => {
             console.error('Error updating video:', error);
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
-                detail: 'Cannot update video',
+                summary: t('Error'),
+                detail: t('Cannot update video'),
                 life: 3000
             });
         }
@@ -343,18 +321,18 @@ const VideoManagement = () => {
         if (!editingPerson || !selectedPerson) return;
 
         // Find index of the person being edited
-        const personIndex = selectedPeople.findIndex(p => p.person_id === editingPerson.person_id);
-        
+        const personIndex = selectedPeople.findIndex((p) => p.person_id === editingPerson.person_id);
+
         if (personIndex !== -1) {
             // Create updated person list
             const updatedPeople = [...selectedPeople];
-            
+
             // Update the person with selected behaviors and potentially new person
             updatedPeople[personIndex] = {
                 ...selectedPerson,
                 behavior: selectedBehaviors
             };
-            
+
             setSelectedPeople(updatedPeople);
             hidePersonEditDialog();
         }
@@ -365,43 +343,28 @@ const VideoManagement = () => {
 
         return (
             <Dialog
-                header="Edit Person Details"
+                header={t('Edit Person Details')}
                 visible={displayPersonEditDialog}
                 style={{ width: '50vw' }}
                 footer={
                     <div>
-                        <Button 
-                            label="Save" 
-                            icon="pi pi-check" 
-                            onClick={handlePersonUpdate} 
-                            className="p-button-success mr-2"
-                        />
-                        <Button 
-                            label="Cancel" 
-                            icon="pi pi-times" 
-                            onClick={hidePersonEditDialog} 
-                            className="p-button-text"
-                        />
+                        <Button label={t('Save')} icon="pi pi-check" onClick={handlePersonUpdate} className="p-button-success mr-2" />
+                        <Button label={t('Cancel')} icon="pi pi-times" onClick={hidePersonEditDialog} className="p-button-text" />
                     </div>
                 }
                 onHide={hidePersonEditDialog}
             >
                 <div className="grid p-fluid">
                     <div className="col-12 mb-3">
-                        <label htmlFor="person" className="font-bold block mb-2">Person</label>
-                        <Dropdown
-                            id="person"
-                            value={selectedPerson}
-                            options={availablePeople}
-                            onChange={(e) => setSelectedPerson(e.value)}
-                            optionLabel="full_name"
-                            placeholder="Choose a person"
-                            className="w-full"
-                            filter
-                        />
+                        <label htmlFor="person" className="font-bold block mb-2">
+                            {t('Person')}
+                        </label>
+                        <Dropdown id="person" value={selectedPerson} options={availablePeople} onChange={(e) => setSelectedPerson(e.value)} optionLabel="full_name" placeholder={t('Choose a person')} className="w-full" filter />
                     </div>
                     <div className="col-12">
-                        <label htmlFor="behaviors" className="font-bold block mb-2">Behavior</label>
+                        <label htmlFor="behaviors" className="font-bold block mb-2">
+                            {t('Behavior')}
+                        </label>
                         <MultiSelect
                             id="behaviors"
                             value={selectedBehaviors}
@@ -409,7 +372,7 @@ const VideoManagement = () => {
                             onChange={(e) => setSelectedBehaviors(e.value)}
                             optionLabel="label"
                             optionValue="value"
-                            placeholder="Choose behavior(s)"
+                            placeholder={t('Choose behavior(s)')}
                             display="chip"
                             className="w-full"
                         />
@@ -426,150 +389,97 @@ const VideoManagement = () => {
             <div>
                 {isEditing ? (
                     <>
-                        <Button 
-                            label="Save" 
-                            icon="pi pi-check" 
-                            onClick={handleUpdate} 
-                            className="p-button-success mr-2" 
-                        />
-                        <Button 
-                            label="Cancel" 
-                            icon="pi pi-times" 
+                        <Button label={t('Save')} icon="pi pi-check" onClick={handleUpdate} className="p-button-success mr-2" />
+                        <Button
+                            label={t('Cancel')}
+                            icon="pi pi-times"
                             onClick={() => {
                                 setIsEditing(false);
                                 setEditedVideo({ ...selectedVideo });
                                 setSelectedPeople(selectedVideo.person_list);
                                 setSelectedCamera(selectedVideo.camera);
-                            }} 
-                            className="p-button-text" 
+                            }}
+                            className="p-button-text"
                         />
                     </>
                 ) : (
                     <>
-                        <Button 
-                            label="Edit" 
-                            icon="pi pi-pencil" 
-                            onClick={() => setIsEditing(true)} 
-                            className="p-button-primary mr-2" 
-                        />
-                        <Button 
-                            label="Close" 
-                            icon="pi pi-times" 
-                            onClick={hideVideoDialog} 
-                            className="p-button-text" 
-                        />
+                        <Button label={t('Edit')} icon="pi pi-pencil" onClick={() => setIsEditing(true)} className="p-button-primary mr-2" />
+                        <Button label={t('Close')} icon="pi pi-times" onClick={hideVideoDialog} className="p-button-text" />
                     </>
                 )}
             </div>
         );
 
         return (
-            <Dialog
-                header={`Video details from ${selectedVideo.camera.camera_id} - ${selectedVideo.camera.location}`}
-                visible={displayVideoDialog}
-                style={{ width: '70vw' }}
-                footer={videoFooter}
-                onHide={hideVideoDialog}
-                maximizable
-            >
+            <Dialog header={`Video details from ${selectedVideo.camera.camera_id} - ${selectedVideo.camera.location}`} visible={displayVideoDialog} style={{ width: '70vw' }} footer={videoFooter} onHide={hideVideoDialog} maximizable>
                 <div className="grid">
                     <div className="col-12 mt-3">
-                        <Card title="Video Information">
+                        <Card title={t('Video Information')}>
                             <div className="grid">
                                 <div className="col-6">
-                                    <h4>Basic Information</h4>
+                                    <h4>{t('Basic Information')}</h4>
                                     <div className="field">
-                                        <label className="font-bold">Video ID:</label>
+                                        <label className="font-bold">{t('Video ID:')}</label>
                                         <div>{selectedVideo._id}</div>
                                     </div>
                                     <div className="field">
-                                        <label className="font-bold">Camera:</label>
+                                        <label className="font-bold">{t('Camera:')}</label>
                                         {isEditing ? (
-                                            <Dropdown
-                                                value={selectedCamera}
-                                                options={availableCameras}
-                                                onChange={(e) => setSelectedCamera(e.value)}
-                                                optionLabel="camera_id"
-                                                placeholder="Choose a camera"
-                                                className="w-full"
-                                            />
+                                            <Dropdown value={selectedCamera} options={availableCameras} onChange={(e) => setSelectedCamera(e.value)} optionLabel="camera_id" placeholder={t('Choose a camera')} className="w-full" />
                                         ) : (
-                                            <div>{selectedVideo.camera.camera_id} ({selectedVideo.camera.location})</div>
+                                            <div>
+                                                {selectedVideo.camera.camera_id} ({selectedVideo.camera.location})
+                                            </div>
                                         )}
                                     </div>
                                     <div className="field">
-                                        <label className="font-bold">Start Time:</label>
+                                        <label className="font-bold">{t('Start Time:')}</label>
                                         <div>{formatDateTime(selectedVideo.start_time)}</div>
                                     </div>
                                     <div className="field">
-                                        <label className="font-bold">End Time:</label>
+                                        <label className="font-bold">{t('End Time:')}</label>
                                         <div>{formatDateTime(selectedVideo.end_time)}</div>
                                     </div>
                                 </div>
 
                                 <div className="col-6">
-                                    <h4>Other Information</h4>
+                                    <h4>{t('Other Information')}</h4>
                                     <div className="field">
-                                        <label className="font-bold">Status:</label>
+                                        <label className="font-bold">{t('Status:')}</label>
+                                        <div>{selectedVideo.video_url ? <Tag severity="success" value={t('Available')} /> : <Tag severity="danger" value={t('Unavailable')} />}</div>
+                                    </div>
+                                    <div className="field">
+                                        <label className="font-bold">{t('Duration:')}</label>
                                         <div>
-                                            {selectedVideo.video_url ? (
-                                                <Tag severity="success" value="Available" />
-                                            ) : (
-                                                <Tag severity="danger" value="Unavailable" />
-                                            )}
+                                            {selectedVideo.start_time && selectedVideo.end_time && selectedVideo.start_time !== selectedVideo.end_time
+                                                ? `${Math.floor((new Date(selectedVideo.end_time).getTime() - new Date(selectedVideo.start_time).getTime()) / 1000)} sec(s)`
+                                                : 'N/A'}
                                         </div>
                                     </div>
                                     <div className="field">
-                                        <label className="font-bold">Duration:</label>
-                                        <div>
-                                            {selectedVideo.start_time && selectedVideo.end_time && selectedVideo.start_time !== selectedVideo.end_time ? (
-                                                `${Math.floor((new Date(selectedVideo.end_time).getTime() - new Date(selectedVideo.start_time).getTime()) / 1000)} sec(s)`
-                                            ) : (
-                                                'N/A'
-                                            )}
-                                        </div>
-                                    </div>
-                                    <div className="field">
-                                        <label className="font-bold">Update Camera At:</label>
+                                        <label className="font-bold">{t('Update Camera At:')}</label>
                                         <div>{formatDateTime(selectedVideo.camera.updated_at)}</div>
                                     </div>
                                 </div>
 
                                 <div className="col-12">
-                                    <h4>Appearances List</h4>
+                                    <h4>{t('Appearances List')}</h4>
                                     {isEditing ? (
                                         <div className="mb-3">
-                                            <MultiSelect
-                                                value={selectedPeople}
-                                                options={availablePeople}
-                                                onChange={(e) => setSelectedPeople(e.value)}
-                                                optionLabel="full_name"
-                                                placeholder="Choose people"
-                                                filter
-                                                className="w-full"
-                                            />
+                                            <MultiSelect value={selectedPeople} options={availablePeople} onChange={(e) => setSelectedPeople(e.value)} optionLabel="full_name" placeholder={t('Choose people')} filter className="w-full" />
                                         </div>
                                     ) : null}
-                                    <DataTable
-                                        value={selectedPeople}
-                                        stripedRows
-                                        showGridlines
-                                        size="small"
-                                        emptyMessage="No Appearances Found in Video"
-                                        scrollable
-                                        scrollHeight="400px"
-                                    >
-                                        <Column field="full_name" header="Full Name" sortable />
-                                        <Column field="position" header="Position" sortable />
-                                        <Column 
-                                            header="Total Appearance Duration" 
+                                    <DataTable value={selectedPeople} stripedRows showGridlines size="small" emptyMessage={t('No Appearances Found in Video')} scrollable scrollHeight="400px">
+                                        <Column field="full_name" header={t('Full Name')} sortable />
+                                        <Column field="position" header={t('Position')} sortable />
+                                        <Column
+                                            header={t('Total Appearance Duration')}
                                             body={(rowData) => {
                                                 if (rowData.timestamps) {
                                                     try {
-                                                        const timestampArray = Array.isArray(rowData.timestamps) 
-                                                            ? rowData.timestamps 
-                                                            : JSON.parse(rowData.timestamps);
-                                                        
+                                                        const timestampArray = Array.isArray(rowData.timestamps) ? rowData.timestamps : JSON.parse(rowData.timestamps);
+
                                                         if (Array.isArray(timestampArray) && timestampArray.length >= 2) {
                                                             const firstTimestamp = new Date(timestampArray[0]).getTime();
                                                             const lastTimestamp = new Date(timestampArray[timestampArray.length - 1]).getTime();
@@ -579,63 +489,39 @@ const VideoManagement = () => {
                                                         }
                                                         return <span>--</span>;
                                                     } catch (error) {
-                                                        console.error("Error parsing timestamps:", error);
+                                                        console.error('Error parsing timestamps:', error);
                                                         return <span>--</span>;
                                                     }
                                                 }
                                                 return <span>--</span>;
                                             }}
                                         />
-                                        <Column 
-                                            field="behavior" 
-                                            header="Behavior" 
+                                        <Column
+                                            field="behavior"
+                                            header={t('Behavior')}
                                             body={(rowData) => {
                                                 if (!rowData.behavior || rowData.behavior.length === 0) return <span>--</span>;
-                                            
+
                                                 const behaviorMap: { [key: string]: string } = {
-                                                    normal: "success",
-                                                    suspicious: "warning",
-                                                    dangerous: "danger"
+                                                    normal: 'success',
+                                                    suspicious: 'warning',
+                                                    dangerous: 'danger'
                                                 };
-                                            
+
                                                 return (
                                                     <>
                                                         {rowData.behavior.map((b: string, index: number) => {
-                                                            const severity = behaviorMap[b] || "info";
-                                                            return (
-                                                                <Tag
-                                                                    key={index}
-                                                                    severity={severity as any}
-                                                                    value={b}
-                                                                    style={{ marginRight: "0.25rem" }}
-                                                                />
-                                                            );
+                                                            const severity = behaviorMap[b] || 'info';
+                                                            return <Tag key={index} severity={severity as any} value={b} style={{ marginRight: '0.25rem' }} />;
                                                         })}
                                                     </>
                                                 );
                                             }}
                                         />
+                                        <Column header={t('Status')} body={(rowData) => <Tag severity={rowData.full_name === 'Unknown' ? 'warning' : 'success'} value={rowData.full_name === 'Unknown' ? 'Undetermined' : 'Identified'} />} />
                                         <Column
-                                            header="Status"
-                                            body={(rowData) => (
-                                                <Tag
-                                                    severity={rowData.full_name === "Unknown" ? "warning" : "success"}
-                                                    value={rowData.full_name === "Unknown" ? "Undetermined" : "Identified"}
-                                                />
-                                            )}
-                                        />
-                                        <Column 
-                                            header="Actions" 
-                                            body={(rowData) => (
-                                                <Button 
-                                                    icon="pi pi-pencil" 
-                                                    rounded 
-                                                    text 
-                                                    onClick={() => openPersonEditDialog(rowData)}
-                                                    tooltip="Edit"
-                                                    disabled={!isEditing}
-                                                />
-                                            )}
+                                            header={t('Actions')}
+                                            body={(rowData) => <Button icon="pi pi-pencil" rounded text onClick={() => openPersonEditDialog(rowData)} tooltip={t('Edit')} disabled={!isEditing} />}
                                             style={{ width: '80px', textAlign: 'center' }}
                                         />
                                     </DataTable>
@@ -653,26 +539,14 @@ const VideoManagement = () => {
 
         const videoFooter = (
             <div>
-                <Button label="Close" icon="pi pi-times" onClick={hideVideoPlayerDialog} className="p-button-text" />
+                <Button label={t('Close')} icon="pi pi-times" onClick={hideVideoPlayerDialog} className="p-button-text" />
             </div>
         );
 
         return (
-            <Dialog
-                header={`Video from ${selectedVideo.camera.camera_id} - ${selectedVideo.camera.location}`}
-                visible={displayVideoPlayerDialog}
-                style={{ width: '80vw' }}
-                footer={videoFooter}
-                onHide={hideVideoPlayerDialog}
-                maximizable
-            >
+            <Dialog header={`Video from ${selectedVideo.camera.camera_id} - ${selectedVideo.camera.location}`} visible={displayVideoPlayerDialog} style={{ width: '80vw' }} footer={videoFooter} onHide={hideVideoPlayerDialog} maximizable>
                 <div className="video-container" style={{ position: 'relative', paddingTop: '56.25%' }}>
-                    <video
-                        controls
-                        autoPlay
-                        style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
-                        src={selectedVideo.video_url}
-                    />
+                    <video controls autoPlay style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} src={selectedVideo.video_url} />
                 </div>
             </Dialog>
         );
@@ -680,15 +554,15 @@ const VideoManagement = () => {
 
     const handleDeleteVideo = async () => {
         if (!videoToDelete) return;
-        
+
         try {
             const response = await axios.delete(`${NEXT_PUBLIC_API_BASE_URL}/videos/${videoToDelete._id}`);
-            
+
             if (response.data.success) {
                 toast.current.show({
                     severity: 'success',
-                    summary: 'Success',
-                    detail: 'Video deleted successfully',
+                    summary: t('Success'),
+                    detail: t('Video deleted successfully'),
                     life: 3000
                 });
                 fetchVideos(currentPage + 1, rowsPerPage);
@@ -699,8 +573,8 @@ const VideoManagement = () => {
             console.error('Error deleting video:', error);
             toast.current.show({
                 severity: 'error',
-                summary: 'Error',
-                detail: 'Cannot delete video',
+                summary: t('Error'),
+                detail: t('Cannot delete video'),
                 life: 3000
             });
         } finally {
@@ -712,27 +586,22 @@ const VideoManagement = () => {
     const renderDeleteDialog = () => {
         return (
             <Dialog
-                header="Confirm Delete Video"
+                header={t('Confirm Delete Video')}
                 visible={displayDeleteDialog}
                 style={{ width: '450px' }}
                 modal
                 footer={
                     <div>
-                        <Button 
-                            label="No" 
-                            icon="pi pi-times" 
+                        <Button
+                            label={t('No')}
+                            icon="pi pi-times"
                             onClick={() => {
                                 setDisplayDeleteDialog(false);
                                 setVideoToDelete(null);
-                            }} 
-                            className="p-button-text" 
+                            }}
+                            className="p-button-text"
                         />
-                        <Button 
-                            label="Yes" 
-                            icon="pi pi-check" 
-                            onClick={handleDeleteVideo} 
-                            className="p-button-danger" 
-                        />
+                        <Button label={t('Yes')} icon="pi pi-check" onClick={handleDeleteVideo} className="p-button-danger" />
                     </div>
                 }
                 onHide={() => {
@@ -743,7 +612,7 @@ const VideoManagement = () => {
                 <div className="flex align-items-center justify-content-center">
                     <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem', color: 'var(--yellow-700)' }} />
                     <span>
-                        Are you sure you want delete this video from <b>{videoToDelete?.camera.camera_id}</b> lúc <b>{videoToDelete ? formatDateTime(videoToDelete.start_time) : ''}</b>?
+                        {t('Are you sure you want delete this video from')} <b>{videoToDelete?.camera.camera_id}</b> {t('at')} <b>{videoToDelete ? formatDateTime(videoToDelete.start_time) : ''}</b>?
                     </span>
                 </div>
             </Dialog>
@@ -751,50 +620,20 @@ const VideoManagement = () => {
     };
 
     return (
-        <div className='main-layout'>
-
+        <div className="main-layout">
             <Toast ref={toast} />
 
-            <h1 className="text-3xl font-bold mb-4">Video Management System</h1>
+            <h1 className="text-3xl font-bold mb-4">{t('Video Management System')}</h1>
 
             <div className="card">
-                <DataTable
-                    value={videos}
-                    loading={loading}
-                    responsiveLayout="scroll"
-                    emptyMessage="No videos found"
-                    className="p-datatable-sm"
-                    showGridlines
-                    stripedRows
-                >
-                    <Column field="camera.camera_id" header="Camera" sortable />
-                    <Column field="camera.location" header="Location" sortable />
-                    <Column
-                        field="start_time"
-                        header="Start Time"
-                        sortable
-                        body={(rowData) => formatDateTime(rowData.start_time)}
-                    />
-                    <Column
-                        header="Duration"
-                        body={durationTemplate}
-                        style={{ width: '120px' }}
-                    />
-                    <Column
-                        header="Appearances"
-                        body={peopleTemplate}
-                        style={{ minWidth: '200px' }}
-                    />
-                    <Column
-                        header="Status"
-                        body={statusTemplate}
-                        style={{ width: '120px', textAlign: 'center' }}
-                    />
-                    <Column
-                        header="Actions"
-                        body={actionTemplate}
-                        style={{ width: '150px', textAlign: 'center' }}
-                    />
+                <DataTable value={videos} loading={loading} responsiveLayout="scroll" emptyMessage={t('No videos found')} className="p-datatable-sm" showGridlines stripedRows>
+                    <Column field="camera.camera_id" header={t('Camera')} sortable />
+                    <Column field="camera.location" header={t('Location')} sortable />
+                    <Column field="start_time" header={t('Start Time')} sortable body={(rowData) => formatDateTime(rowData.start_time)} />
+                    <Column header={t('Duration')} body={durationTemplate} style={{ width: '120px' }} />
+                    <Column header={t('Appearances')} body={peopleTemplate} style={{ minWidth: '200px' }} />
+                    <Column header={t('Status')} body={statusTemplate} style={{ width: '120px', textAlign: 'center' }} />
+                    <Column header={t('Actions')} body={actionTemplate} style={{ width: '150px', textAlign: 'center' }} />
                 </DataTable>
 
                 <Paginator

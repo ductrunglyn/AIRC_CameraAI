@@ -63,27 +63,27 @@ const DeviceInfoConfirmForm = ({ protocol, testDeviceData, connectionData }: Pro
         technical_link:
             protocol === 'tcp_client'
                 ? {
-                    tcp_client: {
-                        ip_address: (connectionData as TcpClientFormData)?.ip || '',
-                        port: Number((connectionData as TcpClientFormData)?.port) || 0
-                    }
-                }
+                      tcp_client: {
+                          ip_address: (connectionData as TcpClientFormData)?.ip || '',
+                          port: Number((connectionData as TcpClientFormData)?.port) || 0
+                      }
+                  }
                 : protocol === 'tcp_server'
-                    ? {
-                        tcp_server: {
-                            ip_address: (connectionData as TcpClientFormData)?.ip || '',
-                            port: Number((connectionData as TcpServerFormData)?.port) || 0
-                        }
-                    }
-                    : {
-                        serial: {
-                            port: (connectionData as SerialFormData)?.port || '',
-                            baud_rate: Number((connectionData as SerialFormData)?.baud_rate) || 0,
-                            parity: Number((connectionData as SerialFormData)?.parity) || 0,
-                            data_bits: Number((connectionData as SerialFormData)?.data_bits) || 0,
-                            stop_bits: Number((connectionData as SerialFormData)?.stop_bits) || 0
-                        }
-                    },
+                ? {
+                      tcp_server: {
+                          ip_address: (connectionData as TcpClientFormData)?.ip || '',
+                          port: Number((connectionData as TcpServerFormData)?.port) || 0
+                      }
+                  }
+                : {
+                      serial: {
+                          port: (connectionData as SerialFormData)?.port || '',
+                          baud_rate: Number((connectionData as SerialFormData)?.baud_rate) || 0,
+                          parity: Number((connectionData as SerialFormData)?.parity) || 0,
+                          data_bits: Number((connectionData as SerialFormData)?.data_bits) || 0,
+                          stop_bits: Number((connectionData as SerialFormData)?.stop_bits) || 0
+                      }
+                  },
         sample_type_id: testDeviceData.sample_type_id,
         workstation: testDeviceData.workstation
     };
@@ -101,27 +101,27 @@ const DeviceInfoConfirmForm = ({ protocol, testDeviceData, connectionData }: Pro
             technical_link:
                 protocol === 'tcp_client'
                     ? {
-                        tcp_client: {
-                            ip_address: (connectionData as TcpClientFormData)?.ip || '',
-                            port: Number((connectionData as TcpClientFormData)?.port) || 0
-                        }
-                    }
+                          tcp_client: {
+                              ip_address: (connectionData as TcpClientFormData)?.ip || '',
+                              port: Number((connectionData as TcpClientFormData)?.port) || 0
+                          }
+                      }
                     : protocol === 'tcp_server'
-                        ? {
-                            tcp_server: {
-                                ip_address: (connectionData as TcpClientFormData)?.ip || '',
-                                port: Number((connectionData as TcpServerFormData)?.port) || 0
-                            }
-                        }
-                        : {
-                            serial: {
-                                port: (connectionData as SerialFormData)?.port || '',
-                                baud_rate: Number((connectionData as SerialFormData)?.baud_rate) || 0,
-                                parity: Number((connectionData as SerialFormData)?.parity) || 0,
-                                data_bits: Number((connectionData as SerialFormData)?.data_bits) || 0,
-                                stop_bits: Number((connectionData as SerialFormData)?.stop_bits) || 0
-                            }
-                        },
+                    ? {
+                          tcp_server: {
+                              ip_address: (connectionData as TcpClientFormData)?.ip || '',
+                              port: Number((connectionData as TcpServerFormData)?.port) || 0
+                          }
+                      }
+                    : {
+                          serial: {
+                              port: (connectionData as SerialFormData)?.port || '',
+                              baud_rate: Number((connectionData as SerialFormData)?.baud_rate) || 0,
+                              parity: Number((connectionData as SerialFormData)?.parity) || 0,
+                              data_bits: Number((connectionData as SerialFormData)?.data_bits) || 0,
+                              stop_bits: Number((connectionData as SerialFormData)?.stop_bits) || 0
+                          }
+                      },
             sample_type_id: testDeviceData.sample_type_id,
             workstation: testDeviceData.workstation
         };

@@ -24,7 +24,7 @@ import {
     AppMenuItem
 } from './layout';
 
-import { Base, LayoutType, SortOrderType, CustomEvent, ChartDataState, ChartOptionsState, } from './base';
+import { Base, LayoutType, SortOrderType, CustomEvent, ChartDataState, ChartOptionsState } from './base';
 
 type ChildContainerProps = {
     children: ReactNode;
@@ -59,5 +59,5 @@ export type {
     AppMailSidebarItem,
     AppMailReplyProps,
     AppMailProps,
-    AppMenuItem,
+    AppMenuItem
 };

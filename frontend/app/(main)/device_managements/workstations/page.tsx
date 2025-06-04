@@ -1,27 +1,27 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 
-import { Box } from "@mui/material";
+import { Box } from '@mui/material';
 
-import { BreadCrumb } from "primereact/breadcrumb";
-import { InputText } from "primereact/inputtext";
-import { Button } from "primereact/button";
-import { DataTable } from "primereact/datatable";
-import { Column } from "primereact/column";
+import { BreadCrumb } from 'primereact/breadcrumb';
+import { InputText } from 'primereact/inputtext';
+import { Button } from 'primereact/button';
+import { DataTable } from 'primereact/datatable';
+import { Column } from 'primereact/column';
 import { Dialog } from 'primereact/dialog';
 
-import { FiGrid } from "react-icons/fi";
-import { LuPencil } from "react-icons/lu";
-import { MdDelete } from "react-icons/md";
+import { FiGrid } from 'react-icons/fi';
+import { LuPencil } from 'react-icons/lu';
+import { MdDelete } from 'react-icons/md';
 
-import WorkstationService from "@/modules/admin/service/WorkstationService";
-import { Base } from "@/types";
+import WorkstationService from '@/modules/admin/service/WorkstationService';
+import { Base } from '@/types';
 
-import CreateWorkstattionForm from "@/layout/forms/WorkStation/CreateWorkstationForm";
-import GenericButton from "@/layout/components/GenericButton";
+import CreateWorkstattionForm from '@/layout/forms/WorkStation/CreateWorkstationForm';
+import GenericButton from '@/layout/components/GenericButton';
 
 interface DataTableStateEvent {
     first: number;
@@ -43,21 +43,10 @@ const WorkstationManagement = () => {
     const dt = useRef<DataTable<any>>(null);
     const [globalFilter, setGlobalFilter] = useState<string | null>(null);
 
-    const breadcrumbHome = { icon: "pi pi-home", to: "/" };
-    const breadcrumbItems = [
-        { label: "Quản lý thiết bị" },
-        { label: "Danh sách máy trạm" }
-    ];
+    const breadcrumbHome = { icon: 'pi pi-home', to: '/' };
+    const breadcrumbItems = [{ label: 'Quản lý thiết bị' }, { label: 'Danh sách máy trạm' }];
 
-    const basicDialogFooter = (
-        <Button 
-            type="button" 
-            label="OK" 
-            onClick={() => setDisplayBasic(false)} 
-            icon="pi pi-check" 
-            outlined 
-        />
-    );
+    const basicDialogFooter = <Button type="button" label="OK" onClick={() => setDisplayBasic(false)} icon="pi pi-check" outlined />;
 
     useEffect(() => {
         const loadWorkstations = async () => {
@@ -68,7 +57,7 @@ const WorkstationManagement = () => {
                 setTotalRecords(data.length);
                 setFilteredWorkstations(data.slice(0, rows));
             } catch (error) {
-                console.error("Failed to load workstations:", error);
+                console.error('Failed to load workstations:', error);
             } finally {
                 setLoading(false);
             }
@@ -80,40 +69,18 @@ const WorkstationManagement = () => {
     const actionBodyTemplate = (rowData: Base.WorkstationData) => {
         return (
             <div className="flex align-items-center gap-3">
-                <LuPencil 
-                    style={{ fontSize: "1.5rem", cursor: "pointer", color: "#007bff" }} 
-                    title="Chỉnh sửa" 
-                />
-                <MdDelete 
-                    style={{ fontSize: "1.5rem", cursor: "pointer", color: "#dc3545" }} 
-                    title="Xóa máy trạm" 
-                />
+                <LuPencil style={{ fontSize: '1.5rem', cursor: 'pointer', color: '#007bff' }} title="Chỉnh sửa" />
+                <MdDelete style={{ fontSize: '1.5rem', cursor: 'pointer', color: '#dc3545' }} title="Xóa máy trạm" />
             </div>
         );
     };
 
     const UpdateByuserBodyTemplate = (rowData: Base.WorkstationData) => {
-        return (
-            <div className="flex align-items-center justify-content-center flex-wrap gap-2">
-                {rowData.updatedBy?.username ? (
-                    <span>{rowData.updatedBy.username}</span>
-                ) : (
-                    <span>N/A</span>
-                )}
-            </div>
-        );
+        return <div className="flex align-items-center justify-content-center flex-wrap gap-2">{rowData.updatedBy?.username ? <span>{rowData.updatedBy.username}</span> : <span>N/A</span>}</div>;
     };
 
     const dateBodyTemplate = (rowData: Base.WorkstationData, field: 'createdAt' | 'updatedAt') => {
-        return (
-            <div className="flex align-items-center justify-content-center flex-wrap gap-2">
-                {rowData[field] ? (
-                    <span>{format(new Date(rowData[field]), 'dd/MM/yy HH:mm:ss')}</span>
-                ) : (
-                    <span>N/A</span>
-                )}
-            </div>
-        );
+        return <div className="flex align-items-center justify-content-center flex-wrap gap-2">{rowData[field] ? <span>{format(new Date(rowData[field]), 'dd/MM/yy HH:mm:ss')}</span> : <span>N/A</span>}</div>;
     };
 
     const createdAtBodyTemplate = (rowData: Base.WorkstationData) => {
@@ -142,18 +109,18 @@ const WorkstationManagement = () => {
             <div
                 className="card"
                 style={{
-                    width: "100%",
-                    height: "100%",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "10px",
+                    width: '100%',
+                    height: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px'
                 }}
             >
                 <Box
                     sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "10px",
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px'
                     }}
                 >
                     <FiGrid size={50} />
@@ -162,40 +129,23 @@ const WorkstationManagement = () => {
 
                 <Box
                     sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "10px",
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px'
                     }}
                 >
                     <div>
-                        <span className="p-input-icon-right" style={{ width: "250px" }}>
-                            <InputText
-                                type="text"
-                                placeholder="Search"
-                                style={{ width: "100%" }}
-                                onInput={(e: React.ChangeEvent<HTMLInputElement>) => 
-                                    setGlobalFilter(e.target.value)
-                                }
-                            />
+                        <span className="p-input-icon-right" style={{ width: '250px' }}>
+                            <InputText type="text" placeholder="Search" style={{ width: '100%' }} onInput={(e: React.ChangeEvent<HTMLInputElement>) => setGlobalFilter(e.target.value)} />
                             <i className="pi pi-search" />
                         </span>
                     </div>
 
-                    <div style={{ marginLeft: "auto" }}>
-                        <Dialog 
-                            visible={displayBasic} 
-                            style={{ width: '30vw' }} 
-                            modal 
-                            onHide={() => setDisplayBasic(false)}
-                        >
+                    <div style={{ marginLeft: 'auto' }}>
+                        <Dialog visible={displayBasic} style={{ width: '30vw' }} modal onHide={() => setDisplayBasic(false)}>
                             <CreateWorkstattionForm />
                         </Dialog>
-                        <GenericButton
-                            label="Thêm máy trạm"
-                            icon="pi pi-plus"
-                            className="p-button-success"
-                            onClick={() => setDisplayBasic(true)}
-                        />
+                        <GenericButton label="Thêm máy trạm" icon="pi pi-plus" className="p-button-success" onClick={() => setDisplayBasic(true)} />
                     </div>
                 </Box>
 
@@ -221,8 +171,8 @@ const WorkstationManagement = () => {
                     <Column field="createdBy.username" sortable header="Người tạo" headerStyle={{ width: '150px', textAlign: 'center' }} className="text-center" />
                     <Column field="updatedBy.username" sortable header="Người cập nhật" body={UpdateByuserBodyTemplate} headerStyle={{ width: '150px', textAlign: 'center' }} style={{ minWidth: '12rem' }} className="text-center" />
                     <Column field="createdAt" sortable header="Ngày tạo" body={createdAtBodyTemplate} headerStyle={{ width: '150px', textAlign: 'center' }} style={{ minWidth: '12rem' }} className="text-center" />
-                    <Column field="updatedAt" sortable header="Ngày cập nhật" body={updatedAtBodyTemplate} headerStyle={{ width: '150px', textAlign: 'center' }}style={{ minWidth: '12rem' }}className="text-center"/>
-                    <Column body={actionBodyTemplate} header="Thao tác" headerStyle={{ width: '150px', textAlign: 'center' }}className="text-center"/>
+                    <Column field="updatedAt" sortable header="Ngày cập nhật" body={updatedAtBodyTemplate} headerStyle={{ width: '150px', textAlign: 'center' }} style={{ minWidth: '12rem' }} className="text-center" />
+                    <Column body={actionBodyTemplate} header="Thao tác" headerStyle={{ width: '150px', textAlign: 'center' }} className="text-center" />
                 </DataTable>
             </div>
         </div>

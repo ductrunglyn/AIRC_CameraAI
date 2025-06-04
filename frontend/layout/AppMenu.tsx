@@ -40,7 +40,7 @@ const AppMenu = () => {
                 { label: 'Severity Levels', icon: 'pi pi-fw pi-exclamation-triangle', to: '/severity' },
                 { label: 'Location List', icon: 'pi pi-fw pi-map-marker', to: '/location' },
                 { label: 'Position List', icon: 'pi pi-fw pi-id-card', to: '/position' },
-                { label: 'Video List', icon: 'pi pi-fw pi-play', to: '/video_lastest' },
+                { label: 'Video List', icon: 'pi pi-fw pi-play', to: '/video_lastest' }
 
                 // ...[
                 //     { label: 'Truy vấn và thống kê lịch sử', icon: 'pi pi-fw pi-file', to: '/query_history' },
