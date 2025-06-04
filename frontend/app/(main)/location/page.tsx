@@ -60,15 +60,11 @@ const LocationPage = () => {
             setLoading(true);
             let url = `${NEXT_PUBLIC_API_BASE_URL}/locations?page=${page}&limit=${limit}`;
             if (keywords) {
-                if (keywords.location_code) {
-                    url += `&location_code=${encodeURIComponent(keywords.location_code)}`;
-                }
-                if (keywords.location_name) {
-                    url += `&location_name=${encodeURIComponent(keywords.location_name)}`;
-                }
-                if (keywords.description) {
-                    url += `&location_id=${encodeURIComponent(keywords.description)}`;
-                }
+                Object.entries(keywords).forEach(([key, value]) => {
+                    if (value !== undefined && value !== '') {
+                        url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
+                    }
+                });
             }
             const response = await axios.get<ApiResponse>(url);
             if (response.data.success) {
@@ -212,15 +208,15 @@ const LocationPage = () => {
                 <div className="grid p-fluid">
                     <span className="col-12">
                         <label>Code</label>
-                        <InputText value={formData.location_code || ''} onChange={(e) => setFormData({ ...formData, location_code: e.target.value })} readOnly={isEditing}/>
+                        <InputText value={formData.location_code || ''} onChange={(e) => setFormData({ ...formData, location_code: e.target.value })} readOnly={isEditing} />
                     </span>
                     <div className="col-12">
                         <label>Name</label>
-                        <InputTextarea value={formData.location_name || ''} onChange={(e) => setFormData({ ...formData, location_name: e.target.value })} autoResize/>
+                        <InputTextarea value={formData.location_name || ''} onChange={(e) => setFormData({ ...formData, location_name: e.target.value })} autoResize />
                     </div>
                     <div className="col-12">
                         <label>Description</label>
-                        <InputTextarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} autoResize/>
+                        <InputTextarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} autoResize />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -290,7 +286,7 @@ const LocationPage = () => {
                     </div>
                     <div className="col-12">
                         <label>Description</label>
-                        <InputTextarea value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize/>
+                        <InputTextarea value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">

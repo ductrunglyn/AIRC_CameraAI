@@ -72,33 +72,11 @@ const CameraPage = () => {
             setLoading(true);
             let url = `${NEXT_PUBLIC_API_BASE_URL}/cameras?page=${page}&limit=${limit}`;
             if (keywords) {
-                if (keywords.camera_code) {
-                    url += `&camera_code=${encodeURIComponent(keywords.camera_code)}`;
-                }
-                if (keywords.camera_name) {
-                    url += `&camera_name=${encodeURIComponent(keywords.camera_name)}`;
-                }
-                if (keywords.ip_address) {
-                    url += `&ip_address=${encodeURIComponent(keywords.ip_address)}`;
-                }
-                if (keywords.port !== undefined) {
-                    url += `&port=${keywords.port}`;
-                }
-                if (keywords.connection_string) {
-                    url += `&connection_string=${encodeURIComponent(keywords.connection_string)}`;
-                }
-                if (keywords.resolution) {
-                    url += `&resolution=${encodeURIComponent(keywords.resolution)}`;
-                }
-                if (keywords.fps !== undefined) {
-                    url += `&fps=${keywords.fps}`;
-                }
-                if (keywords.status) {
-                    url += `&status=${encodeURIComponent(keywords.status)}`;
-                }
-                if (keywords.location_id) {
-                    url += `&location_id=${encodeURIComponent(keywords.location_id)}`;
-                }
+                Object.entries(keywords).forEach(([key, value]) => {
+                    if (value !== undefined && value !== '') {
+                        url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
+                    }
+                });
             }
             const response = await axios.get<ApiResponse>(url);
             if (response.data.success) {

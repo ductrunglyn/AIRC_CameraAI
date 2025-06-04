@@ -36,6 +36,19 @@ interface Person {
     updated_at: string;
 }
 
+interface PersonSearchCriteria {
+    person_code?: string;
+    full_name?: string;
+    birth_date?: Date;
+    gender?: string;
+    email?: string;
+    phone_number?: string;
+    address?: string;
+    position_id?: string;
+    latest_image_version?: number;
+}
+
+
 interface ApiResponse {
     page: number;
     limit: number;
@@ -55,7 +68,7 @@ const PersonManagements = () => {
     const [personToDelete, setPersonToDelete] = useState<Person | null>(null);
     const [displayEditDialog, setDisplayEditDialog] = useState(false);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
-    const [searchKeywords, setSearchKeywords] = useState<Partial<Person>>({});
+    const [searchKeywords, setSearchKeywords] = useState<Partial<PersonSearchCriteria>>({});
     const toast = useRef<any>(null);
     const dt = useRef<any>(null);
 
@@ -63,14 +76,18 @@ const PersonManagements = () => {
         fetchPeople(currentPage + 1, rowsPerPage);
     }, [currentPage, rowsPerPage]);
 
-    const fetchPeople = async (page: number, limit: number, keywords?: Partial<Person>) => {
+    const fetchPeople = async (page: number, limit: number, keywords?: Partial<PersonSearchCriteria>) => {
         try {
             setLoading(true);
             let url = `${NEXT_PUBLIC_API_BASE_URL}/people?page=${page}&limit=${limit}`;
             if (keywords) {
                 Object.entries(keywords).forEach(([key, value]) => {
                     if (value !== undefined && value !== '') {
-                        url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
+                        if( key === 'birth_date') {
+                            url += `&${encodeURIComponent(key)}=${encodeURIComponent(reformatDate(value as string))}`;
+                        }else{
+                            url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
+                        }
                     }
                 });
             }
@@ -140,7 +157,8 @@ const PersonManagements = () => {
         try {
             return format(new Date(dateString), 'dd/MM/yyyy');
         } catch (error) {
-            return 'Invalid Datetime Format';
+            console.error('Error formatting date:', error);
+            return '';
         }
     };
 
@@ -148,9 +166,20 @@ const PersonManagements = () => {
         try {
             return format(new Date(dateTimeStr), 'dd/MM/yyyy HH:mm:ss');
         } catch (error) {
-            return 'Invalid Datetime Format';
+            console.error('Error formatting datetime:', error);
+            return '';
         }
     };
+
+    const reformatDate = (dateString: string) => {
+        try {
+            const date = new Date(dateString);
+            return format(date, 'yyyy-MM-dd');
+        } catch (error) {
+            console.error('Error formatting date:', error);
+            return '';
+        }
+    }
 
     const positionBodyTemplate = (rowData: Person) => {
         const getSeverity = (position_id?: string) => {
@@ -279,7 +308,7 @@ const PersonManagements = () => {
                         <label>Birthdate</label>
                         <Calendar
                             value={formData.birth_date ? new Date(formData.birth_date) : null}
-                            onChange={(e) => setFormData({ ...formData, birth_date: e.value ? (e.value as Date).toISOString() : '' })}
+                            onChange={(e) => setFormData({ ...formData, birth_date: e.value ? format(e.value as Date, 'yyyy-MM-dd') : ''})}
                             dateFormat="dd/mm/yy"
                             showIcon
                             showButtonBar
@@ -305,7 +334,7 @@ const PersonManagements = () => {
                     </div>
                     <div className="col-12">
                         <label>Latest Image Version</label>
-                        <InputText type="number" value={(formData.latest_image_version ?? 0).toString()} onChange={(e) => setFormData({ ...formData, latest_image_version: parseInt(e.target.value) })} readOnly />
+                        <InputText type="number" value={(formData.latest_image_version ?? 0).toString()} onChange={(e) => setFormData({ ...formData, latest_image_version: !isEditing? 0 : parseInt(e.target.value)})} readOnly={!isEditing} />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -378,7 +407,7 @@ const PersonManagements = () => {
                         <label>Birthdate</label>
                         <Calendar
                             value={searchKeywords.birth_date ? new Date(searchKeywords.birth_date) : null}
-                            onChange={(e) => setSearchKeywords({ ...searchKeywords, birth_date: e.value ? (e.value as Date).toISOString() : '' })}
+                            onChange={(e) => setSearchKeywords({ ...searchKeywords, birth_date: e.value ?? undefined})}
                             dateFormat="dd/mm/yy"
                             showIcon
                             showButtonBar

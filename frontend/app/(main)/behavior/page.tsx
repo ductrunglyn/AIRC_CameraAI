@@ -60,15 +60,11 @@ const BehaviorPage = () => {
             setLoading(true);
             let url = `${NEXT_PUBLIC_API_BASE_URL}/behaviors?page=${page}&limit=${limit}`;
             if (keywords) {
-                if (keywords.behavior_code) {
-                    url += `&behavior_code=${encodeURIComponent(keywords.behavior_code)}`;
-                }
-                if (keywords.behavior_name) {
-                    url += `&behavior_name=${encodeURIComponent(keywords.behavior_name)}`;
-                }
-                if (keywords.description) {
-                    url += `&location_id=${encodeURIComponent(keywords.description)}`;
-                }
+                Object.entries(keywords).forEach(([key, value]) => {
+                    if (value !== undefined && value !== '') {
+                        url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
+                    }
+                });
             }
             const response = await axios.get<ApiResponse>(url);
             if (response.data.success) {
@@ -212,7 +208,7 @@ const BehaviorPage = () => {
                 <div className="grid p-fluid">
                     <div className="col-6">
                         <label>Behavior Code</label>
-                        <InputText value={formData.behavior_code || ''} onChange={(e) => setFormData({ ...formData, behavior_code: e.target.value })} readOnly={isEditing}/> 
+                        <InputText value={formData.behavior_code || ''} onChange={(e) => setFormData({ ...formData, behavior_code: e.target.value })} readOnly={isEditing} />
                     </div>
                     <div className="col-6">
                         <label>Behavior Name</label>
@@ -290,7 +286,7 @@ const BehaviorPage = () => {
                     </div>
                     <div className="col-12">
                         <label>Description</label>
-                        <InputTextarea value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize/>
+                        <InputTextarea value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize />
                     </div>
                 </div>
                 <div className="flex justify-content-end mt-3">
@@ -308,7 +304,7 @@ const BehaviorPage = () => {
 
             {/* Behavior Data Table */}
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
-                <DataTable value={behaviors} loading={loading} paginator={false} rows={rowsPerPage} className='p-datatable-gridlines' dataKey="behavior_code" emptyMessage="No Behaviors found">
+                <DataTable value={behaviors} loading={loading} paginator={false} rows={rowsPerPage} className="p-datatable-gridlines" dataKey="behavior_code" emptyMessage="No Behaviors found">
                     <Column field="behavior_code" header="Code" sortable style={{ minWidth: '5rem' }} />
                     <Column field="behavior_name" header="Name" sortable style={{ minWidth: '10rem' }} />
                     <Column field="description" header="Description" style={{ minWidth: '30rem' }} />

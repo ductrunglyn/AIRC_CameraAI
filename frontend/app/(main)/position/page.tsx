@@ -60,15 +60,11 @@ const PositionPage = () => {
             setLoading(true);
             let url = `${NEXT_PUBLIC_API_BASE_URL}/positions?page=${page}&limit=${limit}`;
             if (keywords) {
-                if (keywords.position_code) {
-                    url += `&position_code=${encodeURIComponent(keywords.position_code)}`;
-                }
-                if (keywords.position_name) {
-                    url += `&position_name=${encodeURIComponent(keywords.position_name)}`;
-                }
-                if (keywords.description) {
-                    url += `&position_id=${encodeURIComponent(keywords.description)}`;
-                }
+                Object.entries(keywords).forEach(([key, value]) => {
+                    if (value !== undefined && value !== '') {
+                        url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
+                    }
+                });
             }
             const response = await axios.get<ApiResponse>(url);
             if (response.data.success) {

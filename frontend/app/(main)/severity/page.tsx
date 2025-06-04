@@ -61,18 +61,11 @@ const SeverityPage = () => {
             setLoading(true);
             let url = `${NEXT_PUBLIC_API_BASE_URL}/severities?page=${page}&limit=${limit}`;
             if (keywords) {
-                if (keywords.severity_code) {
-                    url += `&severity_code=${encodeURIComponent(keywords.severity_code)}`;
-                }
-                if (keywords.severity_name) {
-                    url += `&severity_name=${encodeURIComponent(keywords.severity_name)}`;
-                }
-                if (keywords.level) {
-                    url += `&level=${encodeURIComponent(keywords.level)}`;
-                }
-                if (keywords.description) {
-                    url += `&location_id=${encodeURIComponent(keywords.description)}`;
-                }
+                Object.entries(keywords).forEach(([key, value]) => {
+                    if (value !== undefined && value !== '') {
+                        url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
+                    }
+                });
             }
             const response = await axios.get<ApiResponse>(url);
             if (response.data.success) {
