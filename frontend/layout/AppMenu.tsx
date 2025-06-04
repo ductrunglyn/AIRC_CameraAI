@@ -36,11 +36,11 @@ const AppMenu = () => {
                 { label: 'Personnel Management', icon: 'pi pi-w pi-users', to: '/person_managements' },
                 // { label: 'Devices Management', icon: 'pi pi-fw pi-camera', to: '/device_managements/list_device' },
                 { label: 'Cameras Management', icon: 'pi pi-fw pi-camera', to: '/camera' },
-                { label: 'Video List', icon: 'pi pi-fw pi-play', to: '/video_lastest' },
                 { label: 'Behavior List', icon: 'pi pi-fw pi-eye', to: '/behavior' },
                 { label: 'Severity Levels', icon: 'pi pi-fw pi-exclamation-triangle', to: '/severity' },
                 { label: 'Location List', icon: 'pi pi-fw pi-map-marker', to: '/location' },
                 { label: 'Position List', icon: 'pi pi-fw pi-id-card', to: '/position' },
+                { label: 'Video List', icon: 'pi pi-fw pi-play', to: '/video_lastest' },
 
                 // ...[
                 //     { label: 'Truy vấn và thống kê lịch sử', icon: 'pi pi-fw pi-file', to: '/query_history' },

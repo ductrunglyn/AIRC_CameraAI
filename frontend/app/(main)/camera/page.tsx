@@ -270,7 +270,7 @@ const CameraPage = () => {
                     </div>
                     <div className="col-6">
                         <label>Status</label>
-                        <Dropdown value={formData.status || 'Active'} options={statusOptions} onChange={(e) => setFormData({ ...formData, status: e.value })} placeholder="Select status" />
+                        <Dropdown value={formData.status || ''} options={statusOptions} onChange={(e) => setFormData({ ...formData, status: e.value })} placeholder="Select status" />
                     </div>
                     <div className="col-12">
                         <label>Location ID</label>
