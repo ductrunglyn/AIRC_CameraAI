@@ -1,8 +1,10 @@
 import React from 'react';
 import { logout } from '@/app/api/authApi';
 import { useUserContext } from '../context/usercontext';
+import { useTranslation } from 'react-i18next';
 
 const UserMenu = () => {
+    const { t } = useTranslation();
     const { user } = useUserContext();
 
     const handleLogout = async () => {
@@ -38,7 +40,7 @@ const UserMenu = () => {
                     borderBottom: '1px solid #ddd'
                 }}
             >
-                Tài khoản của bạn
+                {t('Your Account')}
             </div>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                 <li
@@ -55,7 +57,7 @@ const UserMenu = () => {
                 >
                     <img src={user?.detail_user?.avatar || '/layout/images/logo.svg'} alt="User Information" style={{ width: '20px', height: '20px', borderRadius: '50%' }} />
                     <a href="/user-info" style={{ textDecoration: 'none', color: '#333' }}>
-                        Thông tin người dùng
+                        {t('User Information')}
                     </a>
                 </li>
                 <li
@@ -71,7 +73,7 @@ const UserMenu = () => {
                     onMouseEnter={(e) => (e.currentTarget.style.background = '#ffe5e5')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                 >
-                    Đăng xuất
+                    {t('Logout')}
                 </li>
             </ul>
         </div>

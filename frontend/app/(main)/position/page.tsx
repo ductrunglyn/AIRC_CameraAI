@@ -355,7 +355,7 @@ const PositionPage = () => {
                     onPageChange={onPageChange}
                     className="mt-3"
                     template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown CurrentPageReport"
-                    currentPageReportTemplate="{first} - {last} của {totalRecords} position(s)"
+                    currentPageReportTemplate={`{first} - {last} ${t('of')} {totalRecords} ${t('position(s)')}`}
                 />
             </div>
 
