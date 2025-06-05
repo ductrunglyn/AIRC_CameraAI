@@ -12,6 +12,8 @@ import { InputTextarea } from 'primereact/inputtextarea';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
+import { ActionButtons } from '@/layout/components/ActionButtons';
+
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
 import 'primereact/resources/primereact.min.css';
@@ -269,7 +271,9 @@ const BehaviorPage = () => {
             >
                 <div className="flex align-items-center justify-content-center">
                     <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem', color: 'var(--yellow-700)' }} />
-                    <span>{t('Are you sure you want to delete')} {behaviorToDelete?.behavior_code == undefined ? `${t('this behavior')}` : `${('behavior')} ${behaviorToDelete?.behavior_code}`}?</span>
+                    <span>
+                        {t('Are you sure you want to delete')} {behaviorToDelete?.behavior_code == undefined ? `${t('this behavior')}` : `${'behavior'} ${behaviorToDelete?.behavior_code}`}?
+                    </span>
                 </div>
             </Dialog>
         );
@@ -338,12 +342,7 @@ const BehaviorPage = () => {
                     <Column field="updated_at" header={t('Updated At')} sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
                     <Column
                         header={t('Actions')}
-                        body={(rowData: Behavior) => (
-                            <div className="flex justify-content-center align-items-center">
-                                <Button icon="pi pi-pencil" onClick={() => openEditDialog(rowData)} text rounded className="mr-2" />
-                                <Button icon="pi pi-trash" onClick={() => openDeleteDialog(rowData)} text rounded severity="danger" />
-                            </div>
-                        )}
+                        body={(rowData: Behavior) => <ActionButtons onEdit={() => openEditDialog(rowData)} onDelete={() => openDeleteDialog(rowData)} />}
                         style={{ minWidth: '8rem' }}
                         headerClassName="center-datatable-header"
                     />
