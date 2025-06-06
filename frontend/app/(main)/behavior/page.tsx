@@ -1,16 +1,12 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
-import { DataTableValue } from 'primereact/datatable';
-import { Button } from 'primereact/button';
-import { Dialog } from 'primereact/dialog';
 import { Toast } from 'primereact/toast';
-import axios from 'axios';
-import { InputText } from 'primereact/inputtext';
-import { InputTextarea } from 'primereact/inputtextarea';
-import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
+import axios from 'axios';
 
 import { EntityTable } from '@/layout/components/pages/EntityTable';
+import { SearchSection, SaveDialog } from '@/layout/components/pages/FormData';
+import { DelDialog } from '@/layout/components/pages/DelDialog';
 
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
@@ -55,24 +51,18 @@ const BehaviorPage = () => {
     const { t } = useTranslation();
     const toast = useRef<any>(null);
 
-    const data = [
+    const LABEL = 'Behavior';
+
+    const cols = [
         { field: 'behavior_code', header: 'Code', sortable: true, style: { minWidth: '5rem' } },
         { field: 'behavior_name', header: 'Name', sortable: true, style: { minWidth: '10rem' } },
-        { field: 'description', header: 'Description', style: { minWidth: '30rem' } },
-        {
-            field: 'created_at',
-            header: 'Created At',
-            sortable: true,
-            style: { minWidth: '12rem' },
-            body: (rowData: DataTableValue) => formatDateTime(rowData.created_at)
-        },
-        {
-            field: 'updated_at',
-            header: 'Updated At',
-            sortable: true,
-            style: { minWidth: '12rem' },
-            body: (rowData: DataTableValue) => formatDateTime(rowData.updated_at)
-        }
+        { field: 'description', header: 'Description', style: { minWidth: '30rem' } }
+    ];
+
+    const config = [
+        { key: 'behavior_code' as keyof Behavior, label: 'Behavior Code', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-6'] },
+        { key: 'behavior_name' as keyof Behavior, label: 'Behavior Name', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-6'] },
+        { key: 'description' as keyof Behavior, label: 'Description', type: 'textarea', searchClassNames: ['col-12'], saveClassNames: ['col-12'] }
     ];
 
     useEffect(() => {
@@ -95,13 +85,13 @@ const BehaviorPage = () => {
                 setBehaviors(response.data.data);
                 setTotalRecords(response.data.total);
             } else {
-                throw new Error('Failed to fetch Behaviors');
+                throw new Error('Failed to fetch behaviors');
             }
         } catch (error) {
             toast.current.show({
                 severity: 'error',
                 summary: t('Error'),
-                detail: t('Failed to fetch Behaviors'),
+                detail: t('Failed to fetch behaviors'),
                 life: 3000
             });
             console.error('Error while fetching behaviors:', error);
@@ -228,119 +218,18 @@ const BehaviorPage = () => {
         }
     };
 
-    const renderFormDialog = () => {
-        return (
-            <Dialog header={isEditing ? `${t('Edit Behavior')}` : `${t('Add Behavior')}`} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
-                <div className="grid p-fluid">
-                    <div className="col-6">
-                        <label>{t('Behavior Code')}</label>
-                        <InputText value={formData.behavior_code || ''} onChange={(e) => setFormData({ ...formData, behavior_code: e.target.value })} readOnly={isEditing} />
-                    </div>
-                    <div className="col-6">
-                        <label>{t('Behavior Name')}</label>
-                        <InputText value={formData.behavior_name || ''} onChange={(e) => setFormData({ ...formData, behavior_name: e.target.value })} />
-                    </div>
-                    <div className="col-12">
-                        <label>{t('Description')}</label>
-                        <InputTextarea value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} autoResize />
-                    </div>
-                </div>
-                <div className="flex justify-content-end mt-3">
-                    <Button label={t('Save')} icon="pi pi-check" onClick={saveBehavior} className="p-button-success mr-2" />
-                    <Button label={t('Cancel')} icon="pi pi-times" onClick={hideEditDialog} className="p-button-text" />
-                </div>
-            </Dialog>
-        );
-    };
-
-    const formatDateTime = (dateTimeStr: string) => {
-        try {
-            return format(new Date(dateTimeStr), 'dd/MM/yyyy HH:mm:ss');
-        } catch (error) {
-            return `${t('Invalid DateTime format')}`;
-        }
-    };
-
-    const renderDeleteDialog = () => {
-        return (
-            <Dialog
-                header={t('Confirm Deletion')}
-                visible={displayDeleteDialog}
-                style={{ width: '450px' }}
-                modal
-                footer={
-                    <div>
-                        <Button label={t('Yes')} icon="pi pi-check" onClick={deleteBehavior} className="p-button-danger" />
-                        <Button
-                            label={t('No')}
-                            icon="pi pi-times"
-                            onClick={() => {
-                                setDisplayDeleteDialog(false);
-                                setBehaviorToDelete(null);
-                            }}
-                            className="p-button-text"
-                        />
-                    </div>
-                }
-                onHide={() => {
-                    setDisplayDeleteDialog(false);
-                    setBehaviorToDelete(null);
-                }}
-            >
-                <div className="flex align-items-center justify-content-center">
-                    <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem', color: 'var(--yellow-700)' }} />
-                    <span>
-                        {t('Are you sure you want to delete')} {behaviorToDelete?.behavior_code == undefined ? `${t('this behavior')}` : `${'behavior'} ${behaviorToDelete?.behavior_code}`}?
-                    </span>
-                </div>
-            </Dialog>
-        );
-    };
-
-    const handleEnterKey = (e: React.KeyboardEvent<HTMLInputElement | HTMLDivElement | HTMLTextAreaElement>) => {
-        if (e.key === 'Enter') {
-            onSearch();
-        }
-    };
-
     return (
         <div className="main-layout">
             <Toast ref={toast} />
             <h1 className="text-2xl font-bold mb-4">{t('Behaviors')}</h1>
             {/* Search Section Card */}
-            <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
-                <div className="grid p-fluid">
-                    <div className="col-6">
-                        <label>{t('Behavior Code')}</label>
-                        <InputText onKeyDown={handleEnterKey} value={searchKeywords.behavior_code || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, behavior_code: e.target.value })} />
-                    </div>
-                    <div className="col-6">
-                        <label>{t('Behavior Name')}</label>
-                        <InputText onKeyDown={handleEnterKey} value={searchKeywords.behavior_name || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, behavior_name: e.target.value })} />
-                    </div>
-                    <div className="col-12">
-                        <label>{t('Description')}</label>
-                        <InputTextarea onKeyDown={handleEnterKey} value={searchKeywords.description || ''} onChange={(e) => setSearchKeywords({ ...searchKeywords, description: e.target.value })} autoResize />
-                    </div>
-                </div>
-                <div className="flex justify-content-end mt-3">
-                    <Button
-                        label={t('Add Behavior')}
-                        icon="pi pi-plus"
-                        onClick={() => {
-                            openEditDialog();
-                        }}
-                    />
-                    <Button label={t('Clear Filters')} icon="pi pi-filter-slash" onClick={getAll} className="p-button-secondary mr-2 ml-auto" />
-                    <Button label={t('Apply')} icon="pi pi-search" onClick={onSearch} className="p-button-success mr-2" />
-                </div>
-            </div>
+            <SearchSection label={LABEL} searchConfig={config} searchKeywords={searchKeywords} setSearchKeywords={setSearchKeywords} onSearch={onSearch} openEditDialog={openEditDialog} getAll={getAll} t={t} />
 
             {/* Behavior Data Table */}
             <EntityTable<Behavior>
                 data={behaviors}
                 loading={loading}
-                columns={data}
+                columns={cols}
                 totalRecords={totalRecords}
                 emptyMessage={'No Behaviors found'}
                 dataKey="_id"
@@ -358,8 +247,8 @@ const BehaviorPage = () => {
                 t={t}
             />
             {/* Dialogs */}
-            {renderFormDialog()}
-            {renderDeleteDialog()}
+            <SaveDialog<Behavior> label={LABEL} saveConfig={config} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={saveBehavior} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} />
+            <DelDialog<Behavior> label={LABEL} display={displayDeleteDialog} toDelete={behaviorToDelete} identifier="behavior_code" onCancel={hideDeleteDialog} onDelete={deleteBehavior} t={t} />
         </div>
     );
 };

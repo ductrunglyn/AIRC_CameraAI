@@ -6,6 +6,7 @@ import { Column } from 'primereact/column';
 import { DTPaginator } from './DTPaginator';
 import { ActionButtons } from './ActionButtons';
 import '../../../styles/layout/layout.scss';
+import { format } from 'date-fns';
 
 interface ColumnConfig<T> {
     field: string;
@@ -34,6 +35,14 @@ interface EntityTableProps<T> {
 }
 
 export function EntityTable<T>({ data, loading, columns, totalRecords, emptyMessage, dataKey, sortField, sortOrder, onSort, onPageChange, rowsPerPage, currentPage, onEdit, onDelete, t = (key: string) => key }: EntityTableProps<T>) {
+    const formatDateTime = (dateTimeStr: string) => {
+        try {
+            return format(new Date(dateTimeStr), 'dd/MM/yyyy HH:mm:ss');
+        } catch (error) {
+            return `${t('Invalid DateTime format')}`;
+        }
+    };
+
     return (
         <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
             <DataTable
@@ -52,7 +61,9 @@ export function EntityTable<T>({ data, loading, columns, totalRecords, emptyMess
                 {columns.map((col) => (
                     <Column field={col.field} header={t(col.header)} sortable={col.sortable} style={col.style} body={col.body ? col.body : undefined} />
                 ))}
-                <Column header={t('Actions')} body={(rowData: T) => <ActionButtons onEdit={() => onEdit && onEdit(rowData)} onDelete={() => onDelete && onDelete(rowData)} />} style={{ minWidth: '8rem' }} headerClassName='center-datatable-header'/>
+                <Column field="created_at" header={t('Created At')} sortable style={{ width: '12rem' }} body={(rowData: T) => formatDateTime((rowData as any).created_at)} />
+                <Column field="updated_at" header={t('Updated At')} sortable style={{ width: '12rem' }} body={(rowData: T) => formatDateTime((rowData as any).updated_at)} />
+                <Column header={t('Actions')} body={(rowData: T) => <ActionButtons onEdit={() => onEdit && onEdit(rowData)} onDelete={() => onDelete && onDelete(rowData)} />} style={{ minWidth: '8rem' }} headerClassName="center-datatable-header" />
             </DataTable>
             <DTPaginator first={currentPage * rowsPerPage} rows={rowsPerPage} totalRecords={totalRecords} onPageChange={onPageChange} t={t} />
         </div>
