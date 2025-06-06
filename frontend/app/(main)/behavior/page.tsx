@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
-import { DataTable } from 'primereact/datatable';
+import { DataTable, DataTableValue } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
@@ -12,7 +12,9 @@ import { InputTextarea } from 'primereact/inputtextarea';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
-import { ActionButtons } from '@/layout/components/ActionButtons';
+import { ActionButtons } from '@/layout/components/pages/ActionButtons';
+import { DTPaginator } from '@/layout/components/pages/DTPaginator';
+import { EntityTable } from '@/layout/components/pages/EntityTable';
 
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
@@ -56,6 +58,26 @@ const BehaviorPage = () => {
     const [sortOrder, setSortOrder] = useState<1 | 0 | -1 | null | undefined>(undefined);
     const { t } = useTranslation();
     const toast = useRef<any>(null);
+
+    const data = [
+        { field: 'behavior_code', header: 'Code', sortable: true, style: { minWidth: '5rem' } },
+        { field: 'behavior_name', header: 'Name', sortable: true, style: { minWidth: '10rem' } },
+        { field: 'description', header: 'Description', style: { minWidth: '30rem' } },
+        {
+            field: 'created_at',
+            header: 'Created At',
+            sortable: true,
+            style: { minWidth: '12rem' },
+            body: (rowData: DataTableValue) => formatDateTime(rowData.created_at)
+        },
+        {
+            field: 'updated_at',
+            header: 'Updated At',
+            sortable: true,
+            style: { minWidth: '12rem' },
+            body: (rowData: DataTableValue) => formatDateTime(rowData.updated_at)
+        }
+    ];
 
     useEffect(() => {
         fetchBehaviors(currentPage + 1, rowsPerPage);
@@ -319,46 +341,26 @@ const BehaviorPage = () => {
             </div>
 
             {/* Behavior Data Table */}
-            <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
-                <DataTable
-                    value={behaviors}
-                    loading={loading}
-                    paginator={false}
-                    rows={rowsPerPage}
-                    sortField={sortField}
-                    sortOrder={sortOrder}
-                    onSort={(e) => {
-                        setSortField(e.sortField);
-                        setSortOrder(e.sortOrder);
-                    }}
-                    className="p-datatable-gridlines"
-                    dataKey="behavior_code"
-                    emptyMessage={t('No Behaviors found')}
-                >
-                    <Column field="behavior_code" header={t('Code')} sortable style={{ minWidth: '5rem' }} />
-                    <Column field="behavior_name" header={t('Name')} sortable style={{ minWidth: '10rem' }} />
-                    <Column field="description" header={t('Description')} style={{ minWidth: '30rem' }} />
-                    <Column field="created_at" header={t('Created At')} sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
-                    <Column field="updated_at" header={t('Updated At')} sortable style={{ minWidth: '12rem' }} body={(rowData) => formatDateTime(rowData.created_at)} />
-                    <Column
-                        header={t('Actions')}
-                        body={(rowData: Behavior) => <ActionButtons onEdit={() => openEditDialog(rowData)} onDelete={() => openDeleteDialog(rowData)} />}
-                        style={{ minWidth: '8rem' }}
-                        headerClassName="center-datatable-header"
-                    />
-                </DataTable>
-                <Paginator
-                    first={currentPage * rowsPerPage}
-                    rows={rowsPerPage}
-                    totalRecords={totalRecords}
-                    rowsPerPageOptions={[5, 10, 20, 50]}
-                    onPageChange={onPageChange}
-                    className="mt-3"
-                    template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown CurrentPageReport"
-                    currentPageReportTemplate={`{first} - {last} ${t('of')} {totalRecords} ${t('behavior(s)')}`}
-                />
-            </div>
-
+            <EntityTable<Behavior>
+                data={behaviors}
+                loading={loading}
+                columns={data}
+                totalRecords={totalRecords}
+                emptyMessage={'No Behaviors found'}
+                dataKey="_id"
+                sortField={sortField}
+                sortOrder={sortOrder}
+                onSort={(e) => {
+                    setSortField(e.sortField);
+                    setSortOrder(e.sortOrder);
+                }}
+                onPageChange={onPageChange}
+                rowsPerPage={rowsPerPage}
+                currentPage={currentPage}
+                onEdit={openEditDialog}
+                onDelete={openDeleteDialog}
+                t={t}
+            />
             {/* Dialogs */}
             {renderFormDialog()}
             {renderDeleteDialog()}
