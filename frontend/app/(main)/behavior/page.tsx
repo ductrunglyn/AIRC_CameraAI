@@ -1,10 +1,8 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
-import { DataTable, DataTableValue } from 'primereact/datatable';
-import { Column } from 'primereact/column';
+import { DataTableValue } from 'primereact/datatable';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
-import { Paginator } from 'primereact/paginator';
 import { Toast } from 'primereact/toast';
 import axios from 'axios';
 import { InputText } from 'primereact/inputtext';
@@ -12,8 +10,6 @@ import { InputTextarea } from 'primereact/inputtextarea';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
-import { ActionButtons } from '@/layout/components/pages/ActionButtons';
-import { DTPaginator } from '@/layout/components/pages/DTPaginator';
 import { EntityTable } from '@/layout/components/pages/EntityTable';
 
 // Import styles
