@@ -9,7 +9,7 @@ import { format } from 'date-fns';
 import { SearchButtons } from './SearchButtons';
 import { FormButtons } from './FormButtons';
 
-interface Config<T> {
+interface FieldConfig<T> {
     key: keyof T;
     label: string;
     type: 'text' | 'textarea' | 'dropdown' | 'calendar' | string;
@@ -25,7 +25,7 @@ interface Config<T> {
 
 interface SearchSectionProps<T> {
     label: string;
-    searchConfig: Config<T>[];
+    searchConfig: FieldConfig<T>[];
     searchKeywords: Partial<T>;
     setSearchKeywords: React.Dispatch<React.SetStateAction<Partial<T>>>;
     onSearch: () => void;
@@ -36,7 +36,7 @@ interface SearchSectionProps<T> {
 
 interface SaveDialogProps<T> {
     label: string;
-    saveConfig: Config<T>[];
+    saveConfig: FieldConfig<T>[];
     isEditing: boolean;
     formData: Partial<T>;
     setFormData: React.Dispatch<React.SetStateAction<Partial<T>>>;
@@ -45,7 +45,6 @@ interface SaveDialogProps<T> {
     hideEditDialog: () => void;
     t?: (key: string) => string;
 }
-
 
 function SearchSection<T>({ label, searchKeywords, searchConfig, setSearchKeywords, onSearch, openEditDialog, getAll, t = (key: string) => key }: SearchSectionProps<T>) {
     const handleEnterKey = (e: React.KeyboardEvent<HTMLInputElement | HTMLDivElement | HTMLTextAreaElement>) => {
@@ -72,9 +71,7 @@ function SearchSection<T>({ label, searchKeywords, searchConfig, setSearchKeywor
                                     style={config.searchStyle}
                                 />
                             )}
-                            {config.type === 'textarea' && (
-                                <InputTextarea onKeyDown={handleEnterKey} value={String(value ?? '')} onChange={(e) => setSearchKeywords({ ...searchKeywords, kw: e.target.value })} autoResize style={config.searchStyle} />
-                            )}
+                            {config.type === 'textarea' && <InputTextarea onKeyDown={handleEnterKey} value={String(value ?? '')} onChange={(e) => setSearchKeywords({ ...searchKeywords, [kw]: e.target.value })} autoResize style={config.searchStyle} />}
                             {config.type === 'dropdown' && (
                                 <Dropdown
                                     onKeyDown={handleEnterKey}
@@ -100,20 +97,14 @@ function SearchSection<T>({ label, searchKeywords, searchConfig, setSearchKeywor
                     );
                 })}
             </div>
-            <SearchButtons
-                label={label}
-                openEditDialog={openEditDialog}
-                getAll={getAll}
-                onSearch={onSearch}
-                t={t}
-            />
+            <SearchButtons label={label} openEditDialog={openEditDialog} getAll={getAll} onSearch={onSearch} t={t} />
         </div>
     );
 }
 
 function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, saveFunction, displayEditDialog, hideEditDialog, t = (key: string) => key }: SaveDialogProps<T>) {
     return (
-         <Dialog header={isEditing ? `${t(`Edit ${label}`)}` : `${t(`Add ${label}`)}`} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
+        <Dialog header={isEditing ? `${t(`Edit ${label}`)}` : `${t(`Add ${label}`)}`} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
             <div className="grid p-fluid">
                 {saveConfig.map((config, index) => {
                     const kw = config.key as keyof T;
@@ -127,18 +118,10 @@ function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, sa
                                     value={String(value ?? '')}
                                     onChange={(e) => setFormData({ ...formData, [kw]: e.target.value === '' ? undefined : config.subtype === 'number' ? parseInt(e.target.value) : e.target.value })}
                                     style={config.saveStyle}
-                                    readOnly={config.readOnly}
+                                    readOnly={config.readOnly ?? String(kw).includes('code') ? isEditing : false}
                                 />
                             )}
-                            {config.type === 'textarea' && (
-                                <InputTextarea
-                                    value={String(value ?? '')}
-                                    onChange={(e) => setFormData({ ...formData, [kw]: e.target.value })}
-                                    autoResize
-                                    style={config.saveStyle}
-                                    readOnly={config.readOnly}
-                                />
-                            )}
+                            {config.type === 'textarea' && <InputTextarea value={String(value ?? '')} onChange={(e) => setFormData({ ...formData, [kw]: e.target.value })} autoResize style={config.saveStyle} readOnly={config.readOnly} />}
                             {config.type === 'dropdown' && (
                                 <Dropdown
                                     value={value || ''}
@@ -164,13 +147,10 @@ function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, sa
                     );
                 })}
             </div>
-            <FormButtons
-                onSave={saveFunction}
-                onCancel={hideEditDialog}
-                t={t}
-            />
-         </Dialog>
-    )
+            <FormButtons onSave={saveFunction} onCancel={hideEditDialog} t={t} />
+        </Dialog>
+    );
 }
 
-export { SearchSection, SaveDialog };
+export { SearchSection, SaveDialog};
+export type { FieldConfig };

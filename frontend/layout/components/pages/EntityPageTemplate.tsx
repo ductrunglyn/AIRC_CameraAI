@@ -1,0 +1,175 @@
+'use client';
+
+import React, { useState, useEffect, useRef } from 'react';
+import { Toast } from 'primereact/toast';
+import { useTranslation } from 'react-i18next';
+
+import { EntityTable } from '@/layout/components/pages/EntityTable';
+import { SearchSection, SaveDialog } from '@/layout/components/pages/FormData';
+import { DelDialog } from '@/layout/components/pages/DelDialog';
+import { useCrud } from '@/layout/hooks/useCrud';
+
+// Import types
+import type { FieldConfig } from '@/layout/components/pages/FormData';
+import type { ColumnConfig } from '@/layout/components/pages/EntityTable';
+import type { useCrudOptions } from '@/layout/hooks/useCrud';
+
+// Import styles
+import 'primereact/resources/themes/lara-light-indigo/theme.css';
+import 'primereact/resources/primereact.min.css';
+import 'primeicons/primeicons.css';
+import 'primeflex/primeflex.css';
+import '../../../styles/layout/layout.scss';
+
+interface EntityPageTemplateProps<T extends { _id?: string }> {
+    label: string;
+    plural?: string;
+    cols: ColumnConfig<T>[];
+    fields: FieldConfig<T>[];
+    // crudOptions: useCrudOptions<T>;
+    toastRef: React.RefObject<Toast>;
+    endpoint: string;
+    title: string;
+    deleteIdentifier: keyof T;
+}
+
+function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fields, toastRef, endpoint, title, deleteIdentifier}: EntityPageTemplateProps<T>){
+    const { t } = useTranslation();
+    const crudOptions = {
+        label: label,
+        endpoint: endpoint,
+        toastRef: toastRef,
+        successMessage: {
+            read: 'Fetched successfully',
+            create: 'Behavior added successfully',
+            update: 'Behavior updated successfully',
+            delete: 'Behavior deleted successfully'
+        },
+        errorMessage: {
+            read: 'Failed to fetch behaviors',
+            create: 'Failed to add behavior',
+            update: 'Failed to update behavior',
+            delete: 'Failed to delete behavior'
+        }
+    };
+    const {
+        data,
+        loading,
+        totalRecords,
+        fetchData,
+        saveData,
+        deleteData
+    } = useCrud<T>(crudOptions);
+    const [currentPage, setCurrentPage] = useState<number>(0);
+    const [rowsPerPage, setRowsPerPage] = useState<number>(10);
+    const [isEditing, setIsEditing] = useState<boolean>(false);
+    const [formData, setFormData] = useState<Partial<T>>({});
+    const [searchKeywords, setSearchKeywords] = useState<Partial<T>>({});
+    const [sortField, setSortField] = useState<string | undefined>(undefined);
+    const [sortOrder, setSortOrder] = useState<1 | 0 | -1 | null | undefined>(undefined);
+    const [displayEditDialog, setDisplayEditDialog] = useState(false);
+    const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
+    const [toDelete, setToDelete] = useState<T | null>(null);
+
+    useEffect(() => {
+        fetchData(currentPage + 1, rowsPerPage);
+    }, [currentPage, rowsPerPage]);
+
+    const onPageChange = (event: { page: number; rows: number }) => {
+        setCurrentPage(event.page);
+        setRowsPerPage(event.rows);
+    };
+
+    const onSearch = () => {
+        setCurrentPage(0);
+        fetchData(1, rowsPerPage, searchKeywords);
+    };
+
+    const getAll = () => {
+        setCurrentPage(0);
+        fetchData(1, rowsPerPage, {});
+        setSortField(undefined);
+        setSortOrder(undefined);
+        setSearchKeywords({});
+    };
+
+    const openEditDialog = (item?: T) => {
+        if (item) {
+            setIsEditing(true);
+            setFormData({ ...item });
+        } else {
+            setIsEditing(false);
+            setFormData({});
+        }
+        setDisplayEditDialog(true);
+    };
+
+    const hideEditDialog = () => {
+        setDisplayEditDialog(false);
+        setFormData({});
+    };
+
+    const openDeleteDialog = (item: T) => {
+        setToDelete(item);
+        setDisplayDeleteDialog(true);
+    };
+
+    const hideDeleteDialog = () => {
+        setDisplayDeleteDialog(false);
+        setToDelete(null);
+    };
+
+    const handleSave = async () => {
+        const success = await saveData(formData);
+        if (success) {
+            hideEditDialog();
+            fetchData(currentPage + 1, rowsPerPage);
+        }
+        setFormData({});
+    }
+
+    const handleDelete = async () => {
+        const success = await deleteData(toDelete?._id || '');
+        if (success) {
+            hideDeleteDialog();
+            fetchData(currentPage + 1, rowsPerPage);
+        }
+        setToDelete(null);
+    };
+
+    return (
+        <div className="main-layout">
+            <Toast ref={toastRef} />
+            <h1 className="text-2xl font-bold mb-4">{t(title)}</h1>
+            {/* Search Section Card */}
+            <SearchSection label={label} searchConfig={fields} searchKeywords={searchKeywords} setSearchKeywords={setSearchKeywords} onSearch={onSearch} openEditDialog={openEditDialog} getAll={getAll} t={t} />
+
+            {/* Behavior Data Table */}
+            <EntityTable<T>
+                data={data}
+                loading={loading}
+                columns={cols}
+                totalRecords={totalRecords}
+                emptyMessage={'No Behaviors found'}
+                dataKey="_id"
+                sortField={sortField}
+                sortOrder={sortOrder}
+                onSort={(e) => {
+                    setSortField(e.sortField);
+                    setSortOrder(e.sortOrder);
+                }}
+                onPageChange={onPageChange}
+                rowsPerPage={rowsPerPage}
+                currentPage={currentPage}
+                onEdit={openEditDialog}
+                onDelete={openDeleteDialog}
+                t={t}
+            />
+            {/* Dialogs */}
+            <SaveDialog<T> label={label} saveConfig={fields} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={handleSave} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} />
+            <DelDialog<T> label={label} display={displayDeleteDialog} toDelete={toDelete} identifier={deleteIdentifier} onCancel={hideDeleteDialog} onDelete={handleDelete} t={t} />
+        </div>
+    );
+};
+
+export default EntityPageTemplate;

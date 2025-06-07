@@ -69,3 +69,5 @@ export function EntityTable<T>({ data, loading, columns, totalRecords, emptyMess
         </div>
     );
 }
+
+export type { ColumnConfig };
