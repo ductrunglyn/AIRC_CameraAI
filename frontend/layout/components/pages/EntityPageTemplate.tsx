@@ -12,7 +12,6 @@ import { useCrud } from '@/layout/hooks/useCrud';
 // Import types
 import type { FieldConfig } from '@/layout/components/pages/FormData';
 import type { ColumnConfig } from '@/layout/components/pages/EntityTable';
-import type { useCrudOptions } from '@/layout/hooks/useCrud';
 
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
@@ -26,30 +25,29 @@ interface EntityPageTemplateProps<T extends { _id?: string }> {
     plural?: string;
     cols: ColumnConfig<T>[];
     fields: FieldConfig<T>[];
-    // crudOptions: useCrudOptions<T>;
-    toastRef: React.RefObject<Toast>;
     endpoint: string;
     title: string;
     deleteIdentifier: keyof T;
 }
 
-function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fields, toastRef, endpoint, title, deleteIdentifier}: EntityPageTemplateProps<T>){
+function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fields, endpoint, title, deleteIdentifier}: EntityPageTemplateProps<T>){
     const { t } = useTranslation();
+    const toast = useRef<any>(null);
     const crudOptions = {
         label: label,
         endpoint: endpoint,
-        toastRef: toastRef,
+        toastRef: toast,
         successMessage: {
-            read: 'Fetched successfully',
-            create: 'Behavior added successfully',
-            update: 'Behavior updated successfully',
-            delete: 'Behavior deleted successfully'
+            read: `${t(plural || `${label}s`)} ${t('fetched successfully')}`,
+            create: `${label} ${t('added successfully')}`,
+            update: `${label} ${t('updated successfully')}`,
+            delete: `${label} ${t('deleted successfully')}`,
         },
         errorMessage: {
-            read: 'Failed to fetch behaviors',
-            create: 'Failed to add behavior',
-            update: 'Failed to update behavior',
-            delete: 'Failed to delete behavior'
+            read: `${t('Failed to fetch')} ${t(plural || `${label}s`)}`,
+            create: `${t('Failed to add')} ${t(label)}`,
+            update: `${t('Failed to update')} ${t(label)}`,
+            delete: `${t('Failed to delete')} ${t(label)}`,
         }
     };
     const {
@@ -139,18 +137,18 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
 
     return (
         <div className="main-layout">
-            <Toast ref={toastRef} />
+            <Toast ref={toast} />
             <h1 className="text-2xl font-bold mb-4">{t(title)}</h1>
             {/* Search Section Card */}
             <SearchSection label={label} searchConfig={fields} searchKeywords={searchKeywords} setSearchKeywords={setSearchKeywords} onSearch={onSearch} openEditDialog={openEditDialog} getAll={getAll} t={t} />
 
-            {/* Behavior Data Table */}
+            {/* Data Table */}
             <EntityTable<T>
                 data={data}
                 loading={loading}
                 columns={cols}
                 totalRecords={totalRecords}
-                emptyMessage={'No Behaviors found'}
+                emptyMessage={t('No Data found')}
                 dataKey="_id"
                 sortField={sortField}
                 sortOrder={sortOrder}
@@ -163,6 +161,8 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
                 currentPage={currentPage}
                 onEdit={openEditDialog}
                 onDelete={openDeleteDialog}
+                label={label}
+                plural={plural}
                 t={t}
             />
             {/* Dialogs */}

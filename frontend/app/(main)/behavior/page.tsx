@@ -1,5 +1,3 @@
-'use client';
-import React, { useRef } from 'react';
 import EntityPageTemplate from '@/layout/components/pages/EntityPageTemplate';
 
 interface Behavior {
@@ -12,8 +10,10 @@ interface Behavior {
 }
 
 const LABEL = 'Behavior';
-const PLURAL = 'Behaviors';
+// const PLURAL = 'Behaviors';
 const TITLE = 'Behaviors';
+const ENDPOINT = 'behaviors';
+const DELETE_IDENTIFIER = 'behavior_code';
 
 const cols = [
     { field: 'behavior_code', header: 'Code', sortable: true, style: { minWidth: '5rem' }},
@@ -28,35 +28,14 @@ const fields = [
 ];
 
 const BehaviorPage = () => {
-    const toast = useRef<any>(null);
-    const crudOptions = {
-        label: LABEL,
-        endpoint: 'behaviors',
-        toastRef: toast,
-        successMessage: {
-            read: 'Fetched successfully',
-            create: 'Behavior added successfully',
-            update: 'Behavior updated successfully',
-            delete: 'Behavior deleted successfully'
-        },
-        errorMessage: {
-            read: 'Failed to fetch behaviors',
-            create: 'Failed to add behavior',
-            update: 'Failed to update behavior',
-            delete: 'Failed to delete behavior'
-        }
-    };
-
     return (
         <EntityPageTemplate<Behavior>
             label={LABEL}
-            plural={PLURAL}
             title={TITLE}
             cols={cols}
             fields={fields}
-            toastRef={toast}
-            endpoint='behaviors'
-            deleteIdentifier='behavior_code'
+            endpoint={ENDPOINT}
+            deleteIdentifier={DELETE_IDENTIFIER}
         />
     );
 };

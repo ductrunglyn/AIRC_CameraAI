@@ -13,7 +13,7 @@ export function useToast({toastRef, t = (key) => key}: ToastProps) {
         toastRef.current?.show({
             severity: 'success',
             summary: t('Success'),
-            detail: t(message),
+            detail: message,
             life: 3000
         });
     };
@@ -22,7 +22,7 @@ export function useToast({toastRef, t = (key) => key}: ToastProps) {
         toastRef.current?.show({
             severity: 'error',
             summary: t('Error'),
-            detail: t(message),
+            detail: message,
             life: 3000
         });
     };
@@ -31,7 +31,7 @@ export function useToast({toastRef, t = (key) => key}: ToastProps) {
         toastRef.current?.show({
             severity: 'info',
             summary: t('info'),
-            detail: t(message),
+            detail: message,
             life: 3000
         });
     };

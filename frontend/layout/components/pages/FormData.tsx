@@ -13,7 +13,7 @@ interface FieldConfig<T> {
     key: keyof T;
     label: string;
     type: 'text' | 'textarea' | 'dropdown' | 'calendar' | string;
-    subtype?: 'number' | undefined;
+    subtype?: string | undefined;
     searchClassNames?: string[];
     searchStyle?: React.CSSProperties;
     saveClassNames?: string[];
@@ -85,7 +85,7 @@ function SearchSection<T>({ label, searchKeywords, searchConfig, setSearchKeywor
                             {config.type === 'calendar' && (
                                 <Calendar
                                     value={value ? new Date(String(value ?? '')) : null}
-                                    onChange={(e) => setSearchKeywords({ ...searchKeywords, [kw]: e.value ?? undefined })}
+                                    onChange={(e) => setSearchKeywords({ ...searchKeywords, [kw]: e.value ? format(e.value as Date, 'yyyy-MM-dd') : '' })}
                                     placeholder={t(config.placeholder || 'Select a date')}
                                     dateFormat="dd/mm/yy"
                                     showIcon
@@ -126,7 +126,7 @@ function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, sa
                                 <Dropdown
                                     value={value || ''}
                                     options={config.options?.map((opt) => ({ label: t(opt.label), value: opt.value })) || []}
-                                    onChange={(e) => setFormData({ ...formData, [kw]: e.target.value })}
+                                    onChange={(e) => setFormData({ ...formData, [kw]: e.value })}
                                     placeholder={t(config.placeholder || 'Select an option')}
                                     style={config.saveStyle}
                                     readOnly={config.readOnly}
@@ -135,7 +135,7 @@ function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, sa
                             {config.type === 'calendar' && (
                                 <Calendar
                                     value={value ? new Date(String(value ?? '')) : null}
-                                    onChange={(e) => setFormData({ ...formData, [kw]: e.target.value ? format(e.target.value as Date, 'yyyy-MM-dd') : '' })}
+                                    onChange={(e) => setFormData({ ...formData, [kw]: e.value ? format(e.value as Date, 'yyyy-MM-dd') : '' })}
                                     placeholder={t(config.placeholder || 'Select a date')}
                                     dateFormat="dd/mm/yy"
                                     showIcon

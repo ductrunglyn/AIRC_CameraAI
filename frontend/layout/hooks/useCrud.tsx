@@ -58,10 +58,10 @@ export function useCrud<T>({ label, endpoint, toastRef = {current: null}, succes
                 setData(response.data.data);
                 setTotalRecords(response.data.total);
             } else {
-                throw new Error(response.data.message || 'Fetch failed');
+                throw new Error(response.data.message || t('Fetch failed'));
             }
         } catch (error) {
-            showError(errorMessage.read ?? 'Fetch failed');
+            showError(errorMessage.read ?? t('Fetch failed'));
             console.error(`Error while fetching ${label}:`, error);
         } finally {
             setLoading(false);
@@ -74,14 +74,14 @@ export function useCrud<T>({ label, endpoint, toastRef = {current: null}, succes
             const url = `${NEXT_PUBLIC_API_BASE_URL}/${endpoint}/${formData._id || ''}`;
             const response = await axios[method](url, formData);
             if (response.data.success) {
-                showSuccess(formData._id ? successMessage.update ?? 'Update successful' : successMessage.create ?? 'Create successful');
+                showSuccess(formData._id ? successMessage.update ?? t('Update successful') : successMessage.create ?? t('Create successful'));
                 return true;
             } else {
                 throw new Error(response.data.message || (formData._id ? 'Update failed' : 'Create failed'));
             }
         }
         catch (error) {
-            showError(formData._id ? errorMessage.update ?? 'Update failed' : errorMessage.create ?? 'Create failed');
+            showError(formData._id ? errorMessage.update ?? t('Update failed' ): errorMessage.create ?? t('Create failed'));
             console.error(`Error while saving ${label}:`, error);
             return false;
         }
@@ -92,13 +92,13 @@ export function useCrud<T>({ label, endpoint, toastRef = {current: null}, succes
             const url = `${NEXT_PUBLIC_API_BASE_URL}/${endpoint}/${id}`;
             const response = await axios.delete(url);
             if (response.data.success) {
-                showSuccess(successMessage.delete ?? 'Delete successful');
+                showSuccess(successMessage.delete ?? t('Delete successful'));
                 return true;
             } else {
                 throw new Error(response.data.message || 'Delete failed');
             }
         } catch (error) {
-            showError(errorMessage.delete ?? 'Delete failed');
+            showError(errorMessage.delete ?? t('Delete failed'));
             console.error(`Error while deleting ${label}:`, error);
             return false;
         }
@@ -113,5 +113,3 @@ export function useCrud<T>({ label, endpoint, toastRef = {current: null}, succes
         deleteData,
     }
 }
-
-export type { useCrudOptions }
