@@ -1,4 +1,4 @@
-'useclient';
+'use client';
 
 import { RefObject } from 'react';
 import { Toast } from 'primereact/toast';
