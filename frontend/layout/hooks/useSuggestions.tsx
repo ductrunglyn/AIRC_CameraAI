@@ -29,10 +29,17 @@ export function useSuggestions<T>({ endpoint, searchKey, labelKey, valueKey = '_
             }
             const response = await axios.get(url);
             const data: T[] = response.data.data || [];
-            const formattedResults = data.map((item) => ({
-                label: item[labelKey || searchKey] as string,
-                value: item[valueKey] ?? item[searchKey]
-            }));
+            const seen = new Set();
+            const formattedResults = data
+                .map((item) => ({
+                    label: item[labelKey || searchKey] as string,
+                    value: item[valueKey] ?? item[searchKey]
+                }))
+                .filter((entry) => {
+                    if (seen.has(entry.value)) return false;
+                    seen.add(entry.value);
+                    return true;
+                });
             if (response.data.success) {
                 setResults(formattedResults);
             }

@@ -30,12 +30,12 @@ interface FieldConfig<T> {
     // For dropdown
     options?: { label: string; value: any }[];
     // For autocomplete
-    suggestionEndpoint?: string;
     debounceTime?: number;
 }
 
 interface SearchSectionProps<T> {
     label: string;
+    endpoint?: string;
     searchConfig: FieldConfig<T>[];
     searchKeywords: Partial<T>;
     setSearchKeywords: React.Dispatch<React.SetStateAction<Partial<T>>>;
@@ -57,7 +57,7 @@ interface SaveDialogProps<T> {
     t?: (key: string) => string;
 }
 
-function SearchSection<T>({ label, searchKeywords, searchConfig, setSearchKeywords, onSearch, openEditDialog, getAll, t = (key: string) => key }: SearchSectionProps<T>) {
+function SearchSection<T>({ label, endpoint, searchConfig, searchKeywords, setSearchKeywords, onSearch, openEditDialog, getAll, t = (key: string) => key }: SearchSectionProps<T>) {
     const searchTriggerRef = useRef(false);
     useEffect(() => {
         if (searchTriggerRef.current === true) {
@@ -118,7 +118,7 @@ function SearchSection<T>({ label, searchKeywords, searchConfig, setSearchKeywor
                                 (() => {
                                     // Use the useSuggestions hook for autocomplete
                                     const { results, setResults, loading, fetchSuggestions } = useSuggestions({
-                                        endpoint: config.suggestionEndpoint || String(label).toLowerCase(),
+                                        endpoint: endpoint || String(label).toLowerCase(),
                                         searchKey: kw,
                                         valueKey: kw
                                     });
@@ -140,7 +140,8 @@ function SearchSection<T>({ label, searchKeywords, searchConfig, setSearchKeywor
                                     // Textarea Handler
                                     function formatMatchPreview(text: string, keyword: string): string {
                                         if (!text || !keyword) return text;
-
+                                        text = String(text || '');
+                                        keyword = String(keyword || '');
                                         const safeKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
                                         const words = text.trim().split(/\s+/);
                                         const joined = words.join(' ');
