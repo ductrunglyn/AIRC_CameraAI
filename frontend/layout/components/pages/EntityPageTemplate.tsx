@@ -140,7 +140,7 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
             <Toast ref={toast} />
             <h1 className="text-2xl font-bold mb-4">{t(title)}</h1>
             {/* Search Section Card */}
-            <SearchSection label={label} searchConfig={fields} searchKeywords={searchKeywords} setSearchKeywords={setSearchKeywords} onSearch={onSearch} openEditDialog={openEditDialog} getAll={getAll} t={t} />
+            <SearchSection label={label} endpoint={endpoint} searchConfig={fields} searchKeywords={searchKeywords} setSearchKeywords={setSearchKeywords} onSearch={onSearch} openEditDialog={openEditDialog} getAll={getAll} t={t} />
 
             {/* Data Table */}
             <EntityTable<T>
