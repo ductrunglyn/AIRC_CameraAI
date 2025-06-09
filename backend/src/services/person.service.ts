@@ -72,7 +72,7 @@ export class PersonService {
         position_code = per.position_id.position_code;
         position_name = per.position_id.position_name;
         position_display = `${position_code} - ${position_name}`;
-      }
+      } else { position_display = "Position does not exist or has been deleted."; }
     
       return {
         ...per,

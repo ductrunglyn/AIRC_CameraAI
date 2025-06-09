@@ -73,7 +73,7 @@ export class CameraService {
         location_code = cam.location_id.location_code;
         location_name = cam.location_id.location_name;
         location_display = `${location_code} - ${location_name}`;
-      }
+      } else { location_display = "Location does not exist or has been deleted."; }
     
       return {
         ...cam,
