@@ -17,7 +17,7 @@ interface ApiResponse<T> {
     message?: string;
 }
 
-interface useCrudOptions<T> {
+interface useCrudOptions {
     label: string;
     endpoint: string;
     toastRef?: React.RefObject<Toast>;
@@ -35,7 +35,7 @@ interface useCrudOptions<T> {
     };
 }
 
-export function useCrud<T>({ label, endpoint, toastRef = {current: null}, successMessage = {}, errorMessage = {}}: useCrudOptions<T>) {
+export function useCrud<T>({ label, endpoint, toastRef = {current: null}, successMessage = {}, errorMessage = {}}: useCrudOptions) {
     const { t } = useTranslation();
     const [data, setData] = useState<T[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
