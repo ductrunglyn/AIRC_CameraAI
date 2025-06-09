@@ -55,8 +55,33 @@ export class PersonService {
     }
 
     const total = await this.personRepository.count(filter);
-    const persons = await this.personRepository.findAll(filter, page, limit);
-    return { total, persons };
+    const persons = await this.personRepository.findAll(filter, page, limit).populate("position_id", "position_code position_name");
+    const personsWithPosition = persons.map(person => {
+      const per = person.toObject ? person.toObject() : person;
+    
+      let position_display = null;
+      let position_code = null;
+      let position_name = null;
+    
+      if (
+        per.position_id &&
+        typeof per.position_id === 'object' &&
+        'position_code' in per.position_id &&
+        'position_name' in per.position_id
+      ) {
+        position_code = per.position_id.position_code;
+        position_name = per.position_id.position_name;
+        position_display = `${position_code} - ${position_name}`;
+      }
+    
+      return {
+        ...per,
+        position_id: per.position_id && per.position_id._id ? per.position_id._id : per.position_id,
+        position_display
+      };
+    });
+    
+    return { total, persons: personsWithPosition };
   };
 
   getPersonById = async (id: string) => {
