@@ -8,16 +8,17 @@ load_dotenv()
 CONNECT = {
     "mongo": {
         "URL": os.getenv("URL"),
-        "DATABASE": "CameraAnNinh_test_1",
+        "DATABASE": "Camera",
     }
 }
 
 SCHEMA = {
     "CAMERAS": "cameras",
     "DETECTIONS": "detections",
-    "PERSONS": "persons",
+    "PERSONS": "people",
     "VIDEOS": "videos",
     "IMAGES": "images",
     "FRAMES": "frames",
+    "LOCATIONS": "locations",
 }
 

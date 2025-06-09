@@ -12,10 +12,11 @@ sys.path.append(project_root)
 
 from patterns.base_dbo import BaseDBO
 
-class CameraSSDBO(BaseDBO):
-    camera_id: str
-    location: str
-    updated_at: datetime
+class LocationInVideoDBO(BaseDBO):
+    location_id: Optional[ObjectId]
+    location_code: Optional[str]
+    location_name: Optional[str]
+    location_last_update_at: Optional[datetime]
 
     model_config = ConfigDict(arbitrary_types_allowed=True, json_encoders={ObjectId: str})
 
@@ -23,25 +24,12 @@ class CameraSSDBO(BaseDBO):
         # Implement validation logic if required
         pass
 
-class BehaviorSSDBO(BaseDBO):
-    behavior_id: str
-    description: str
-    severity: str
-
-    model_config = ConfigDict(arbitrary_types_allowed=True, json_encoders={ObjectId: str})
-
-    def validate(self):
-        # Implement validation logic if required
-        pass
-
-class PersonSSDBO(BaseDBO):
-    person_id: str
-    full_name: str
-    position: str
-    lastest_image_version: int
-    updated_at: datetime
-    behavior: Optional[BehaviorSSDBO]
-    timestamps: Optional[List[datetime]]
+class CameraInVideoDBO(BaseDBO):
+    camera_id: Optional[ObjectId]
+    camera_code: Optional[str]
+    camera_name: Optional[str]
+    camera_last_update_at: Optional[datetime]
+    location: LocationInVideoDBO
 
     model_config = ConfigDict(arbitrary_types_allowed=True, json_encoders={ObjectId: str})
 
@@ -50,11 +38,14 @@ class PersonSSDBO(BaseDBO):
         pass
     
 class VideoDBO(BaseDBO):
-    camera: CameraSSDBO
+    video_code: Optional[str]
+    video_url: Optional[str] = None
+    people_ids: List[ObjectId] = []
     start_time: datetime = Field(default_factory=lambda: datetime.utcnow().replace(tzinfo=timezone.utc))
     end_time: datetime = Field(default_factory=lambda: datetime.utcnow().replace(tzinfo=timezone.utc))
-    video_url: Optional[str] = None
-    person_list: List[PersonSSDBO]
+    created_at: datetime = Field(default_factory=lambda: datetime.utcnow().replace(tzinfo=timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.utcnow().replace(tzinfo=timezone.utc))
+    camera: CameraInVideoDBO
 
     model_config = ConfigDict(arbitrary_types_allowed=True, json_encoders={ObjectId: str})
 

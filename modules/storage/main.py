@@ -1,3 +1,12 @@
+import warnings
+warnings.simplefilter("ignore")
+warnings.filterwarnings(
+    "ignore",
+    message="SymbolDatabase.GetPrototype() is deprecated.*",
+    module="google.protobuf.symbol_database"
+)
+
+
 import cv2
 import os
 import time
@@ -13,7 +22,7 @@ import cloudinary.uploader
 from dotenv import load_dotenv
 from ..multi_task import config
 
-from .save_metadata import create_video, save_video, update_video
+from .save_metadata import create_video, update_video
 from ..multi_task.multi_task_model_v3 import multy_task_model, load_models
 
 # Load biến môi trường
@@ -92,15 +101,15 @@ def detect_multi_task(frame):
 
         for name in name_f_e_list:
             if name == "Tong Cong Binh":
-                list_id.append("PER_1")
+                list_id.append("PER001")
             elif name == "Hoang Duc Trung":
-                list_id.append("PER_2")
+                list_id.append("PER002")
             elif name == "Le Hoang Son":
-                list_id.append("PER_3")
+                list_id.append("PER003")
             elif name == "Unknown":
-                list_id.append("PER_5")
+                list_id.append("PER005")
             else:
-                list_id.append("PER_2")
+                list_id.append("PER004")
 
         return list_id, name_action_list
     except Exception as e:
@@ -112,7 +121,7 @@ def upload_video(video_queue):
     print("🚀 Bắt đầu upload video...")
     while True:
         try:
-            video_id, video_end_time, video_path, person_list, action_list = video_queue.get(
+            video_id, video_end_time, video_path, person_ids, action_list = video_queue.get(
                 timeout=5
             )
 
@@ -123,7 +132,7 @@ def upload_video(video_queue):
                 response = cloudinary.uploader.upload(video_path, resource_type="video")
                 mp4_url = response["secure_url"].replace("/upload/", "/upload/f_auto/")
 
-                update_video(video_id, video_end_time, mp4_url, person_list, action_list)
+                update_video(video_id, video_end_time, mp4_url, person_ids)
 
                 print(f"✅ Upload thành công: {video_path} → {mp4_url}")
 
@@ -170,10 +179,11 @@ def record_video(cap, video_queue, camera_id, duration):
         print(f"🎥 Bắt đầu quay video {index}...")
         start_time = time.time()
         video_start_time = datetime.utcnow().replace(tzinfo=timezone.utc)
-        video = create_video(
+        video_id = create_video(
             start_time=video_start_time, end_time=video_start_time, camera_id=camera_id
         )
-        video_id = save_video(video)
+        end_time = time.time()
+        print("Time: ", end_time - start_time)
         print("Save video: ", video_id)
 
         video_path = os.path.join(VIDEO_DIR, f"segment_{index}.mp4")
@@ -197,11 +207,15 @@ def record_video(cap, video_queue, camera_id, duration):
                 person_ids, action_list = detect_multi_task(frame)
                 if person_ids is not None:
                     for person_id in person_ids:
-                        if person_id not in seen:
-                            seen.add(person_id)
-                            person_list[person_id] = [timestamp]
-                        else:
-                            person_list[person_id].append(timestamp)
+                        seen.add(person_id)
+                # person_ids, action_list = detect_multi_task(frame)
+                # if person_ids is not None:
+                #     for person_id in person_ids:
+                #         if person_id not in seen:
+                #             seen.add(person_id)
+                #             person_list[person_id] = [timestamp]
+                #         else:
+                #             person_list[person_id].append(timestamp)
 
             except Exception as e:
                 print(f"⚠️ Lỗi khi nhận diện người: {str(e)}")
@@ -226,7 +240,7 @@ def record_video(cap, video_queue, camera_id, duration):
         video_end_time = datetime.utcnow().replace(tzinfo=timezone.utc)
 
         # print(f"✅ Video đã lưu: {video_path} (Frames có người: {len(frame_number_list)})")
-        video_queue.put((video_id, video_end_time, video_path, person_list, action_list))
+        video_queue.put((video_id, video_end_time, video_path, person_ids, action_list))
 
         index += 1
 
@@ -254,18 +268,4 @@ def main():
     # upload_frame_thread.start()
     # print("thread upload frame")
 
-    record_video(cap, video_queue, "CAM_1", 10)
-
-
-def generate_stream():
-    """Continuously fetches the latest processed frame from Redis"""
-    while True:
-        # print("🔄 Fetching frame...")
-        frame_bytes = redis_client.get("latest_frame")
-        if frame_bytes:
-            # print("✅ Sent frame")
-            yield (
-                b"--frame\r\n"
-                b"Content-Type: image/jpeg\r\n\r\n" + frame_bytes + b"\r\n"
-            )
-        time.sleep(0.05)  # Reduce load on Redis
+    record_video(cap, video_queue, "683e767d07439f5864c1159d", 10)

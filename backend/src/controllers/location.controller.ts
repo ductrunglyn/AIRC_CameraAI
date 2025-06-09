@@ -42,6 +42,15 @@ export class LocationController {
             success: true,
         });
     };
+
+    getLocationDropdown = async (req: Request, res: Response): Promise<void> => {
+        const locations = await this.locationService.getLocationDropdown();
+
+        res.status(200).json({
+            data: locations,
+            success: true,
+        });
+    };
     
     createLocation = async (req: Request, res: Response): Promise<void> => {
         const userId = req.userData ? req.userData.userId : null;
