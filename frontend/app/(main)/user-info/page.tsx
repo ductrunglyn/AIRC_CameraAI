@@ -5,10 +5,12 @@ import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 const AccountInfo = () => {
+    const { t } = useTranslation();
     const breadcrumbHome = { icon: 'pi pi-home', to: '/' };
-    const breadcrumbItems = [{ label: 'Thông tin người dùng' }];
+    const breadcrumbItems = [{ label: `${t('User Info')}` }];
     const avatar = localStorage.getItem('avatar');
     const [formData, setFormData] = React.useState({
         fullName: '',
@@ -19,7 +21,7 @@ const AccountInfo = () => {
         phone: '',
         address: ''
     });
-    const genders = ['Nam', 'Nữ', 'Khác'];
+    const genders = [`${t('Male')}`, `${t('Female')}`, `${t('Other')}`];
 
     const [genderValue, setGenderValue] = useState(null);
     const handleChange = (e: { target: { name: any; value: any } }) => {
@@ -28,7 +30,7 @@ const AccountInfo = () => {
     };
 
     const handleSubmit = () => {
-        if (window.confirm(`Bạn có chắc chắn muốn cập nhật thông tin không?`)) {
+        if (window.confirm(`${t(`Are you sure you want to update your information?`)}`)) {
             console.log('Form Data:', formData);
         }
     };
@@ -51,31 +53,31 @@ const AccountInfo = () => {
                                 marginBottom: '10px'
                             }}
                         />
-                        <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold' }}>Hồ Sơ Cá Nhân</h2>
-                        <p style={{ margin: 0, color: '#666' }}>Cập nhật thông tin tài khoản của bạn</p>
+                        <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold' }}>{t('Personal Profile')}</h2>
+                        <p style={{ margin: 0, color: '#666' }}>{t('Update your account information')}</p>
                     </div>
                     <form style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
                         <span className="p-float-label">
                             <InputText style={{ width: '100%' }} id="fullName" name="fullName" type="text" onChange={handleChange} />
-                            <label htmlFor="fullName">Họ tên</label>
+                            <label htmlFor="fullName">{t('Full Name')}</label>
                         </span>
                         <span className="p-float-label">
                             <InputText style={{ width: '100%' }} id="username" name="username" type="text" onChange={handleChange} />
-                            <label htmlFor="username">Username</label>
+                            <label htmlFor="username">{t('Username')}</label>
                         </span>
 
-                        <InputText name="role" value="Kĩ thuật viên" type="text" onChange={handleChange} readOnly />
+                        <InputText name="role" value={t('Technician')} type="text" onChange={handleChange} readOnly />
 
-                        <Dropdown value={genderValue} onChange={(e) => setGenderValue(e.value)} options={genders} placeholder="Giới tính" />
+                        <Dropdown value={genderValue} onChange={(e) => setGenderValue(e.value)} options={genders} placeholder={t('Gender')} />
 
-                        <h6>Thông tin liên hệ</h6>
+                        <h6>{t('Contact Information')}</h6>
                         <span className="p-float-label">
                             <InputText style={{ width: '100%' }} id="phone" name="phone" type="text" onChange={handleChange} />
-                            <label htmlFor="phone">Số điện thoại</label>
+                            <label htmlFor="phone">{t('Phone Number')}</label>
                         </span>
                         <span className="p-float-label">
                             <InputText style={{ width: '100%' }} id="address" name="address" type="text" onChange={handleChange} />
-                            <label htmlFor="address">Địa chỉ</label>
+                            <label htmlFor="address">{t('Address')}</label>
                         </span>
                         {/* <input type="text" name="address" placeholder="Địa chỉ" value={formData.address} onChange={handleChange} style={inputStyle} /> */}
                         {/* <button
@@ -96,7 +98,7 @@ const AccountInfo = () => {
             >
                 Cập nhật
             </button> */}
-                        <GenericButton label="Cập nhật" onClick={handleSubmit}></GenericButton>
+                        <GenericButton label={t('Update')} onClick={handleSubmit}></GenericButton>
                     </form>
                 </div>
             </div>

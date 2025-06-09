@@ -57,12 +57,7 @@ export const PhoneNumberField = ({ profile, onInputChange, submitted }: Props) =
     <div className="field">
         <label htmlFor="phone">Số điện thoại</label>
         <InputText id="phone" value={profile.phone?.toString()} onChange={(e) => onInputChange(e, 'phone')} required className={classNames({ 'p-invalid': submitted && !profile.phone })} />
-        <InputText
-            id="phone"
-            value={profile.phone ? String(profile.phone) : undefined}
-            onChange={(e) => onInputChange(e, 'phone')}
-            required
-            className={classNames({ 'p-invalid': submitted && !profile.phone })} />
+        <InputText id="phone" value={profile.phone ? String(profile.phone) : undefined} onChange={(e) => onInputChange(e, 'phone')} required className={classNames({ 'p-invalid': submitted && !profile.phone })} />
         {submitted && !profile.phone && <small className="p-error">Số điện thoại là bắt buộc.</small>}
     </div>
 );

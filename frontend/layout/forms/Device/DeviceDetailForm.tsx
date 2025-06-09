@@ -102,27 +102,27 @@ export default function DeviceDetailForm({ id }: DeviceDetailFormProps) {
             technical_link:
                 deviceData.device_protocol === 'tcp_client'
                     ? {
-                        tcp_client: {
-                            ip_address: deviceData.technical_link.tcp_client?.ip_address || '',
-                            port: deviceData.technical_link.tcp_client?.port || 0
-                        }
-                    }
+                          tcp_client: {
+                              ip_address: deviceData.technical_link.tcp_client?.ip_address || '',
+                              port: deviceData.technical_link.tcp_client?.port || 0
+                          }
+                      }
                     : deviceData.device_protocol === 'tcp_server'
-                        ? {
-                            tcp_server: {
-                                ip_address: deviceData.technical_link.tcp_server?.ip_address || '',
-                                port: deviceData.technical_link.tcp_server?.port || 0
-                            }
-                        }
-                        : {
-                            serial: {
-                                port: deviceData.technical_link.serial?.port || '',
-                                baud_rate: deviceData.technical_link.serial?.baud_rate || 0,
-                                parity: deviceData.technical_link.serial?.parity || 0,
-                                data_bits: deviceData.technical_link.serial?.data_bits || 0,
-                                stop_bits: deviceData.technical_link.serial?.stop_bits || 0
-                            }
-                        },
+                    ? {
+                          tcp_server: {
+                              ip_address: deviceData.technical_link.tcp_server?.ip_address || '',
+                              port: deviceData.technical_link.tcp_server?.port || 0
+                          }
+                      }
+                    : {
+                          serial: {
+                              port: deviceData.technical_link.serial?.port || '',
+                              baud_rate: deviceData.technical_link.serial?.baud_rate || 0,
+                              parity: deviceData.technical_link.serial?.parity || 0,
+                              data_bits: deviceData.technical_link.serial?.data_bits || 0,
+                              stop_bits: deviceData.technical_link.serial?.stop_bits || 0
+                          }
+                      },
             sample_type_id: deviceData.sample_type_code._id,
             workstation: deviceData.workstation._id
         };

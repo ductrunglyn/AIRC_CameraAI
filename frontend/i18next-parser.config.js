@@ -1,0 +1,14 @@
+module.exports = {
+    contextSeparator: '_',
+    createOldCatalogs: false,
+    defaultNamespace: 'translation',
+    defaultValue: '',
+    indentation: 2,
+    input: ['app/**/!(*.d).{ts,tsx}', 'layout/**/!(*.d).{ts,tsx}'],
+    output: 'public/locales/$LOCALE/$NAMESPACE.json',
+    locales: ['en', 'vi'],
+    keySeparator: false,
+    namespaceSeparator: false,
+    sort: true,
+    useKeysAsDefaultValue: true
+};

@@ -39,25 +39,28 @@ const PatientList: React.FC<PatientListProps> = ({ patients, selectedPatient, on
                 optionLabel="id" // Thuộc tính hiển thị trong danh sách
                 optionValue="id" // Giá trị được chọn
                 itemTemplate={(patient: Patient) => (
-                <div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', marginBottom: '10px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                            <span
-                                style={{
-                                    color: patient.status === 'Hoàn thành' ? 'green' : 'red',
-                                    marginRight: '8px'
-                                }}
-                            >
-                                ●
-                            </span>
-                            <span >Mã chỉ định: <span style={{ fontWeight: 'bold' }}>{patient.id}</span> </span>
+                    <div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', marginBottom: '10px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center' }}>
+                                <span
+                                    style={{
+                                        color: patient.status === 'Hoàn thành' ? 'green' : 'red',
+                                        marginRight: '8px'
+                                    }}
+                                >
+                                    ●
+                                </span>
+                                <span>
+                                    Mã chỉ định: <span style={{ fontWeight: 'bold' }}>{patient.id}</span>{' '}
+                                </span>
+                            </div>
+                            <div style={{ marginLeft: '20px', fontSize: '14px' }}>
+                                Mã barcode: <span style={{ fontWeight: 'bold' }}>{patient.barcode}</span>
+                            </div>
+                            <div style={{ marginLeft: '20px', fontSize: '14px' }}>Đang phân tích: {patient.requestDate}</div>
                         </div>
-                        <div style={{ marginLeft: '20px', fontSize: '14px' }}>Mã barcode: <span style={{ fontWeight: 'bold' }}>{patient.barcode}</span></div>
-                        <div style={{ marginLeft: '20px', fontSize: '14px' }}>Đang phân tích: {patient.requestDate}</div>
+                        <Divider />
                     </div>
-                    <Divider />
-                </div>
-                    
                 )}
                 onChange={(e) => onSelect(e.value)}
             />

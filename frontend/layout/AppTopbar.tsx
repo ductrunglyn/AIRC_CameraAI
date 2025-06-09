@@ -6,9 +6,27 @@ import React, { forwardRef, useContext, useImperativeHandle, useRef, useState } 
 import { AppTopbarRef } from '@/types';
 import { LayoutContext } from './context/layoutcontext';
 import UserMenu from './components/UserMenu';
+import { useTranslation } from 'react-i18next';
+import { Menu } from 'primereact/menu';
 
 const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
+    const { t, i18n } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
+
+    const langMenu = useRef<any>(null);
+
+    const languageOptions = [
+        {
+            label: 'English',
+            icon: <img src="layout/images/flags/en.png" alt="en" width="20" className="mr-2" />,
+            command: () => i18n.changeLanguage('en')
+        },
+        {
+            label: 'Tiếng Việt',
+            icon: <img src="layout/images/flags/vn.png" alt="vi" width="20" className="mr-2" />,
+            command: () => i18n.changeLanguage('vi')
+        }
+    ];
 
     const toggleMenu = () => {
         setIsOpen(!isOpen);
@@ -29,7 +47,7 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
         <div className="layout-topbar">
             <Link href="/" className="layout-topbar-logo">
                 <img src={`/layout/images/image-removebg-preview.png`} width="auto" height={'35px'} alt="logo" />
-                <span>Smart Camera System</span>
+                <span>{t('Smart Camera System')}</span>
             </Link>
 
             <button ref={menubuttonRef} type="button" className="p-link layout-menu-button layout-topbar-button" onClick={onMenuToggle}>
@@ -41,13 +59,18 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
             </button>
 
             <div ref={topbarmenuRef} className={classNames('layout-topbar-menu', { 'layout-topbar-menu-mobile-active': layoutState.profileSidebarVisible })}>
+                <Menu model={languageOptions} popup ref={langMenu} />
+                <button type="button" className="p-link layout-topbar-button" onClick={(e) => langMenu.current.toggle(e)}>
+                    <i className="pi pi-globe"></i>
+                    <span>{t('Language')}</span>
+                </button>
                 <button type="button" className="p-link layout-topbar-button">
                     <i className="pi pi-calendar"></i>
-                    <span>Calendar</span>
+                    <span>{t('Calendar')}</span>
                 </button>
                 <button type="button" className="p-link layout-topbar-button" onClick={toggleMenu}>
                     <i className="pi pi-user"></i>
-                    <span>Profile</span>
+                    <span>{t('Profile')}</span>
                     {isOpen && <UserMenu />}
                 </button>
                 {/* <Link href="/setting">

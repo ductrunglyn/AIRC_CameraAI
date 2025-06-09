@@ -23,7 +23,7 @@ const AddConnection = ({ children }: any) => {
     const { user } = useUserContext();
     console.log('User:', user);
     const requiredPermissions = Permissions.ADD_DEVICE;
-    if (!user || !user.permissions.includes(requiredPermissions) && !user?.grantAll) {
+    if (!user || (!user.permissions.includes(requiredPermissions) && !user?.grantAll)) {
         return <div>Unauthorized</div>;
     }
     const toast = useRef<Toast>(null);
@@ -64,7 +64,7 @@ const AddConnection = ({ children }: any) => {
             workstation_name: string;
             warranty?: string;
         };
-        setInitialData: (data: any) => void
+        setInitialData: (data: any) => void;
     } | null>(null);
 
     const tcpServerFormRef = useRef<{
@@ -73,7 +73,7 @@ const AddConnection = ({ children }: any) => {
             ip: string;
             port: string;
         };
-        setInitialData: (data: any) => void
+        setInitialData: (data: any) => void;
     } | null>(null);
 
     const serialFormRef = useRef<{
@@ -85,7 +85,7 @@ const AddConnection = ({ children }: any) => {
             data_bits: string;
             stop_bits: string;
         };
-        setInitialData: (data: any) => void
+        setInitialData: (data: any) => void;
     } | null>(null);
 
     const tcpClientFormRef = useRef<{
@@ -94,12 +94,12 @@ const AddConnection = ({ children }: any) => {
             ip: string;
             port: string;
         };
-        setInitialData: (data: any) => void
+        setInitialData: (data: any) => void;
     } | null>(null);
 
     const testIndexSetRef = useRef<{
         getFormData?: () => any;
-        setInitialData?: (data: any) => void
+        setInitialData?: (data: any) => void;
     } | null>(null);
 
     const checkActiveIndex = useCallback(() => {
@@ -123,11 +123,7 @@ const AddConnection = ({ children }: any) => {
         checkActiveIndex();
     }, [checkActiveIndex]);
 
-    const wizardItems = [
-        { label: 'Thông tin thiết bị' },
-        { label: 'Thông số cấu hình' },
-        { label: 'Cấu hình chỉ số xét nghiệm' },
-    ];
+    const wizardItems = [{ label: 'Thông tin thiết bị' }, { label: 'Thông số cấu hình' }, { label: 'Cấu hình chỉ số xét nghiệm' }];
 
     const handleNext = () => {
         let isValid = true;
@@ -152,7 +148,7 @@ const AddConnection = ({ children }: any) => {
         // Kiểm tra cookie
         console.log('Form Data:', {
             testDevice: localStorage.getItem('testDeviceFormData'),
-            serial: localStorage.getItem('serialFormData'),
+            serial: localStorage.getItem('serialFormData')
         });
         console.log('Current refs:', {
             testDeviceFormRef: testDeviceFormRef.current
@@ -180,11 +176,9 @@ const AddConnection = ({ children }: any) => {
             //     }
             // }
         }
-
     };
 
     const handleSubmit = async () => {
-
         const dataToSubmit = localStorage.getItem('DeviceInfo');
         console.log('Data to submit:', dataToSubmit);
         if (dataToSubmit) {
@@ -195,7 +189,7 @@ const AddConnection = ({ children }: any) => {
                     severity: 'success',
                     summary: 'Thành công',
                     detail: response.message,
-                    life: 3000,
+                    life: 3000
                 });
                 router.push('/device_managements/list_device');
             } else {
@@ -203,14 +197,13 @@ const AddConnection = ({ children }: any) => {
                     severity: 'error',
                     summary: 'Lỗi',
                     detail: 'Có lỗi xảy ra khi tạo thiết bị',
-                    life: 3000,
+                    life: 3000
                 });
             }
         } else {
             alert('Hãy sửa thông tin để kết nối thành công trước khi xác nhận');
         }
-
-    }
+    };
 
     const device_protocol = localStorage.getItem('device_protocol');
 
@@ -227,15 +220,10 @@ const AddConnection = ({ children }: any) => {
                     height: '100vh',
                     border: '1px solid #ddd',
                     boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.1)',
-                    borderRadius: '8px',
+                    borderRadius: '8px'
                 }}
             >
-                <Steps
-                    model={wizardItems}
-                    activeIndex={activeIndex}
-                    onSelect={(e) => setActiveIndex(e.index)}
-                    readOnly={true}
-                />
+                <Steps model={wizardItems} activeIndex={activeIndex} onSelect={(e) => setActiveIndex(e.index)} readOnly={true} />
                 <div style={{ padding: '10px 120px' }}>
                     {/* Render từng form dựa vào activeIndex */}
                     {/* {activeIndex === 0 && <TestDeviceForm ref={testDeviceFormRef} />}
@@ -245,30 +233,25 @@ const AddConnection = ({ children }: any) => {
                         <TestDeviceForm ref={testDeviceFormRef} />
                     </div>
                     <div style={{ display: activeIndex === 1 ? 'block' : 'none' }}>
-                        {device_protocol === 'tcp_client' ? (
-                            <TcpClientForm ref={tcpClientFormRef} />
-                        ) : device_protocol === 'tcp_server' ? (
-                            <TcpServerForm ref={tcpServerFormRef} />
-                        ) : (
-                            <SerialForm ref={serialFormRef} />
-                        )}
+                        {device_protocol === 'tcp_client' ? <TcpClientForm ref={tcpClientFormRef} /> : device_protocol === 'tcp_server' ? <TcpServerForm ref={tcpServerFormRef} /> : <SerialForm ref={serialFormRef} />}
                         {/* <SerialForm ref={serialFormRef} /> */}
                     </div>
                     <div style={{ display: activeIndex === 2 ? 'block' : 'none' }}>
                         <DeviceInfoConfirmForm
                             protocol={localStorage.getItem('device_protocol') || ''}
                             testDeviceData={JSON.parse(localStorage.getItem('testDeviceFormData') || '{}')}
-                            connectionData={localStorage.getItem('device_protocol') === 'tcp_client' ? JSON.parse(localStorage.getItem('tcpClientFormData') || '{}') : localStorage.getItem('device_protocol') === 'tcp_server' ? JSON.parse(localStorage.getItem('tcpServerFormData') || '{}') : JSON.parse(localStorage.getItem('serialFormData') || '{}')}
+                            connectionData={
+                                localStorage.getItem('device_protocol') === 'tcp_client'
+                                    ? JSON.parse(localStorage.getItem('tcpClientFormData') || '{}')
+                                    : localStorage.getItem('device_protocol') === 'tcp_server'
+                                    ? JSON.parse(localStorage.getItem('tcpServerFormData') || '{}')
+                                    : JSON.parse(localStorage.getItem('serialFormData') || '{}')
+                            }
                         />
                     </div>
                 </div>
                 <div className="flex justify-content-between mt-4" style={{ padding: '0 140px' }}>
-                    <GenericButton
-                        label="Quay lại"
-                        className="p-button p-component"
-                        onClick={handleBack}
-                        disabled={activeIndex === 0}
-                    />
+                    <GenericButton label="Quay lại" className="p-button p-component" onClick={handleBack} disabled={activeIndex === 0} />
                     <GenericButton
                         label={activeIndex === wizardItems.length - 1 ? 'Xác nhận' : 'Tiếp tục'}
                         className="p-button p-component"

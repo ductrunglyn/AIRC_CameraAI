@@ -1,7 +1,7 @@
 'use client';
-import React, { useState } from "react";
+import React, { useState } from 'react';
 
-import "../../../modules/base/styles/request.scss"
+import '../../../modules/base/styles/request.scss';
 
 interface Patient {
     id: number;
@@ -16,18 +16,18 @@ interface TestInfo {
     sampleType: string;
     note: string;
 }
-// refactor to demo.d.ts later 
+// refactor to demo.d.ts later
 const patients: Patient[] = [
-    { id: 167130, name: "Nguyễn Đình Long", status: "Chờ lấy mẫu", time: "9:00 10/11/2024" },
-    { id: 167132, name: "Nguyễn Minh Anh", status: "Chờ lấy mẫu", time: "9:03 10/11/2024" },
-    { id: 167133, name: "Tô Ngọc Ánh", status: "Chờ lấy mẫu", time: "9:03 10/11/2024" },
+    { id: 167130, name: 'Nguyễn Đình Long', status: 'Chờ lấy mẫu', time: '9:00 10/11/2024' },
+    { id: 167132, name: 'Nguyễn Minh Anh', status: 'Chờ lấy mẫu', time: '9:03 10/11/2024' },
+    { id: 167133, name: 'Tô Ngọc Ánh', status: 'Chờ lấy mẫu', time: '9:03 10/11/2024' }
     // Thêm các bệnh nhân khác
 ];
 
 const testDetails: TestInfo[] = [
-    { type: "10002", name: "anlm", sampleType: "Bác Sỹ CXNX", note: "Bác Sỹ CXNX" },
-    { type: "10002", name: "anlm", sampleType: "Bác Sỹ CXNX", note: "Bác Sỹ CXNX" },
-    { type: "10002", name: "anlm", sampleType: "Bác Sỹ CXNX", note: "Bác Sỹ CXNX" },
+    { type: '10002', name: 'anlm', sampleType: 'Bác Sỹ CXNX', note: 'Bác Sỹ CXNX' },
+    { type: '10002', name: 'anlm', sampleType: 'Bác Sỹ CXNX', note: 'Bác Sỹ CXNX' },
+    { type: '10002', name: 'anlm', sampleType: 'Bác Sỹ CXNX', note: 'Bác Sỹ CXNX' }
 ];
 
 const QueueManagement: React.FC = () => {
@@ -57,13 +57,11 @@ const QueueManagement: React.FC = () => {
             <div className="content">
                 <aside className="patient-list">
                     {patients.map((patient) => (
-                        <div
-                            key={patient.id}
-                            className={`patient-item ${selectedPatient?.id === patient.id ? "active" : ""}`}
-                            onClick={() => handlePatientClick(patient)}
-                        >
+                        <div key={patient.id} className={`patient-item ${selectedPatient?.id === patient.id ? 'active' : ''}`} onClick={() => handlePatientClick(patient)}>
                             <p>
-                                <strong>{patient.id} - {patient.name}</strong>
+                                <strong>
+                                    {patient.id} - {patient.name}
+                                </strong>
                             </p>
                             <p>{patient.status}</p>
                             <p>{patient.time}</p>
@@ -77,17 +75,33 @@ const QueueManagement: React.FC = () => {
                             <div className="info-section">
                                 <div>
                                     <h2>THÔNG TIN BỆNH NHÂN</h2>
-                                    <p><strong>Họ tên:</strong> {selectedPatient.name}</p>
-                                    <p><strong>Tuổi:</strong> 40</p>
-                                    <p><strong>Giới:</strong> Nam</p>
-                                    <p><strong>Số thẻ BHYT:</strong> HS4010120878817</p>
-                                    <p><strong>Địa chỉ:</strong> Cầu Giấy - Hà Nội</p>
+                                    <p>
+                                        <strong>Họ tên:</strong> {selectedPatient.name}
+                                    </p>
+                                    <p>
+                                        <strong>Tuổi:</strong> 40
+                                    </p>
+                                    <p>
+                                        <strong>Giới:</strong> Nam
+                                    </p>
+                                    <p>
+                                        <strong>Số thẻ BHYT:</strong> HS4010120878817
+                                    </p>
+                                    <p>
+                                        <strong>Địa chỉ:</strong> Cầu Giấy - Hà Nội
+                                    </p>
                                 </div>
                                 <div>
                                     <h2>THÔNG TIN KHÁM BỆNH</h2>
-                                    <p><strong>Bác sỹ chỉ định:</strong> BS. Đinh Như Tuyến</p>
-                                    <p><strong>Khoa:</strong> Phòng xét nghiệm Covid</p>
-                                    <p><strong>Phòng:</strong> PK sàng lọc xét nghiệm CO</p>
+                                    <p>
+                                        <strong>Bác sỹ chỉ định:</strong> BS. Đinh Như Tuyến
+                                    </p>
+                                    <p>
+                                        <strong>Khoa:</strong> Phòng xét nghiệm Covid
+                                    </p>
+                                    <p>
+                                        <strong>Phòng:</strong> PK sàng lọc xét nghiệm CO
+                                    </p>
                                 </div>
                             </div>
 

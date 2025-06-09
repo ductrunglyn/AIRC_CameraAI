@@ -13,7 +13,7 @@ type Props = {
     text?: boolean; // Optional - Chỉ hiển thị text, không nền hoặc viền
     style?: React.CSSProperties; // Optional - CSS tùy chỉnh
     type?: 'button' | 'submit' | 'reset'; // Loại button
-    severity?: 'secondary' | 'success' | 'info' | 'warning' | 'danger' | 'help' | undefined;// Severity type
+    severity?: 'secondary' | 'success' | 'info' | 'warning' | 'danger' | 'help' | undefined; // Severity type
     children?: React.ReactNode; // Nội dung bên trong button
 };
 
@@ -30,26 +30,19 @@ const GenericButton = ({
     style,
     type = 'button', // Mặc định là button
     severity,
-    children, 
+    children
 }: Props) => {
     const { user } = useUserContext();
 
     // Kiểm tra quyền
-    const hasPermission =
-        !permissions.length || (user && (user.grantAll || permissions.every((permission) => user.permissions.includes(permission))));
+    const hasPermission = !permissions.length || (user && (user.grantAll || permissions.every((permission) => user.permissions.includes(permission))));
 
     if (!hasPermission) {
         return null;
     }
 
     // Xây dựng lớp CSS động
-    const buttonClassName = [
-        className,
-        style,
-        rounded ? 'p-button-rounded' : '',
-        outlined ? 'p-button-outlined' : '',
-        text ? 'p-button-text' : '',
-    ]
+    const buttonClassName = [className, style, rounded ? 'p-button-rounded' : '', outlined ? 'p-button-outlined' : '', text ? 'p-button-text' : '']
         .filter(Boolean) // Loại bỏ các giá trị rỗng
         .join(' ');
 
@@ -64,7 +57,7 @@ const GenericButton = ({
             type={type} // Loại button
             severity={severity}
         >
-            {children} 
+            {children}
         </Button>
     );
 };

@@ -412,9 +412,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, onClose, visible, videoI
                             <span className="font-bold">Người được nhận diện:</span>
                             <div className="mt-1">
                                 {videoInfo.person_list && videoInfo.person_list.length > 0 ? (
-                                    videoInfo.person_list.map((person, index) => (
-                                        <Tag key={index} severity={person.full_name === "Unknown" ? "danger" : "success"} value={`${person.full_name} (${person.position})`} style={{ margin: '2px' }} />
-                                    ))
+                                    videoInfo.person_list.map((person, index) => <Tag key={index} severity={person.full_name === 'Unknown' ? 'danger' : 'success'} value={`${person.full_name} (${person.position})`} style={{ margin: '2px' }} />)
                                 ) : (
                                     <Tag severity="danger" value="Chưa xác định" />
                                 )}
@@ -697,15 +695,15 @@ const EventDataTable: React.FC = () => {
             if (nameFilter) {
                 queryParams.append('full_name', nameFilter);
             }
-            
+
             if (personIdFilter) {
                 queryParams.append('person_id', personIdFilter);
             }
-            
+
             if (startTimeFilter) {
                 queryParams.append('start_time', startTimeFilter.toISOString());
             }
-            
+
             if (endTimeFilter) {
                 queryParams.append('end_time', endTimeFilter.toISOString());
             }
@@ -728,13 +726,11 @@ const EventDataTable: React.FC = () => {
                 setTotalRecords(data.total);
 
                 // Cập nhật danh sách địa điểm duy nhất
-                const uniqueLocations = Array.from(new Set(data.data.map((item) => item.camera?.location).filter(Boolean)))
-                    .map((location) => ({ label: location, value: location }));
+                const uniqueLocations = Array.from(new Set(data.data.map((item) => item.camera?.location).filter(Boolean))).map((location) => ({ label: location, value: location }));
                 setLocations(uniqueLocations);
 
                 // Cập nhật danh sách camera duy nhất
-                const uniqueCameras = Array.from(new Set(data.data.map((item) => item.camera?.camera_id).filter(Boolean)))
-                    .map((cameraId) => ({ label: cameraId, value: cameraId }));
+                const uniqueCameras = Array.from(new Set(data.data.map((item) => item.camera?.camera_id).filter(Boolean))).map((cameraId) => ({ label: cameraId, value: cameraId }));
                 setCameras(uniqueCameras);
             } else {
                 throw new Error('Không thể tải dữ liệu');
@@ -822,12 +818,7 @@ const EventDataTable: React.FC = () => {
         return (
             <div>
                 {persons.map((person, index) => (
-                    <Tag
-                        key={index}
-                        severity={person.full_name === "Unknown" ? "danger" : "success"}
-                        value={`${person.full_name}`}
-                        style={{ margin: '2px' }}
-                    />
+                    <Tag key={index} severity={person.full_name === 'Unknown' ? 'danger' : 'success'} value={`${person.full_name}`} style={{ margin: '2px' }} />
                 ))}
             </div>
         );
@@ -918,41 +909,19 @@ const EventDataTable: React.FC = () => {
                 <div className="p-fluid grid formgrid">
                     <div className="field col-12 md:col-3">
                         <label htmlFor="location">Vị trí</label>
-                        <Dropdown
-                            id="location"
-                            value={selectedLocation}
-                            options={locations}
-                            onChange={(e) => setSelectedLocation(e.value)}
-                            placeholder="Chọn vị trí"
-                            className="w-full"
-                        />
+                        <Dropdown id="location" value={selectedLocation} options={locations} onChange={(e) => setSelectedLocation(e.value)} placeholder="Chọn vị trí" className="w-full" />
                     </div>
 
                     <div className="field col-12 md:col-3">
                         <label htmlFor="camera">Camera</label>
-                        <Dropdown
-                            id="camera"
-                            value={selectedCamera}
-                            options={cameras}
-                            onChange={(e) => setSelectedCamera(e.value)}
-                            placeholder="Chọn camera"
-                            className="w-full"
-                        />
+                        <Dropdown id="camera" value={selectedCamera} options={cameras} onChange={(e) => setSelectedCamera(e.value)} placeholder="Chọn camera" className="w-full" />
                     </div>
 
                     <div className="field col-12 md:col-3">
                         <label htmlFor="nameFilter">Tên người</label>
-                        <InputText
-                            id="nameFilter"
-                            value={localNameFilter}
-                            onChange={handleNameFilterChange}
-                            onBlur={handleNameFilterBlur}
-                            onKeyDown={handleKeyDown}
-                            placeholder="Nhập tên người"
-                            className="w-full"
-                        />
+                        <InputText id="nameFilter" value={localNameFilter} onChange={handleNameFilterChange} onBlur={handleNameFilterBlur} onKeyDown={handleKeyDown} placeholder="Nhập tên người" className="w-full" />
                     </div>
-{/*                     
+                    {/*                     
                     <div className="field col-12 md:col-3">
                         <label htmlFor="personIdFilter">Mã người</label>
                         <InputText
@@ -965,21 +934,12 @@ const EventDataTable: React.FC = () => {
                             className="w-full"
                         />
                     </div> */}
-                    
+
                     <div className="field col-12 md:col-3">
                         <label htmlFor="startDateFilter">Từ ngày</label>
-                        <Calendar
-                            id="startDateFilter"
-                            value={localStartTime}
-                            onChange={(e) => setLocalStartTime(e.value as Date)}
-                            showTime
-                            hourFormat="24"
-                            dateFormat="dd/mm/yy"
-                            placeholder="Chọn ngày bắt đầu"
-                            className="w-full"
-                        />
+                        <Calendar id="startDateFilter" value={localStartTime} onChange={(e) => setLocalStartTime(e.value as Date)} showTime hourFormat="24" dateFormat="dd/mm/yy" placeholder="Chọn ngày bắt đầu" className="w-full" />
                     </div>
-                    
+
                     <div className="field col-12 md:col-3">
                         <label htmlFor="endDateFilter">Đến ngày</label>
                         <Calendar
@@ -1089,4 +1049,3 @@ const Page: React.FC = () => {
 };
 
 export default Page;
-

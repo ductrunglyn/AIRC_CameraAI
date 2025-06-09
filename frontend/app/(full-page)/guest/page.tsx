@@ -30,42 +30,40 @@ export default function GuestPage() {
     const [lastMotionTime, setLastMotionTime] = useState<string>('Không có');
     const [recordingStatus, setRecordingStatus] = useState<'active' | 'inactive'>('inactive');
     const [cameraTransition, setCameraTransition] = useState(false);
-    const [logs, setLogs] = useState<{message: string, type: 'info' | 'error' | 'warning' | 'success', timestamp: string}[]>([]);
+    const [logs, setLogs] = useState<{ message: string; type: 'info' | 'error' | 'warning' | 'success'; timestamp: string }[]>([]);
     const [showLogs, setShowLogs] = useState(false);
     const socketRef = useRef<any>(null);
     const videoRef = useRef<HTMLImageElement>(null);
     const iframeRef = useRef<HTMLImageElement>(null);
     const [useIframeApproach, setUseIframeApproach] = useState(false);
     const router = useRouter();
-    const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;  
-    
+    const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
     // Custom logging function to track logs in state
     const addLog = (message: string, type: 'info' | 'error' | 'warning' | 'success' = 'info') => {
         const timestamp = new Date().toLocaleTimeString();
-        console.log(`%c[Stream][${type.toUpperCase()}] ${message}`, 
-            `color: ${type === 'error' ? '#F44336' : type === 'warning' ? '#FF9800' : 
-            type === 'success' ? '#4CAF50' : '#2196F3'}; font-weight: bold;`);
-        
-        setLogs(prevLogs => {
-            const newLogs = [...prevLogs, {message, type, timestamp}];
+        console.log(`%c[Stream][${type.toUpperCase()}] ${message}`, `color: ${type === 'error' ? '#F44336' : type === 'warning' ? '#FF9800' : type === 'success' ? '#4CAF50' : '#2196F3'}; font-weight: bold;`);
+
+        setLogs((prevLogs) => {
+            const newLogs = [...prevLogs, { message, type, timestamp }];
             // Keep only the last 20 logs
             return newLogs.slice(-20);
         });
     };
-    
+
     // Function to handle camera switching with transition effect
     const handleCameraSwitch = (index: number) => {
         if (index === activeCamera) return;
-        
+
         addLog(`Switching to camera ${index + 1}`, 'info');
-        
+
         // Start transition effect
         setCameraTransition(true);
-        
+
         // Change camera after a short delay
         setTimeout(() => {
             setActiveCamera(index);
-            
+
             // Update connection status based on camera selection
             if (index === 0) {
                 // Main camera starts in loading state
@@ -75,14 +73,14 @@ export default function GuestPage() {
                 setIsConnected(true);
                 setIsLoading(false);
             }
-            
+
             // End transition effect after camera has changed
             setTimeout(() => {
                 setCameraTransition(false);
             }, 300);
         }, 200);
     };
-    
+
     // Camera data for the multi-camera view
     const cameras = [
         { id: 1, name: 'Camera Chính', status: 'online', url: `${NEXT_PUBLIC_API_BASE_URL}/cameras/stream` },
@@ -90,7 +88,7 @@ export default function GuestPage() {
         { id: 3, name: 'Camera Phụ 2', status: 'online', url: '/layout/images/camera-placeholder-2.jpg' },
         { id: 4, name: 'Camera Phụ 3', status: 'online', url: '/layout/images/camera-placeholder-3.jpg' }
     ];
-    
+
     // Features for the landing page
     const features = [
         {
@@ -114,7 +112,7 @@ export default function GuestPage() {
             icon: 'pi pi-cog'
         }
     ];
-    
+
     // Timeline events
     const events = [
         { status: 'Kết nối camera', date: 'Bước 1', icon: 'pi pi-video', color: '#607D8B' },
@@ -126,10 +124,10 @@ export default function GuestPage() {
     useEffect(() => {
         // Log initial component mount
         addLog('Trang camera guest đã khởi tạo', 'info');
-        
+
         // Initialize HTTP streaming connection
         initializeHTTPStream();
-        
+
         // Add a timer to check for loading status after initial render
         const initialLoadingTimer = setTimeout(() => {
             if (isLoading) {
@@ -142,7 +140,7 @@ export default function GuestPage() {
                 }
             }
         }, 5000);
-        
+
         // Simulate motion detection (for demo purposes)
         const motionInterval = setInterval(() => {
             const shouldDetectMotion = Math.random() > 0.7;
@@ -150,14 +148,14 @@ export default function GuestPage() {
                 setMotionDetected(true);
                 setLastMotionTime(new Date().toLocaleTimeString());
                 addLog('Phát hiện chuyển động', 'warning');
-                
+
                 // Reset motion detection after 5 seconds
                 setTimeout(() => {
                     setMotionDetected(false);
                 }, 5000);
             }
         }, 15000);
-        
+
         // Cleanup when component unmounts
         return () => {
             addLog('Trang đang được đóng, dọn dẹp tài nguyên', 'info');
@@ -168,17 +166,17 @@ export default function GuestPage() {
             clearTimeout(initialLoadingTimer);
         };
     }, []); // No dependencies to avoid re-running
-    
+
     // Initialize HTTP streaming - uses the yield-based generator in the backend
     const initializeHTTPStream = () => {
         setIsLoading(true);
         setError(null);
-        
+
         // Use a fixed URL as requested by the user
         const streamUrl = `${NEXT_PUBLIC_API_BASE_URL}/cameras/stream`;
         addLog(`Khởi tạo stream camera: ${streamUrl}`, 'info');
         setVideoUrl(streamUrl);
-        
+
         // Force a manual timeout to reset loading state if it doesn't change
         setTimeout(() => {
             if (isLoading) {
@@ -193,17 +191,17 @@ export default function GuestPage() {
     // Xử lý lỗi tải hình ảnh
     const handleImageError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
         addLog('Lỗi tải video stream', 'error');
-        
+
         setError('Không thể tải video stream. Hãy kiểm tra console để biết thêm chi tiết.');
         setIsLoading(false);
         setIsConnected(false);
-        
+
         // Try an alternative approach after error
         setTimeout(() => {
             if (videoRef.current) {
                 addLog('Thử phương pháp tải thay thế', 'info');
                 // Setting the crossOrigin attribute to anonymous might help with CORS issues
-                videoRef.current.crossOrigin = "anonymous";
+                videoRef.current.crossOrigin = 'anonymous';
             }
         }, 1000);
     };
@@ -213,9 +211,9 @@ export default function GuestPage() {
         setError(null);
         setIsLoading(true);
         setIsConnected(false);
-     
+
         addLog('Đang thử kết nối lại video feed', 'info');
-        
+
         // Reconnect to the stream
         initializeHTTPStream();
     };
@@ -230,13 +228,7 @@ export default function GuestPage() {
                 <i className="pi pi-video text-2xl text-primary" />
                 <h2 className="text-xl font-medium m-0">Camera An Ninh - Chế độ khách</h2>
             </div>
-            <div>
-                {isConnected ? (
-                    <Message severity="success" text="Đã kết nối" className="p-0" />
-                ) : (
-                    <Message severity="error" text="Mất kết nối" className="p-0" />
-                )}
-            </div>
+            <div>{isConnected ? <Message severity="success" text="Đã kết nối" className="p-0" /> : <Message severity="error" text="Mất kết nối" className="p-0" />}</div>
         </div>
     );
 
@@ -305,10 +297,16 @@ export default function GuestPage() {
                         <span className="font-bold text-xl text-900">SmartCam</span>
                     </div>
                     {navbarItems.map((item, i) => (
-                        <Button key={i} label={item.label} icon={item.icon} onClick={() => {
-                            if (item.command) item.command();
-                            setVisibleSidebar(false);
-                        }} className="p-button-text w-full justify-content-start" />
+                        <Button
+                            key={i}
+                            label={item.label}
+                            icon={item.icon}
+                            onClick={() => {
+                                if (item.command) item.command();
+                                setVisibleSidebar(false);
+                            }}
+                            className="p-button-text w-full justify-content-start"
+                        />
                     ))}
                 </div>
             </Sidebar>
@@ -318,23 +316,21 @@ export default function GuestPage() {
                     <div className="flex flex-column md:flex-row align-items-center justify-content-between gap-5">
                         <div className="flex-1 text-left pl-6">
                             <span className="block text-blue-600 font-bold mb-1">SMARTCAM</span>
-                            <h1 className="text-6xl font-bold mb-4 text-900">Giải pháp giám sát <br /><span className="text-primary">thông minh</span></h1>
+                            <h1 className="text-6xl font-bold mb-4 text-900">
+                                Giải pháp giám sát <br />
+                                <span className="text-primary">thông minh</span>
+                            </h1>
                             <p className="mt-0 mb-4 text-700 line-height-3 text-xl">Hệ thống camera an ninh thông minh với khả năng phân tích AI tiên tiến, giúp bảo vệ ngôi nhà và doanh nghiệp của bạn.</p>
-                            
+
                             <div className="flex gap-3 mt-5">
                                 <Button label="Đăng nhập" icon="pi pi-user" onClick={handleLogin} className="p-button-raised p-button-rounded" />
                                 <Button label="Tìm hiểu thêm" icon="pi pi-info-circle" className="p-button-outlined p-button-rounded" onClick={() => document.getElementById('camera-section')?.scrollIntoView({ behavior: 'smooth' })} />
                             </div>
                         </div>
-                        
+
                         <div className="flex-1 relative">
                             <div className="video-container shadow-8 border-round-xl overflow-hidden">
-                                <img 
-                                    src="/layout/images/preview.jpg" 
-                                    alt="Camera Preview" 
-                                    className="object-cover" 
-                                    style={{ width: '100%', height: '100%' }}
-                                />
+                                <img src="/layout/images/preview.jpg" alt="Camera Preview" className="object-cover" style={{ width: '100%', height: '100%' }} />
                                 <div className="absolute bottom-0 left-0 right-0 flex justify-content-between align-items-center p-3 bg-black-alpha-50">
                                     <div className="flex align-items-center gap-2">
                                         <Badge value="DEMO" severity="info" />
@@ -353,7 +349,7 @@ export default function GuestPage() {
                     </div>
                 </div>
             </section>
-            
+
             {/* Camera Section */}
             <section id="camera-section" className="py-6 surface-section">
                 <div className="container mx-auto px-4">
@@ -361,26 +357,24 @@ export default function GuestPage() {
                         <h2 className="text-4xl font-bold mb-3 text-900">Hệ thống giám sát trực tiếp</h2>
                         <p className="text-xl text-700 line-height-3 mb-5">Xem camera trực tiếp và quản lý hệ thống giám sát của bạn</p>
                     </div>
-                    
+
                     <div className="grid grid-nogutter">
                         <div className="col-12 mx-auto" style={{ maxWidth: '1000px' }}>
                             {/* Camera Control Bar */}
                             <div className="flex justify-content-between align-items-center mb-2">
                                 <div className="flex align-items-center">
-                                    <Badge value={isConnected ? "ONLINE" : "OFFLINE"} 
-                                           severity={isConnected ? "success" : "danger"} 
-                                           className="mr-2" />
-                                    <span className="font-medium">{isLoading ? "Đang kết nối..." : isConnected ? "Kết nối thành công" : "Mất kết nối"}</span>
+                                    <Badge value={isConnected ? 'ONLINE' : 'OFFLINE'} severity={isConnected ? 'success' : 'danger'} className="mr-2" />
+                                    <span className="font-medium">{isLoading ? 'Đang kết nối...' : isConnected ? 'Kết nối thành công' : 'Mất kết nối'}</span>
                                 </div>
-                                <Button 
-                                    icon={showLogs ? "pi pi-times" : "pi pi-list"} 
-                                    className="p-button-rounded p-button-text p-button-sm" 
+                                <Button
+                                    icon={showLogs ? 'pi pi-times' : 'pi pi-list'}
+                                    className="p-button-rounded p-button-text p-button-sm"
                                     onClick={() => setShowLogs(!showLogs)}
-                                    tooltip={showLogs ? "Ẩn nhật ký" : "Hiện nhật ký"}
+                                    tooltip={showLogs ? 'Ẩn nhật ký' : 'Hiện nhật ký'}
                                     tooltipOptions={{ position: 'left' }}
                                 />
                             </div>
-                            
+
                             {/* Logs Panel (conditionally rendered) */}
                             {showLogs && (
                                 <div className="mb-3 surface-card p-3 border-round shadow-2 overflow-y-auto" style={{ maxHeight: '200px' }}>
@@ -388,12 +382,7 @@ export default function GuestPage() {
                                     {logs.length > 0 ? (
                                         <ul className="list-none p-0 m-0">
                                             {logs.map((log, idx) => (
-                                                <li key={idx} className={`mb-1 text-sm ${
-                                                    log.type === 'error' ? 'text-red-500' : 
-                                                    log.type === 'warning' ? 'text-orange-500' : 
-                                                    log.type === 'success' ? 'text-green-500' : 
-                                                    'text-blue-500'
-                                                }`}>
+                                                <li key={idx} className={`mb-1 text-sm ${log.type === 'error' ? 'text-red-500' : log.type === 'warning' ? 'text-orange-500' : log.type === 'success' ? 'text-green-500' : 'text-blue-500'}`}>
                                                     <span className="font-medium">[{log.timestamp}]</span> {log.message}
                                                 </li>
                                             ))}
@@ -403,7 +392,7 @@ export default function GuestPage() {
                                     )}
                                 </div>
                             )}
-                            
+
                             {/* Main Camera View */}
                             <div className="video-container shadow-8 border-round-xl overflow-hidden mb-3 relative">
                                 <div className={`camera-transition-overlay ${cameraTransition ? 'active' : ''}`}></div>
@@ -452,7 +441,7 @@ export default function GuestPage() {
                                                     onLoad={(e) => {
                                                         addLog('Đã tải feed video thành công', 'success');
                                                         setIsConnected(true);
-                                                        setIsLoading(false); 
+                                                        setIsLoading(false);
                                                         setError(null);
                                                     }}
                                                     crossOrigin="anonymous"
@@ -461,53 +450,41 @@ export default function GuestPage() {
                                             )
                                         ) : (
                                             // For other cameras, just show the static image
-                                            <img
-                                                src={cameras[activeCamera].url}
-                                                alt={`Camera ${activeCamera + 1}`}
-                                                className="w-full h-full object-cover"
-                                            />
+                                            <img src={cameras[activeCamera].url} alt={`Camera ${activeCamera + 1}`} className="w-full h-full object-cover" />
                                         )}
                                     </div>
                                 )}
-                                
+
                                 <div className="absolute bottom-0 left-0 right-0 flex justify-content-between align-items-center p-3 bg-black-alpha-50">
                                     <div className="flex align-items-center gap-2">
-                                        <Badge value={isConnected ? "LIVE" : "OFFLINE"} severity={isConnected ? "success" : "danger"} />
+                                        <Badge value={isConnected ? 'LIVE' : 'OFFLINE'} severity={isConnected ? 'success' : 'danger'} />
                                         <span className="text-white font-medium">{cameras[activeCamera].name}</span>
                                     </div>
                                     <div className="flex gap-2">
                                         {activeCamera === 0 && (
                                             <Button
-                                                icon={useIframeApproach ? "pi pi-image" : "pi pi-window-maximize"}
+                                                icon={useIframeApproach ? 'pi pi-image' : 'pi pi-window-maximize'}
                                                 className="p-button-rounded p-button-text p-button-sm text-white"
                                                 onClick={() => setUseIframeApproach(!useIframeApproach)}
-                                                tooltip={useIframeApproach ? "Chuyển sang chế độ hình ảnh" : "Chuyển sang chế độ iframe"}
+                                                tooltip={useIframeApproach ? 'Chuyển sang chế độ hình ảnh' : 'Chuyển sang chế độ iframe'}
                                                 tooltipOptions={{ position: 'top' }}
                                             />
                                         )}
-                                        <Button
-                                            icon="pi pi-refresh"
-                                            className="p-button-rounded p-button-text p-button-sm text-white"
-                                            onClick={retryLoadingImage}
-                                        />
+                                        <Button icon="pi pi-refresh" className="p-button-rounded p-button-text p-button-sm text-white" onClick={retryLoadingImage} />
                                     </div>
                                 </div>
                             </div>
-                            
+
                             {/* Secondary Cameras */}
                             <div className="grid grid-nogutter">
                                 {cameras.slice(1).map((camera, index) => (
                                     <div key={camera.id} className="col-4 p-1">
-                                        <div 
+                                        <div
                                             className={`secondary-camera-container border-round-lg overflow-hidden cursor-pointer shadow-2 hover:shadow-5 ${activeCamera === index + 1 ? 'active-camera' : ''}`}
                                             onClick={() => handleCameraSwitch(index + 1)}
                                         >
                                             <div className="relative w-full h-full">
-                                                <img 
-                                                    src={camera.url} 
-                                                    alt={camera.name}
-                                                    className="w-full h-full object-cover blur-image"
-                                                />
+                                                <img src={camera.url} alt={camera.name} className="w-full h-full object-cover blur-image" />
                                                 <div className="absolute top-0 left-0 w-full h-full flex justify-content-center align-items-center camera-overlay">
                                                     <i className="pi pi-eye text-white text-4xl"></i>
                                                 </div>
@@ -526,7 +503,7 @@ export default function GuestPage() {
                     </div>
                 </div>
             </section>
-            
+
             {/* Features Section */}
             <section id="features" className="py-8 surface-section">
                 <div className="container mx-auto px-4">
@@ -534,7 +511,7 @@ export default function GuestPage() {
                         <h2 className="text-4xl font-bold mb-3 text-900">Tính năng nổi bật</h2>
                         <p className="text-xl text-700 line-height-3 mb-6">Khám phá các tính năng tiên tiến của hệ thống SmartCam</p>
                     </div>
-                    
+
                     <div className="grid grid-nogutter">
                         {features.map((feature, i) => (
                             <div key={i} className="col-12 md:col-6 lg:col-3 p-4">
@@ -550,7 +527,7 @@ export default function GuestPage() {
                     </div>
                 </div>
             </section>
-            
+
             {/* How It Works Section */}
             <section id="how-it-works" className="py-8 surface-0">
                 <div className="container mx-auto px-4">
@@ -558,28 +535,34 @@ export default function GuestPage() {
                         <h2 className="text-4xl font-bold mb-3 text-900">Cách thức hoạt động</h2>
                         <p className="text-xl text-700 line-height-3 mb-6">Quy trình đơn giản để bắt đầu sử dụng SmartCam</p>
                     </div>
-                    
+
                     <div className="flex justify-content-center">
                         <div className="w-full md:w-8">
-                            <Timeline value={events} align="alternate" className="customized-timeline" content={(item) => (
-                                <Card className="mb-3 surface-card shadow-2" title={item.status}>
-                                    <p className="text-700 line-height-3">
-                                        {item.date === 'Bước 1' && 'Kết nối camera của bạn với hệ thống SmartCam qua WiFi hoặc mạng có dây.'}
-                                        {item.date === 'Bước 2' && 'Tùy chỉnh các thiết lập camera và các tính năng thông báo theo nhu cầu của bạn.'}
-                                        {item.date === 'Bước 3' && 'Truy cập hệ thống từ xa thông qua ứng dụng web hoặc điện thoại di động.'}
-                                        {item.date === 'Bước 4' && 'Nhận thông báo tức thì khi có sự kiện bất thường được phát hiện.'}
-                                    </p>
-                                </Card>
-                            )} marker={(item) => (
-                                <span className="flex w-2rem h-2rem align-items-center justify-content-center text-white border-circle z-1" style={{ backgroundColor: item.color }}>
-                                    <i className={item.icon}></i>
-                                </span>
-                            )} />
+                            <Timeline
+                                value={events}
+                                align="alternate"
+                                className="customized-timeline"
+                                content={(item) => (
+                                    <Card className="mb-3 surface-card shadow-2" title={item.status}>
+                                        <p className="text-700 line-height-3">
+                                            {item.date === 'Bước 1' && 'Kết nối camera của bạn với hệ thống SmartCam qua WiFi hoặc mạng có dây.'}
+                                            {item.date === 'Bước 2' && 'Tùy chỉnh các thiết lập camera và các tính năng thông báo theo nhu cầu của bạn.'}
+                                            {item.date === 'Bước 3' && 'Truy cập hệ thống từ xa thông qua ứng dụng web hoặc điện thoại di động.'}
+                                            {item.date === 'Bước 4' && 'Nhận thông báo tức thì khi có sự kiện bất thường được phát hiện.'}
+                                        </p>
+                                    </Card>
+                                )}
+                                marker={(item) => (
+                                    <span className="flex w-2rem h-2rem align-items-center justify-content-center text-white border-circle z-1" style={{ backgroundColor: item.color }}>
+                                        <i className={item.icon}></i>
+                                    </span>
+                                )}
+                            />
                         </div>
                     </div>
                 </div>
             </section>
-            
+
             {/* CTA Section */}
             <section className="py-8 surface-900 text-center">
                 <div className="container mx-auto px-4">
@@ -588,7 +571,7 @@ export default function GuestPage() {
                     <Button label="Đăng nhập" icon="pi pi-sign-in" onClick={handleLogin} className="p-button-rounded p-button-lg" />
                 </div>
             </section>
-            
+
             {/* Footer */}
             <footer className="surface-section py-6 text-center">
                 <div className="container mx-auto px-4">
@@ -608,7 +591,7 @@ export default function GuestPage() {
                     </div>
                 </div>
             </footer>
-            
+
             {/* Custom Styles */}
             <style jsx>{`
                 .landing-page {

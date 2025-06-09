@@ -16,7 +16,7 @@ export const withPermissions = (WrappedComponent: any, requiredPermissions: stri
                 }
             }
         }, [user, requiredPermissions, router]);
-        
+
         const hasPermission = user && (user.grantAll || requiredPermissions.every((permission) => user.permissions.includes(permission)));
 
         if (!hasPermission) {

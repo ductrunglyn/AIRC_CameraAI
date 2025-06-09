@@ -2,7 +2,6 @@
 // import { InputText } from 'primereact/inputtext'
 // import React from 'react'
 
-
 // export default function TestNumber() {
 //   return (
 //     <div className="p-fluid" style={{ position: 'relative', minHeight: '60vh', paddingBottom: '40px' }}>
@@ -18,7 +17,6 @@
 //               </div>
 //             </div>
 //           </div>
-
 
 //         </div>
 //         <div className="col-12 md:col-6">

@@ -4,14 +4,14 @@ export const ListWorkstations = async () => {
     try {
         // Get authorization headers
         const headers = {
-            'Authorization': `Bearer ${localStorage.getItem('accessToken')}`,
-            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
+            'Content-Type': 'application/json'
         };
 
         // Send a GET request to the backend workstations endpoint
         const response = await fetch(`${NEXT_PUBLIC_API_BASE_URL}/workstations`, {
             method: 'GET',
-            headers,
+            headers
         });
 
         // Parse the response
@@ -26,7 +26,7 @@ export const ListWorkstations = async () => {
     } catch (error) {
         console.error('An error occurred while fetching workstations:', error);
     }
-}
+};
 
 type CreateWorkstation = {
     name: string;
@@ -35,17 +35,17 @@ type CreateWorkstation = {
 export const CreateWorkstation = async (workstation: CreateWorkstation) => {
     try {
         const headers = {
-            'Authorization': `Bearer ${localStorage.getItem('accessToken')}`,
-            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
+            'Content-Type': 'application/json'
         };
 
         console.log('Request Headers:', headers);
         console.log('Request Body:', JSON.stringify(workstation));
 
         const response = await fetch(`${NEXT_PUBLIC_API_BASE_URL}/workstations`, {
-            method: "POST",
+            method: 'POST',
             headers,
-            body: JSON.stringify(workstation),
+            body: JSON.stringify(workstation)
         });
 
         console.log('Response Status:', response.status);

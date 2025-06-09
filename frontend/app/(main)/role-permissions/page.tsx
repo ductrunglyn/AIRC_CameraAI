@@ -26,7 +26,7 @@ const RolePermissionTable = () => {
     const toast = React.useRef<Toast>(null);
     const [isSaved, setIsSaved] = useState(false);
     const breadcrumbHome = { icon: 'pi pi-home', to: '/' };
-    const breadcrumbItems = [{ label: 'Quản lý vai trò' },];
+    const breadcrumbItems = [{ label: 'Quản lý vai trò' }];
     const roleService = new RoleService();
     const permissionService = new PermissionService();
     const [newPermissionName, setNewPermissionName] = useState('');
@@ -41,7 +41,7 @@ const RolePermissionTable = () => {
                 const rolesData = response.data
                     .filter((role: any) => role.status !== false)
                     .map((role: any) => {
-                        const rolePermissions = role.grantAll ? permissions.map(p => p.name) : role.permissions;
+                        const rolePermissions = role.grantAll ? permissions.map((p) => p.name) : role.permissions;
                         return { ...role, permissions: rolePermissions };
                     });
                 setRoles(rolesData);
@@ -70,9 +70,9 @@ const RolePermissionTable = () => {
     useEffect(() => {
         const initializeSelectedPermissions = () => {
             const initialSelectedPermissions: Base.Permissions = {};
-            roles.forEach(role => {
+            roles.forEach((role) => {
                 if (role && role._id && role.permissions && Array.isArray(role.permissions)) {
-                    permissions.forEach(permission => {
+                    permissions.forEach((permission) => {
                         const key = `${role._id}-${permission._id}`;
                         initialSelectedPermissions[key] = role.grantAll || role.permissions.includes(permission._id);
                     });
@@ -87,16 +87,14 @@ const RolePermissionTable = () => {
     }, [roles, permissions]);
 
     const handlePermissionChange = (roleId: string, permissionId: string) => {
-        setRoles(prevRoles =>
-            prevRoles.map(role =>
+        setRoles((prevRoles) =>
+            prevRoles.map((role) =>
                 role._id === roleId
                     ? {
-                        ...role,
-                        permissions: role.permissions.includes(permissionId)
-                            ? role.permissions.filter((p: string) => p !== permissionId)
-                            : [...role.permissions, permissionId],
-                        grantAll: false // Khi thay đổi quyền, grantAll sẽ được đặt thành false
-                    }
+                          ...role,
+                          permissions: role.permissions.includes(permissionId) ? role.permissions.filter((p: string) => p !== permissionId) : [...role.permissions, permissionId],
+                          grantAll: false // Khi thay đổi quyền, grantAll sẽ được đặt thành false
+                      }
                     : role
             )
         );
@@ -133,10 +131,10 @@ const RolePermissionTable = () => {
             // Lấy danh sách vai trò mới nhất
             const updatedRolesResponse = await roleService.getRoles(1, 30);
             const updatedRoles = updatedRolesResponse.data
-                .filter((role: { status: boolean; }) => role.status !== false)
-                .map((role: { grantAll: any; permissions: any; }) => ({
+                .filter((role: { status: boolean }) => role.status !== false)
+                .map((role: { grantAll: any; permissions: any }) => ({
                     ...role,
-                    permissions: role.grantAll ? permissions.map(p => p.name) : role.permissions,
+                    permissions: role.grantAll ? permissions.map((p) => p.name) : role.permissions
                 }));
 
             // Cập nhật danh sách vai trò
@@ -177,12 +175,12 @@ const RolePermissionTable = () => {
             accept: async () => {
                 try {
                     const response = await roleService.changeRoleStatus(roleId, false);
-                    setRoles(roles.filter(role => role._id !== roleId));
+                    setRoles(roles.filter((role) => role._id !== roleId));
                     showToast('warn', 'Role Deactivated', `Role ${response.data.name} deactivated successfully`);
                 } catch (error) {
                     showToast('error', 'Error', 'Failed to deactivate role');
                 }
-            },
+            }
         });
     };
 
@@ -195,7 +193,7 @@ const RolePermissionTable = () => {
             message: `Are you sure you want to delete the permission ${permissionName}?`,
             header: 'Confirmation',
             icon: 'pi pi-exclamation-triangle',
-            accept: () => showToast('warn', 'Delete Permission', `Permission ${permissionName} deleted`),
+            accept: () => showToast('warn', 'Delete Permission', `Permission ${permissionName} deleted`)
         });
     };
 
@@ -204,7 +202,7 @@ const RolePermissionTable = () => {
             message: 'Do you want to save the changes?',
             header: 'Confirmation',
             icon: 'pi pi-exclamation-triangle',
-            accept: () => setIsSaved(true),
+            accept: () => setIsSaved(true)
         });
     };
 
@@ -256,29 +254,30 @@ const RolePermissionTable = () => {
                                         <GenericButton icon="pi pi-trash" className="p-button-rounded p-button-text p-button-secondary" onClick={() => onDeleteRole(role._id)} />
                                     </>
                                 }
-                                body={(permission) => (
-                                    <Checkbox
-                                        checked={!!selectedPermissions[`${role._id}-${permission._id}`]}
-                                        onChange={() => handlePermissionChange(role._id, permission._id)}
-                                    />
-                                )}
+                                body={(permission) => <Checkbox checked={!!selectedPermissions[`${role._id}-${permission._id}`]} onChange={() => handlePermissionChange(role._id, permission._id)} />}
                             />
                         ))}
                     </DataTable>
 
                     <div className="save-button-container">
-                        <GenericButton
-                            label="Lưu"
-                            className={`${isSaved ? 'p-button-success' : 'p-button-primary'} p-mt-3`}
-                            onClick={saveChanges}
-                        />
+                        <GenericButton label="Lưu" className={`${isSaved ? 'p-button-success' : 'p-button-primary'} p-mt-3`} onClick={saveChanges} />
                     </div>
                     <ConfirmDialog />
 
-                    <Dialog visible={roleDialog} style={{ width: '450px' }} header="Thêm vai trò" modal className="p-fluid" footer={<>
-                        <GenericButton label="Hủy" icon="pi pi-times" className="p-button-text" onClick={hideDialog} />
-                        <GenericButton label="Lưu" icon="pi pi-check" className="p-button-text" onClick={saveRole} />
-                    </>} onHide={hideDialog}>
+                    <Dialog
+                        visible={roleDialog}
+                        style={{ width: '450px' }}
+                        header="Thêm vai trò"
+                        modal
+                        className="p-fluid"
+                        footer={
+                            <>
+                                <GenericButton label="Hủy" icon="pi pi-times" className="p-button-text" onClick={hideDialog} />
+                                <GenericButton label="Lưu" icon="pi pi-check" className="p-button-text" onClick={saveRole} />
+                            </>
+                        }
+                        onHide={hideDialog}
+                    >
                         <div className="field">
                             <label htmlFor="roleName">Tên vai trò</label>
                             <InputText id="roleName" value={newRoleName} onChange={(e) => setNewRoleName(e.target.value)} required autoFocus />

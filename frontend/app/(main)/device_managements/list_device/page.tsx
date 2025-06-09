@@ -80,9 +80,9 @@ const CameraManagement = () => {
     const [alerts, setAlerts] = useState<AlertEvent[]>([]);
     const toast = useRef<Toast>(null);
 
-    const [urlChecked, setUrlChecked] = useState(false);    // Đã kiểm tra thành công chưa
-    const [urlChecking, setUrlChecking] = useState(false);  // Đang kiểm tra
-    const [urlValid, setUrlValid] = useState<null | boolean>(null); // null: chưa kiểm tra, 
+    const [urlChecked, setUrlChecked] = useState(false); // Đã kiểm tra thành công chưa
+    const [urlChecking, setUrlChecking] = useState(false); // Đang kiểm tra
+    const [urlValid, setUrlValid] = useState<null | boolean>(null); // null: chưa kiểm tra,
 
     const resolutionOptions = [
         { label: '1080p (Full HD)', value: '1080p' },
@@ -241,7 +241,6 @@ const CameraManagement = () => {
         setSelectedCamera(null);
     };
 
-    
     const handleInputChange = <K extends keyof CameraFormData>(key: K, value: CameraFormData[K]) => {
         setFormData({ ...formData, [key]: value });
         if (formErrors[key]) {
@@ -372,7 +371,6 @@ const CameraManagement = () => {
         const response = await axios.get(`http://localhost:5000/check_camera?camera_url=${encodeURIComponent(url)}`);
         return response.data.status === true;
     };
-    
 
     const updateCamera = async () => {
         if (validateForm() && editingCamera) {
@@ -503,10 +501,10 @@ const CameraManagement = () => {
 
     const statusBodyTemplate = (rowData: Camera) => {
         const statusConfig: { [key: string]: { label: string; className: string } } = {
-            'Active': { label: 'Hoạt động', className: 'bg-green-100 text-green-700' },
-            'Offline': { label: 'Không hoạt động', className: 'bg-red-100 text-gray-700' },
-            'Maintenance': { label: 'Đang bảo trì', className: 'bg-yellow-100 text-yellow-700' },
-            'Error': { label: 'Lỗi', className: 'bg-yellow-100 text-red-700' }
+            Active: { label: 'Hoạt động', className: 'bg-green-100 text-green-700' },
+            Offline: { label: 'Không hoạt động', className: 'bg-red-100 text-gray-700' },
+            Maintenance: { label: 'Đang bảo trì', className: 'bg-yellow-100 text-yellow-700' },
+            Error: { label: 'Lỗi', className: 'bg-yellow-100 text-red-700' }
         };
 
         if (!rowData.status) return <span>-</span>;
@@ -534,12 +532,7 @@ const CameraManagement = () => {
     const addDialogFooter = (
         <React.Fragment>
             <Button label="Hủy" icon="pi pi-times" outlined onClick={hideAddCameraDialog} />
-            <Button
-                label="Lưu"
-                icon="pi pi-check"
-                onClick={addCamera}
-                disabled={!urlChecked || urlValid !== true}
-            />
+            <Button label="Lưu" icon="pi pi-check" onClick={addCamera} disabled={!urlChecked || urlValid !== true} />
         </React.Fragment>
     );
 
@@ -735,7 +728,13 @@ const CameraManagement = () => {
                         </div>
                         <div className="field col-12">
                             <label htmlFor="edit_location">Địa điểm:</label>
-                            <InputText placeholder="Nhập vị trí lắp đặt camera" id="edit_location" value={formData.location_id} onChange={(e) => handleInputChange('location_id', e.target.value)} className={formErrors.location_id ? 'p-invalid' : ''} />
+                            <InputText
+                                placeholder="Nhập vị trí lắp đặt camera"
+                                id="edit_location"
+                                value={formData.location_id}
+                                onChange={(e) => handleInputChange('location_id', e.target.value)}
+                                className={formErrors.location_id ? 'p-invalid' : ''}
+                            />
                             {formErrors.location_id && <small className="p-error">{formErrors.location_id}</small>}
                         </div>
                         <div className="field col-12 md:col-6">
@@ -802,7 +801,9 @@ const CameraManagement = () => {
 
                                             {/* Thông tin camera ở dưới */}
                                             <div className="absolute bottom-0 left-0 right-0 p-3 bg-black-alpha-50 flex justify-content-between">
-                                                <span className="text-white">IP: {selectedCamera.ip_address}:{selectedCamera.port}</span>
+                                                <span className="text-white">
+                                                    IP: {selectedCamera.ip_address}:{selectedCamera.port}
+                                                </span>
                                                 <span className="text-white">Cập nhật: {selectedCamera.updated_at ? formatDate(selectedCamera.updated_at) : 'N/A'}</span>
                                             </div>
                                         </div>

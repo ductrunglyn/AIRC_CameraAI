@@ -9,15 +9,11 @@ class AuthService {
 
     async login(username: string, password: string): Promise<any> {
         try {
-            const response = await api.post(
-                `${this.baseUrl}/login`,
-                { username, password },
-                { withCredentials: true }
-            );
+            const response = await api.post(`${this.baseUrl}/login`, { username, password }, { withCredentials: true });
 
             return response.data;
         } catch (error) {
-            console.error("🚨 Error in AuthService.login:", error);
+            console.error('🚨 Error in AuthService.login:', error);
             throw error;
         }
     }
@@ -28,7 +24,7 @@ class AuthService {
 
             return response;
         } catch (error) {
-            console.error("🚨 Error in AuthService.logout:", error);
+            console.error('🚨 Error in AuthService.logout:', error);
             throw error;
         }
     }
