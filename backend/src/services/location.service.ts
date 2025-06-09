@@ -39,6 +39,14 @@ export class LocationService {
     return location;
   };
 
+  getLocationDropdown = async () => {
+    const locations = await this.locationRepository.findAll({}, 1, 1000);
+    return locations.map(location => ({
+      _id: location._id,
+      location_display: `${location.location_code} - ${location.location_name}`
+    }));
+  };
+
   createLocation = async (userId: any, locationData: z.infer<typeof CreateLocationSchema>) => {
     const { location_code } = locationData;
 

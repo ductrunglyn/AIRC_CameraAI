@@ -3,6 +3,8 @@ import { ICamera } from "../interfaces/camera.interface";
 import { CameraStatus } from "../enums/camera.enum";
 
 
+
+
 const CameraSchema = new Schema<ICamera>(
   {
     _id: { type: Schema.Types.ObjectId, auto: true },

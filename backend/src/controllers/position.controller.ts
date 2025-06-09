@@ -42,7 +42,16 @@ export class PositionController {
             success: true,
         });
     };
-    
+
+    getPositionDropdown = async (req: Request, res: Response): Promise<void> => {
+        const positions = await this.positionService.getPositionDropdown();
+
+        res.status(200).json({
+            data: positions,
+            success: true,
+        });
+    };
+
     createPosition = async (req: Request, res: Response): Promise<void> => {
         const userId = req.userData ? req.userData.userId : null;
 

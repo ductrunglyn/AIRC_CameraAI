@@ -39,6 +39,14 @@ export class PositionService {
     return position;
   };
 
+  getPositionDropdown = async () => { 
+    const positions = await this.positionRepository.findAll({}, 1, 1000);
+    return positions.map(position => ({
+      _id: position._id,
+      position_display: `${position.position_code} - ${position.position_name}`
+    }));
+  };
+
   createPosition = async (userId: any, positionData: z.infer<typeof CreatePositionSchema>) => {
     const { position_code } = positionData;
 

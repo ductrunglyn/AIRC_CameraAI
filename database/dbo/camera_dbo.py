@@ -13,13 +13,14 @@ sys.path.append(project_root)
 from patterns.base_dbo import BaseDBO
 
 class CameraDBO(BaseDBO):
-    camera_id: str
+    camera_code: str
+    camera_name: str
     ip_address: str
     port: int
-    connection_url: str
-    location: str
+    connection_string: str
     resolution: str
     fps: int
+    location_id: ObjectId
     status: str
     created_at: datetime = Field(default_factory=lambda: datetime.utcnow().replace(tzinfo=timezone.utc), frozen=True)
     updated_at: datetime = Field(default_factory=lambda: datetime.utcnow().replace(tzinfo=timezone.utc))
