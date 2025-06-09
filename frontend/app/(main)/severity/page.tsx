@@ -1,4 +1,5 @@
 import EntityPageTemplate from "@/layout/components/pages/EntityPageTemplate";
+import { useSuggestions } from "@/layout/hooks/useSuggestions";
 interface Severity {
     _id: string;
     severity_code: string;
@@ -10,6 +11,7 @@ interface Severity {
 }
 
 const LABEL = 'Severity';
+const PLURAL = 'Severities';
 const TITLE = 'Severities';
 const ENDPOINT = 'severities';
 const DELETE_IDENTIFIER = 'severity_code';
@@ -24,7 +26,7 @@ const cols = [
 const fields = [
     { key: 'severity_code' as keyof Severity, label: 'Severity Code', type: 'text', searchClassNames: ['col-4'], saveClassNames: ['col-4'] },
     { key: 'severity_name' as keyof Severity, label: 'Severity Name', type: 'text', searchClassNames: ['col-4'], saveClassNames: ['col-4'] },
-    { key: 'level' as keyof Severity, label: 'Level', type: 'text', subtype: 'number', searchClassNames: ['col-4'], saveClassNames: ['col-4'] },
+    { key: 'level' as keyof Severity, label: 'Level', type: 'autocomplete', subtype: 'number', searchClassNames: ['col-4'], saveClassNames: ['col-4'], suggestionEndpoint: 'severities'},
     { key: 'description' as keyof Severity, label: 'Description', type: 'textarea', searchClassNames: ['col-12'], saveClassNames: ['col-12'] }
 ];
 
@@ -32,6 +34,7 @@ const SeverityPage = () => {
     return (
         <EntityPageTemplate<Severity>
             label={LABEL}
+            plural={PLURAL}
             title={TITLE}
             cols={cols}
             fields={fields}

@@ -20,6 +20,11 @@ positionRouter.get(
 );
 
 positionRouter.get(
+    "/dropdown",
+    asyncHandler(positionController.getPositionDropdown)
+);
+
+positionRouter.get(
     "/:id",
     [
         // authMiddleware,

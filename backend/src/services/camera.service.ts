@@ -55,8 +55,34 @@ export class CameraService {
     }
 
     const total = await this.cameraRepository.count(filter);
-    const cameras = await this.cameraRepository.findAll(filter, page, limit);
-    return { total, cameras };
+    const cameras = await this.cameraRepository.findAll(filter, page, limit).populate("location_id", "location_code location_name");
+
+    const camerasWithLocation = cameras.map(camera => {
+      const cam = camera.toObject ? camera.toObject() : camera;
+    
+      let location_display = null;
+      let location_code = null;
+      let location_name = null;
+    
+      if (
+        cam.location_id &&
+        typeof cam.location_id === 'object' &&
+        'location_code' in cam.location_id &&
+        'location_name' in cam.location_id
+      ) {
+        location_code = cam.location_id.location_code;
+        location_name = cam.location_id.location_name;
+        location_display = `${location_code} - ${location_name}`;
+      } else { location_display = "Location does not exist or has been deleted."; }
+    
+      return {
+        ...cam,
+        location_id: cam.location_id && cam.location_id._id ? cam.location_id._id : cam.location_id,
+        location_display
+      };
+    });
+    
+    return { total, cameras: camerasWithLocation };
   };
 
   getCameraById = async (id: string) => {

@@ -13,14 +13,16 @@ sys.path.append(project_root)
 from patterns.base_dbo import BaseDBO
 
 class PersonDBO(BaseDBO):
-    person_id: str
+    id: Optional[ObjectId] = Field(alias="_id")
+    person_code: str
     full_name: str
     birth_date: datetime
-    email: str
+    gender: str
+    position_id: ObjectId
     phone_number: str
+    email: str
     address: str
-    position: str
-    lastest_img_version: int
+    latest_image_version: int
     created_at: datetime = Field(default_factory=lambda: datetime.utcnow().replace(tzinfo=timezone.utc), frozen=True)
     updated_at: datetime = Field(default_factory=lambda: datetime.utcnow().replace(tzinfo=timezone.utc))
 

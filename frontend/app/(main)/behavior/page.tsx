@@ -23,8 +23,8 @@ const cols = [
 
 const fields = [
     { key: 'behavior_code' as keyof Behavior, label: 'Behavior Code', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-6']},
-    { key: 'behavior_name' as keyof Behavior, label: 'Behavior Name', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-6'] },
-    { key: 'description' as keyof Behavior, label: 'Description', type: 'textarea', searchClassNames: ['col-12'], saveClassNames: ['col-12'] }
+    { key: 'behavior_name' as keyof Behavior, label: 'Behavior Name', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-6']},
+    { key: 'description' as keyof Behavior, label: 'Description', type:'textarea', searchClassNames: ['col-12'], saveClassNames: ['col-12']}
 ];
 
 const BehaviorPage = () => {
