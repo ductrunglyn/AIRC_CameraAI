@@ -7,6 +7,7 @@ import BadGatewayError from "../errors/bad-gateway.error";
 import BadRequestError from "../errors/bad-request.error";
 import { Gender } from "../enums/gender.enum";
 import { Types } from "mongoose";
+import dayjs from "dayjs";
 
 export class PersonService {
   private readonly personRepository: PersonRepository;
@@ -26,8 +27,47 @@ export class PersonService {
       filter.full_name = { $regex: filterParams.full_name, $options: "i" };
     }
 
+    // if (filterParams.birth_date) {
+    //   filter.birth_date = new Date(filterParams.birth_date);
+    // }
+
     if (filterParams.birth_date) {
-      filter.birth_date = new Date(filterParams.birth_date);
+      const input = filterParams.birth_date.trim();
+      let start: Date | null = null;
+      let end: Date | null = null;
+    
+      const fullDate = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+      const monthYear = /^(\d{2})\/(\d{4})$/;
+      const yearOnly = /^(\d{4})$/;
+      const dayMonth = /^(\d{2})\/(\d{2})$/;
+    
+      if (fullDate.test(input)) {
+        const [_, day, month, year] = input.match(fullDate)!;
+        const base = dayjs(`${year}-${month}-${day}`);
+        start = base.startOf('day').toDate();
+        end = base.endOf('day').toDate();
+        filter.birth_date = { $gte: start, $lte: end };
+      } else if (monthYear.test(input)) {
+        const [_, month, year] = input.match(monthYear)!;
+        const base = dayjs(`${year}-${month}-01`);
+        start = base.startOf('month').toDate();
+        end = base.endOf('month').toDate();
+        filter.birth_date = { $gte: start, $lte: end };
+      } else if (yearOnly.test(input)) {
+        const [_, year] = input.match(yearOnly)!;
+        const base = dayjs(`${year}-01-01`);
+        start = base.startOf('year').toDate();
+        end = base.endOf('year').toDate();
+        filter.birth_date = { $gte: start, $lte: end };
+      } else if (dayMonth.test(input)) {
+        const [_, day, month] = input.match(dayMonth)!;
+        filter.$expr = {
+          $and: [
+            { $eq: [{ $dayOfMonth: "$birth_date" }, parseInt(day)] },
+            { $eq: [{ $month: "$birth_date" }, parseInt(month)] },
+          ],
+        };
+      }
     }
     
     if (filterParams.gender && Object.values(Gender).includes(filterParams.gender as Gender)) {
