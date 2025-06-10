@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import axios from 'axios';
 import { Toast } from 'primereact/toast';
 import { useTranslation } from 'react-i18next';
 import { useToast } from './useToast';
 
-import { useForeignKey } from '../context/foreignkeycontext';
-import { Dropdown } from 'primereact/dropdown';
+import { fetchDropdownMap, clearDropdownCache } from '../utils/foreignKeyUtils';
 
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -36,13 +35,11 @@ interface useCrudOptions {
         update?: string;
         delete?: string;
     };
-    foreignKeys?:
-        | {
-              key: string;
-              endpoint: string;
-              displayField: string;
-          }[]
-        | undefined;
+    foreignKeys?: {
+        key: string;
+        endpoint: string;
+        displayField: string;
+    }[];
 }
 
 export function useCrud<T extends Record<string, any>>({ label, endpoint, toastRef = { current: null }, successMessage = {}, errorMessage = {}, foreignKeys }: useCrudOptions) {
@@ -51,14 +48,17 @@ export function useCrud<T extends Record<string, any>>({ label, endpoint, toastR
     const [loading, setLoading] = useState<boolean>(false);
     const [totalRecords, setTotalRecords] = useState<number>(0);
     const { showSuccess, showError } = useToast({ toastRef, t });
-    const { dropdownMap, fetchDropdown } = useForeignKey();
+    const dropdownCacheRef = useRef<Record<string, Record<string, string>>>({});
 
     const fetchData = async (page: number, limit: number, keywords?: Partial<T>) => {
         try {
             setLoading(true);
+
+            let finalKeywords: Record<string, any> = { ...keywords };
+
             let url = `${NEXT_PUBLIC_API_BASE_URL}/${endpoint}?page=${page}&limit=${limit}`;
-            if (keywords) {
-                Object.entries(keywords).forEach(([key, value]) => {
+            if (finalKeywords) {
+                Object.entries(finalKeywords).forEach(([key, value]) => {
                     if (value !== undefined && value !== '') {
                         url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
                     }
@@ -66,35 +66,27 @@ export function useCrud<T extends Record<string, any>>({ label, endpoint, toastR
             }
             const response = await axios.get<ApiResponse<T>>(url);
             if (response.data.success) {
-                let finalForeignKeys: { key: string; endpoint: string; displayField: string }[] | undefined = foreignKeys;
-                if (!finalForeignKeys || finalForeignKeys.length === 0) {
-                    const sample = response.data.data[0];
-                    if (sample) {
-                        finalForeignKeys = Object.keys(sample)
-                            .filter((key) => key.endsWith('_id') && key !== '_id')
-                            .map((key) => ({
-                                key,
-                                endpoint: key.replace('_id', 's'),
-                                displayField: key.replace('_id', '_display') // Default display field, can be customized
-                            }));
-                    }
-                    if (!finalForeignKeys || finalForeignKeys.length === 0) {
-                        setData(response.data.data);
-                        setTotalRecords(response.data.total);
-                        return;
-                    }
+                if (!foreignKeys || foreignKeys.length === 0) {
+                    setData(response.data.data);
+                    setTotalRecords(response.data.total);
+                    return;
                 }
 
                 const enriched: (T & Record<string, any>)[] = [...response.data.data];
                 await Promise.all(
-                    finalForeignKeys.map(async ({ endpoint, displayField }) => {
-                        await fetchDropdown(endpoint, displayField);
+                    foreignKeys.map(async ({ endpoint, displayField }) => {
+                        const cacheKey = `${endpoint}::${displayField}`;
+                        if (!dropdownCacheRef.current[cacheKey]) {
+                            const map = await fetchDropdownMap(endpoint, displayField);
+                            dropdownCacheRef.current[cacheKey] = map;
+                        }
                     })
                 );
                 const finalData = enriched.map((item) => {
                     const clone = { ...item };
-                    for (const { key, endpoint } of finalForeignKeys) {
-                        const map = dropdownMap[endpoint];
+                    for (const { key, endpoint, displayField } of foreignKeys) {
+                        const cacheKey = `${endpoint}::${displayField}`;
+                        const map = dropdownCacheRef.current[cacheKey];
                         const id = item[key];
                         if (map && id && map[id]) {
                             (clone as Record<string, any>)[`${key}_display`] = map[id];
@@ -122,6 +114,9 @@ export function useCrud<T extends Record<string, any>>({ label, endpoint, toastR
             const response = await axios[method](url, formData);
             if (response.data.success) {
                 showSuccess(formData._id ? successMessage.update ?? t('Update successful') : successMessage.create ?? t('Create successful'));
+                foreignKeys?.forEach(({ endpoint, displayField }) => {
+                    clearDropdownCache(endpoint, displayField);
+                });
                 return true;
             } else {
                 throw new Error(response.data.message || (formData._id ? 'Update failed' : 'Create failed'));
@@ -139,6 +134,9 @@ export function useCrud<T extends Record<string, any>>({ label, endpoint, toastR
             const response = await axios.delete(url);
             if (response.data.success) {
                 showSuccess(successMessage.delete ?? t('Delete successful'));
+                foreignKeys?.forEach(({ endpoint, displayField }) => {
+                    clearDropdownCache(endpoint, displayField);
+                });
                 return true;
             } else {
                 throw new Error(response.data.message || 'Delete failed');
