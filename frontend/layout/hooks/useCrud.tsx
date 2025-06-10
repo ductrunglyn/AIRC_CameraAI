@@ -17,7 +17,7 @@ interface ApiResponse<T> {
     message?: string;
 }
 
-interface useCrudOptions {
+interface useCrudOptions<T extends Record<string, any>>{
     label: string;
     endpoint: string;
     toastRef?: React.RefObject<Toast>;
@@ -33,14 +33,15 @@ interface useCrudOptions {
         update?: string;
         delete?: string;
     };
+    foreignKeys?: string[];
 }
 
-export function useCrud<T>({ label, endpoint, toastRef = {current: null}, successMessage = {}, errorMessage = {}}: useCrudOptions) {
+export function useCrud<T extends Record<string, any>>({ label, endpoint, toastRef = { current: null }, successMessage = {}, errorMessage = {}, foreignKeys = [] }: useCrudOptions<T extends Record<string, any> ? T : Record<string, any>>) {
     const { t } = useTranslation();
     const [data, setData] = useState<T[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
     const [totalRecords, setTotalRecords] = useState<number>(0);
-    const { showSuccess, showError } = useToast({toastRef, t});
+    const { showSuccess, showError } = useToast({ toastRef, t });
 
     const fetchData = async (page: number, limit: number, keywords?: Partial<T>) => {
         try {
@@ -55,8 +56,49 @@ export function useCrud<T>({ label, endpoint, toastRef = {current: null}, succes
             }
             const response = await axios.get<ApiResponse<T>>(url);
             if (response.data.success) {
-                setData(response.data.data);
-                setTotalRecords(response.data.total);
+                if (!foreignKeys) {
+                    setData(response.data.data);
+                    setTotalRecords(response.data.total);
+                } 
+                // else {
+                //     let enriched: (T & Record<string, any>)[] = [...response.data.data];
+                //     const dropdownMap: Record<string, any[]> = {};
+                //     await Promise.all(
+                //         foreignKeys.map(async (key) => {
+                //             const dropdownUrl = `${NEXT_PUBLIC_API_BASE_URL}/${key}/dropdown`;
+                //             try {
+                //                 const dropdownResponse = await axios.get(dropdownUrl);
+                //                 if (dropdownResponse.data.success) {
+                //                     dropdownMap[key] = dropdownResponse.data.data;
+                //                 } else {
+                //                     throw new Error(dropdownResponse.data.message || t('Fetch failed'));
+                //                 }
+                //             } catch (error) {
+                //                 showError(errorMessage.read ?? t('Fetch failed'));
+                //                 console.warn(`Failed to fetch ${key}/dropdown`, error);
+                //             }
+                //         })
+                //     );
+                //     enriched = enriched.map((item) => {
+                //         const clone = { ...item };
+                //         for (const key of foreignKeys) {
+                //             const list = dropdownMap[key];
+                //             if (Array.isArray(list)) {
+                //                 const match = list.find((entry: any) => entry._id === item[key as keyof T]);
+                //                 if (match) {
+                //                     const displayKey = Object.keys(match).find((k) => k !== '_id');
+                //                     if (displayKey) {
+                //                         clone[`${key}_display`] = match[displayKey];
+                //                     }
+                //                 }
+                //             }
+                //         }
+                //         return clone;
+                //     });
+                // }
+                // // Safely set the enriched data (casting is safe because UI just reads from it)
+                // setData(enriched as T[]);
+                // setTotalRecords(response.data.total);
             } else {
                 throw new Error(response.data.message || t('Fetch failed'));
             }
@@ -69,7 +111,7 @@ export function useCrud<T>({ label, endpoint, toastRef = {current: null}, succes
     };
 
     const saveData = async (formData: Partial<T> & { _id?: string }) => {
-        try{
+        try {
             const method = formData._id ? 'put' : 'post';
             const url = `${NEXT_PUBLIC_API_BASE_URL}/${endpoint}/${formData._id || ''}`;
             const response = await axios[method](url, formData);
@@ -79,9 +121,8 @@ export function useCrud<T>({ label, endpoint, toastRef = {current: null}, succes
             } else {
                 throw new Error(response.data.message || (formData._id ? 'Update failed' : 'Create failed'));
             }
-        }
-        catch (error) {
-            showError(formData._id ? errorMessage.update ?? t('Update failed' ): errorMessage.create ?? t('Create failed'));
+        } catch (error) {
+            showError(formData._id ? errorMessage.update ?? t('Update failed') : errorMessage.create ?? t('Create failed'));
             console.error(`Error while saving ${label}:`, error);
             return false;
         }
@@ -102,7 +143,7 @@ export function useCrud<T>({ label, endpoint, toastRef = {current: null}, succes
             console.error(`Error while deleting ${label}:`, error);
             return false;
         }
-    }
+    };
 
     return {
         data,
@@ -110,6 +151,6 @@ export function useCrud<T>({ label, endpoint, toastRef = {current: null}, succes
         totalRecords,
         fetchData,
         saveData,
-        deleteData,
-    }
+        deleteData
+    };
 }

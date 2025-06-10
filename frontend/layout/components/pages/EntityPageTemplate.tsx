@@ -28,9 +28,10 @@ interface EntityPageTemplateProps<T extends { _id?: string }> {
     endpoint: string;
     title: string;
     deleteIdentifier: keyof T;
+    foreignKeys?: string[];
 }
 
-function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fields, endpoint, title, deleteIdentifier}: EntityPageTemplateProps<T>){
+function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fields, endpoint, title, deleteIdentifier, foreignKeys}: EntityPageTemplateProps<T>){
     const { t } = useTranslation();
     const toast = useRef<any>(null);
     const crudOptions = {
@@ -48,7 +49,8 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
             create: `${t('Failed to add')} ${t(label)}`,
             update: `${t('Failed to update')} ${t(label)}`,
             delete: `${t('Failed to delete')} ${t(label)}`,
-        }
+        },
+        foreignKeys: foreignKeys || [],
     };
     const {
         data,
