@@ -131,10 +131,12 @@ def upload_video(video_queue):
             try:
                 response = cloudinary.uploader.upload(video_path, resource_type="video")
                 mp4_url = response["secure_url"].replace("/upload/", "/upload/f_auto/")
-
+                start_time_1 = time.time()
                 update_video(video_id, video_end_time, mp4_url, person_ids)
+                end_time_1 = time.time()
 
                 print(f"✅ Upload thành công: {video_path} → {mp4_url}")
+                print(f"Time taken for first request: {end_time_1 - start_time_1} seconds")
 
                 if AUTO_CLEANUP:
                     os.remove(video_path)

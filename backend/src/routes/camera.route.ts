@@ -25,6 +25,13 @@ cameraRouter.get(
     [],
     asyncHandler(cameraController.streamVideo)
 );
+
+cameraRouter.get(
+    "/dropdown",
+    [],
+    asyncHandler(cameraController.getCameraDropdown)
+);
+
 cameraRouter.get(
     "/:id",
     [

@@ -12,8 +12,8 @@ export class VideoController {
     }
 
     listAllVideos = async (req: Request, res: Response) => {
-        const { location, camera_id, start_time, end_time, has_detections, person_id, full_name } = req.query ;
-        const filterParams = { location, camera_id, start_time, end_time, has_detections, person_id, full_name };
+        const { video_code, video_url, start_time, end_time, camera_id, location_id } = req.query ;
+        const filterParams = { video_code, video_url, start_time, end_time, camera_id, location_id };
         const page = parseInt(req.query.page as string) || 1;
         const limit = parseInt(req.query.limit as string) || 10;
 

@@ -18,12 +18,20 @@ export class VideoService {
     listAllVideos = async (filterParams: any, page: number, limit: number) => {
         const filter: any = {};
 
-        if (filterParams.camera_id) {
-            filter["camera.camera_id"] = filterParams.camera_id;
+        if (filterParams.video_code) {
+            filter["video_code"] = filterParams.video_code;
         }
 
-        if (filterParams.location) {
-            filter["camera.location"] = { $regex: filterParams.location, $options: "i" };
+        if (filterParams.video_url) {
+            filter["video_url"] = filterParams.video_url;
+        }
+
+        if (filterParams.start_time) {
+            filter["start_time"] = filterParams.start_time;
+        }
+
+        if (filterParams.end_time) {
+            filter["end_time"] = filterParams.end_time;
         }
 
         if (filterParams.start_time && filterParams.end_time) {
@@ -31,31 +39,52 @@ export class VideoService {
             filter.end_time = { $lte: filterParams.end_time };
         }
 
-        if (filterParams.person_id) {
-            filter["person_list"] = {
-                $elemMatch: { person_id: filterParams.person_id }
-            };
-        }        
-
-        if (filterParams.full_name) {
-            filter["person_list"] = {
-                $elemMatch: {
-                    full_name: { $regex: filterParams.full_name, $options: 'i' }
-                }
-            };
+        if (filterParams.camera_id) {
+            filter["camera.camera_id"] = filterParams.camera_id;
         }
 
-        //...more filters
+        if (filterParams.location_id) {
+            filter["camera.location_id"] = filterParams.location_id;
+        }
 
         const total = await this.videoRepository.count();
 
-        const videos = await this.videoRepository.findAll(
-            filter,
-            page,
-            limit
-        );
+        const videos = await this.videoRepository.findAll(filter, page, limit)
+
+        const videosWithCameraAndLocation = videos.map(video => {
+          const vid = video.toObject ? video.toObject() : video;
+
+          const camera = vid.camera || {};
+          const location = camera.location || {};
+
+          const camera_display = camera.camera_code && camera.camera_name
+          ? `${camera.camera_code} - ${camera.camera_name}`
+          : "Camera does not exist or has been deleted.";
+
+          const location_display = location.location_code && location.location_name
+          ? `${location.location_code} - ${location.location_name}`
+          : "Location does not exist or has been deleted.";
+
+          const locationData = {
+            ...location,
+            location_id: location?._id || location?.location_id || null,
+            location_display
+          };
+        
+          const cameraData = {
+            ...camera,
+            camera_id: camera?._id || camera?.camera_id || null,
+            camera_display,
+            location: locationData
+          };
+
+          return {
+            ...vid,
+            camera: cameraData,
+          };
+        });
     
-        return { total, videos };
+        return { total, videos: videosWithCameraAndLocation };
     };
 
     getVideoById = async (id: string) => {
@@ -63,21 +92,6 @@ export class VideoService {
 
         return { video };
     };
-
-    // updateVideo = async (userId: any, id: string, videoData: any) => {
-    //     // Thêm trường updatedBy để lưu người cập nhật
-    //     const dataToUpdate = {
-    //       ...videoData,
-    //     //   updatedBy: userId,
-    //     };
-      
-    //     // Cập nhật video theo _id
-    //     const updatedVideo = await this.videoRepository.updateById(id, dataToUpdate);
-      
-    //     if (!updatedVideo) throw new Error("Video not found");
-      
-    //     return updatedVideo;
-    //   };
 
     updateVideo = async (userId: any, id: string, videoData: any) => {
         // 1. Resolve camera

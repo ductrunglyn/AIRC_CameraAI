@@ -1,20 +1,34 @@
-from bson import ObjectId
-from modules.storage.save_metadata import create_video, update_video
-from datetime import datetime, timezone
+import requests
+import time
 
-# video_id = create_video(
-#         start_time=datetime.utcnow().replace(tzinfo=timezone.utc),
-#         end_time=datetime.utcnow().replace(tzinfo=timezone.utc),
-#         camera_id="683e767d07439f5864c1159d"
-#     )
-# print("Video saved with ID:", video_id)
+start_time_1 = time.time()
+url = "http://localhost:8080/api/severities"
 
-update_video(
-    video_id=ObjectId("68400b17796a173ba63496b8"),
-    end_time=datetime.utcnow().replace(tzinfo=timezone.utc),
-    video_url="https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    person_ids=["PER001", "PER002", "PER003"]
-    )
-print("Video updated successfully")
+payload = {
+    "severity_code" :"SEV099",
+    "severity_name": "Not thingggg",
+    "level": 0,
+    "description": "lord"
+}
 
+headers = {
+    "Content-Type": "application/json"  # Thông báo gửi JSON
+}
+end_time_1 = time.time()
+
+start_time_2 = time.time()
+response = requests.post(url, json=payload, headers=headers)
+end_time_2 = time.time()
+
+start_time_3 = time.time()
+if response.status_code == 200 or response.status_code == 201:
+    print(response.json())
+else:
+    print("Lỗi:", response.status_code)
+end_time_3 = time.time()
+
+print(f"Time taken for first request: {end_time_1 - start_time_1} seconds")
+print(f"Time taken for second request: {end_time_2 - start_time_2} seconds")
+print(f"Time taken for third request: {end_time_3 - start_time_3} seconds")
+print(f"Total time taken: {end_time_3 - start_time_1} seconds")
 

@@ -21,6 +21,12 @@ severityRouter.get(
 );
 
 severityRouter.get(
+    "/dropdown",
+    [],
+    asyncHandler(severityController.getSeverityDropdown)
+);
+
+severityRouter.get(
     "/:id",
     [
         // authMiddleware,
