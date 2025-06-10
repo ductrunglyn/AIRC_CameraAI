@@ -104,6 +104,14 @@ export class CameraController {
         });
     };
 
+    getCameraDropdown = async (req: Request, res: Response): Promise<void> => {
+        const cameras = await this.cameraService.getCameraDropdown();
+
+        res.status(200).json({
+            data: cameras,
+            success: true,
+        });
+    };
     
     createCamera = async (req: Request, res: Response): Promise<void> => {
         const userId = req.userData ? req.userData.userId : null;

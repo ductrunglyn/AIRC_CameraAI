@@ -92,6 +92,14 @@ export class CameraService {
     }
     return camera;
   };
+  
+  getCameraDropdown = async () => {
+    const cameras = await this.cameraRepository.findAll({}, 1, 1000);
+    return cameras.map(camera => ({
+      _id: camera._id,
+      camera_display: `${camera.camera_code} - ${camera.camera_name}`
+    }));
+  };
 
   createCamera = async (userId: any, cameraData: z.infer<typeof CreateCameraSchema>) => {
     const { camera_code, ip_address, connection_string, location_id } = cameraData;

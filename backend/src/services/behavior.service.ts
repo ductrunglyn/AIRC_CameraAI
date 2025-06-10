@@ -39,6 +39,14 @@ export class BehaviorService {
     return behavior;
   };
 
+  getBehaviorDropdown = async () => {
+    const behaviors = await this.behaviorRepository.findAll({}, 1, 1000);
+    return behaviors.map(behavior => ({
+      _id: behavior._id,
+      behavior_display: `${behavior.behavior_code} - ${behavior.behavior_name}`
+    }));
+  };
+
   createBehavior = async (userId: any, behaviorData: z.infer<typeof CreateBehaviorSchema>) => {
     const { behavior_code } = behaviorData;
 

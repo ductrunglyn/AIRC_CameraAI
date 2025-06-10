@@ -246,7 +246,7 @@ const addCameras = async () => {
     const cameras = [
         {
             camera_code: "CAM001",
-            camera_name: "AIRC Lab - Camera 1",
+            camera_name: "AIRC Lab",
             ip_address: "192.168.1.10",
             port: 8080,
             connection_string: "192.168.1.10:8080",
@@ -257,7 +257,7 @@ const addCameras = async () => {
         },
         {
             camera_code: "CAM002",
-            camera_name: "Central Server Room - Camera 1",
+            camera_name: "Central Server Room",
             ip_address: "192.168.1.11",
             port: 8081,
             connection_string: "192.168.1.11:8081",
@@ -268,7 +268,7 @@ const addCameras = async () => {
         },
         {
             camera_code: "CAM003",
-            camera_name: "Staff Parking Lot - Camera 1",
+            camera_name: "Staff Parking Lot",
             ip_address: "192.168.1.12",
             port: 8082,
             connection_string: "192.168.1.12:8082",
@@ -279,7 +279,7 @@ const addCameras = async () => {
         },
         {
             camera_code: "CAM004",
-            camera_name: "Main Building Lobby - Camera 1",
+            camera_name: "Main Building Lobby",
             ip_address: "192.168.1.13",
             port: 8083,
             connection_string: "192.168.1.13:8083",
@@ -290,7 +290,7 @@ const addCameras = async () => {
         },
         {
             camera_code: "CAM005",
-            camera_name: "Specialized Equipment Room - Camera 1",
+            camera_name: "Specialized Equipment Room",
             ip_address: "192.168.1.14",
             port: 8084,
             connection_string: "192.168.1.14:8084",
@@ -301,7 +301,7 @@ const addCameras = async () => {
         },
         {
             camera_code: "CAM006",
-            camera_name: "Data Storage Room - Camera 1",
+            camera_name: "Data Storage Room",
             ip_address: "192.168.1.15",
             port: 8085,
             connection_string: "192.168.1.15:8085",

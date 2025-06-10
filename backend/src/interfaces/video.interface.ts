@@ -1,7 +1,7 @@
 import { Types } from "mongoose";
 
 export interface ICameraInVideo {
-    camera_id?: string;
+    camera_id?: Types.ObjectId;
     camera_code?: string;
     camera_name?: string;
     camera_last_update_at?: Date;
@@ -9,7 +9,7 @@ export interface ICameraInVideo {
 }
 
 export interface ILocationInVideo {
-    location_id?: string;
+    location_id?: Types.ObjectId;
     location_code?: string;
     location_name?: string;
     location_last_update_at?: Date;

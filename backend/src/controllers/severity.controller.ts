@@ -42,6 +42,15 @@ export class SeverityController {
             success: true,
         });
     };
+
+    getSeverityDropdown = async (req: Request, res: Response): Promise<void> => {
+        const severities = await this.severityService.getSeverityDropdown();
+
+        res.status(200).json({
+            data: severities,
+            success: true,
+        });
+    };
     
     createSeverity = async (req: Request, res: Response): Promise<void> => {
         const userId = req.userData ? req.userData.userId : null;

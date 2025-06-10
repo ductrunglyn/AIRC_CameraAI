@@ -20,6 +20,12 @@ behaviorRouter.get(
 );
 
 behaviorRouter.get(
+    "/dropdown",
+    [],
+    asyncHandler(behaviorController.getBehaviorDropdown)
+);
+
+behaviorRouter.get(
     "/:id",
     [
         // authMiddleware,

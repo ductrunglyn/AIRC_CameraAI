@@ -43,6 +43,14 @@ export class SeverityService {
     return severity;
   };
 
+  getSeverityDropdown = async () => {
+    const severities = await this.severityRepository.findAll({}, 1, 1000);
+    return severities.map(severity => ({
+      _id: severity._id,
+      severity_display: `${severity.severity_code} - ${severity.severity_name}`
+    }));
+  };
+
   createSeverity = async (userId: any, severityData: z.infer<typeof CreateSeveritySchema>) => {
     const { severity_code } = severityData;
 

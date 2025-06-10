@@ -42,6 +42,15 @@ export class BehaviorController {
             success: true,
         });
     };
+
+    getBehaviorDropdown = async (req: Request, res: Response): Promise<void> => {
+        const behaviors = await this.behaviorService.getBehaviorDropdown();
+
+        res.status(200).json({
+            data: behaviors,
+            success: true,
+        });
+    };
     
     createBehavior = async (req: Request, res: Response): Promise<void> => {
         const userId = req.userData ? req.userData.userId : null;
