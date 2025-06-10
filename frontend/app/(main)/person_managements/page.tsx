@@ -32,7 +32,7 @@ const cols = [
     { field: 'email', header: 'Email', style: { minWidth: '14rem' } },
     { field: 'phone_number', header: 'Phone Number', style: { minWidth: '10rem' } },
     { field: 'address', header: 'Address', style: { minWidth: '14rem' } },
-    { field: 'position_id', header: 'Position ID', sortable: true, style: { minWidth: '10rem' } },
+    { field: 'position_display', header: 'Position', style: { minWidth: '10rem' } },
     { field: 'latest_image_version', header: 'Image Version', sortable: true, style: { minWidth: '5rem' }, className: 'text-center' }
 ];
 
@@ -56,7 +56,24 @@ const PersonManagements = () => {
         { key: 'latest_image_version' as keyof Person, label: 'Latest Image Version', type: 'text', subtype: 'number', searchClassNames: ['col-3'], saveClassNames: ['col-12'] }
     ];
 
-    return <EntityPageTemplate<Person> label={LABEL} plural={PLURAL} title={TITLE} cols={cols} fields={fields} endpoint={endpoint} deleteIdentifier={DELETE_IDENTIFIER} />;
+    return (
+        <EntityPageTemplate<Person>
+            label={LABEL}
+            plural={PLURAL}
+            title={TITLE}
+            cols={cols}
+            fields={fields}
+            endpoint={endpoint}
+            deleteIdentifier={DELETE_IDENTIFIER}
+            foreignKeys={[
+                {
+                    key: 'position_id',
+                    endpoint: 'positions',
+                    displayField: 'position_display'
+                }
+            ]}
+        />
+    );
 };
 
 export default PersonManagements;

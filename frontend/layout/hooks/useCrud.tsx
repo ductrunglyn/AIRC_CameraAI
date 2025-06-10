@@ -6,6 +6,9 @@ import { Toast } from 'primereact/toast';
 import { useTranslation } from 'react-i18next';
 import { useToast } from './useToast';
 
+import { useForeignKey } from '../context/foreignkeycontext';
+import { Dropdown } from 'primereact/dropdown';
+
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 interface ApiResponse<T> {
@@ -33,14 +36,22 @@ interface useCrudOptions {
         update?: string;
         delete?: string;
     };
+    foreignKeys?:
+        | {
+              key: string;
+              endpoint: string;
+              displayField: string;
+          }[]
+        | undefined;
 }
 
-export function useCrud<T>({ label, endpoint, toastRef = {current: null}, successMessage = {}, errorMessage = {}}: useCrudOptions) {
+export function useCrud<T extends Record<string, any>>({ label, endpoint, toastRef = { current: null }, successMessage = {}, errorMessage = {}, foreignKeys }: useCrudOptions) {
     const { t } = useTranslation();
     const [data, setData] = useState<T[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
     const [totalRecords, setTotalRecords] = useState<number>(0);
-    const { showSuccess, showError } = useToast({toastRef, t});
+    const { showSuccess, showError } = useToast({ toastRef, t });
+    const { dropdownMap, fetchDropdown } = useForeignKey();
 
     const fetchData = async (page: number, limit: number, keywords?: Partial<T>) => {
         try {
@@ -55,7 +66,43 @@ export function useCrud<T>({ label, endpoint, toastRef = {current: null}, succes
             }
             const response = await axios.get<ApiResponse<T>>(url);
             if (response.data.success) {
-                setData(response.data.data);
+                let finalForeignKeys: { key: string; endpoint: string; displayField: string }[] | undefined = foreignKeys;
+                if (!finalForeignKeys || finalForeignKeys.length === 0) {
+                    const sample = response.data.data[0];
+                    if (sample) {
+                        finalForeignKeys = Object.keys(sample)
+                            .filter((key) => key.endsWith('_id') && key !== '_id')
+                            .map((key) => ({
+                                key,
+                                endpoint: key.replace('_id', 's'),
+                                displayField: key.replace('_id', '_display') // Default display field, can be customized
+                            }));
+                    }
+                    if (!finalForeignKeys || finalForeignKeys.length === 0) {
+                        setData(response.data.data);
+                        setTotalRecords(response.data.total);
+                        return;
+                    }
+                }
+
+                const enriched: (T & Record<string, any>)[] = [...response.data.data];
+                await Promise.all(
+                    finalForeignKeys.map(async ({ endpoint, displayField }) => {
+                        await fetchDropdown(endpoint, displayField);
+                    })
+                );
+                const finalData = enriched.map((item) => {
+                    const clone = { ...item };
+                    for (const { key, endpoint } of finalForeignKeys) {
+                        const map = dropdownMap[endpoint];
+                        const id = item[key];
+                        if (map && id && map[id]) {
+                            (clone as Record<string, any>)[`${key}_display`] = map[id];
+                        }
+                    }
+                    return clone;
+                });
+                setData(finalData);
                 setTotalRecords(response.data.total);
             } else {
                 throw new Error(response.data.message || t('Fetch failed'));
@@ -69,7 +116,7 @@ export function useCrud<T>({ label, endpoint, toastRef = {current: null}, succes
     };
 
     const saveData = async (formData: Partial<T> & { _id?: string }) => {
-        try{
+        try {
             const method = formData._id ? 'put' : 'post';
             const url = `${NEXT_PUBLIC_API_BASE_URL}/${endpoint}/${formData._id || ''}`;
             const response = await axios[method](url, formData);
@@ -79,9 +126,8 @@ export function useCrud<T>({ label, endpoint, toastRef = {current: null}, succes
             } else {
                 throw new Error(response.data.message || (formData._id ? 'Update failed' : 'Create failed'));
             }
-        }
-        catch (error) {
-            showError(formData._id ? errorMessage.update ?? t('Update failed' ): errorMessage.create ?? t('Create failed'));
+        } catch (error) {
+            showError(formData._id ? errorMessage.update ?? t('Update failed') : errorMessage.create ?? t('Create failed'));
             console.error(`Error while saving ${label}:`, error);
             return false;
         }
@@ -102,7 +148,7 @@ export function useCrud<T>({ label, endpoint, toastRef = {current: null}, succes
             console.error(`Error while deleting ${label}:`, error);
             return false;
         }
-    }
+    };
 
     return {
         data,
@@ -110,6 +156,6 @@ export function useCrud<T>({ label, endpoint, toastRef = {current: null}, succes
         totalRecords,
         fetchData,
         saveData,
-        deleteData,
-    }
+        deleteData
+    };
 }
