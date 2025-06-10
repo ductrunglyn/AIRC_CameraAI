@@ -28,12 +28,17 @@ interface EntityPageTemplateProps<T extends { _id?: string }> {
     endpoint: string;
     title: string;
     deleteIdentifier: keyof T;
-    foreignKeys?: string[];
+    foreignKeys?: {
+        key: string;
+        endpoint: string;
+        displayField: string;
+    }[];
 }
 
 function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fields, endpoint, title, deleteIdentifier, foreignKeys}: EntityPageTemplateProps<T>){
     const { t } = useTranslation();
     const toast = useRef<any>(null);
+    if(!foreignKeys) foreignKeys = [];
     const crudOptions = {
         label: label,
         endpoint: endpoint,

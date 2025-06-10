@@ -6,6 +6,9 @@ import { Toast } from 'primereact/toast';
 import { useTranslation } from 'react-i18next';
 import { useToast } from './useToast';
 
+import { useForeignKey } from '../context/foreignkeycontext';
+import { Dropdown } from 'primereact/dropdown';
+
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 interface ApiResponse<T> {
@@ -17,7 +20,7 @@ interface ApiResponse<T> {
     message?: string;
 }
 
-interface useCrudOptions<T extends Record<string, any>>{
+interface useCrudOptions {
     label: string;
     endpoint: string;
     toastRef?: React.RefObject<Toast>;
@@ -33,15 +36,22 @@ interface useCrudOptions<T extends Record<string, any>>{
         update?: string;
         delete?: string;
     };
-    foreignKeys?: string[];
+    foreignKeys?:
+        | {
+              key: string;
+              endpoint: string;
+              displayField: string;
+          }[]
+        | undefined;
 }
 
-export function useCrud<T extends Record<string, any>>({ label, endpoint, toastRef = { current: null }, successMessage = {}, errorMessage = {}, foreignKeys = [] }: useCrudOptions<T extends Record<string, any> ? T : Record<string, any>>) {
+export function useCrud<T extends Record<string, any>>({ label, endpoint, toastRef = { current: null }, successMessage = {}, errorMessage = {}, foreignKeys }: useCrudOptions) {
     const { t } = useTranslation();
     const [data, setData] = useState<T[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
     const [totalRecords, setTotalRecords] = useState<number>(0);
     const { showSuccess, showError } = useToast({ toastRef, t });
+    const { dropdownMap, fetchDropdown } = useForeignKey();
 
     const fetchData = async (page: number, limit: number, keywords?: Partial<T>) => {
         try {
@@ -56,49 +66,44 @@ export function useCrud<T extends Record<string, any>>({ label, endpoint, toastR
             }
             const response = await axios.get<ApiResponse<T>>(url);
             if (response.data.success) {
-                if (!foreignKeys) {
-                    setData(response.data.data);
-                    setTotalRecords(response.data.total);
-                } 
-                // else {
-                //     let enriched: (T & Record<string, any>)[] = [...response.data.data];
-                //     const dropdownMap: Record<string, any[]> = {};
-                //     await Promise.all(
-                //         foreignKeys.map(async (key) => {
-                //             const dropdownUrl = `${NEXT_PUBLIC_API_BASE_URL}/${key}/dropdown`;
-                //             try {
-                //                 const dropdownResponse = await axios.get(dropdownUrl);
-                //                 if (dropdownResponse.data.success) {
-                //                     dropdownMap[key] = dropdownResponse.data.data;
-                //                 } else {
-                //                     throw new Error(dropdownResponse.data.message || t('Fetch failed'));
-                //                 }
-                //             } catch (error) {
-                //                 showError(errorMessage.read ?? t('Fetch failed'));
-                //                 console.warn(`Failed to fetch ${key}/dropdown`, error);
-                //             }
-                //         })
-                //     );
-                //     enriched = enriched.map((item) => {
-                //         const clone = { ...item };
-                //         for (const key of foreignKeys) {
-                //             const list = dropdownMap[key];
-                //             if (Array.isArray(list)) {
-                //                 const match = list.find((entry: any) => entry._id === item[key as keyof T]);
-                //                 if (match) {
-                //                     const displayKey = Object.keys(match).find((k) => k !== '_id');
-                //                     if (displayKey) {
-                //                         clone[`${key}_display`] = match[displayKey];
-                //                     }
-                //                 }
-                //             }
-                //         }
-                //         return clone;
-                //     });
-                // }
-                // // Safely set the enriched data (casting is safe because UI just reads from it)
-                // setData(enriched as T[]);
-                // setTotalRecords(response.data.total);
+                let finalForeignKeys: { key: string; endpoint: string; displayField: string }[] | undefined = foreignKeys;
+                if (!finalForeignKeys || finalForeignKeys.length === 0) {
+                    const sample = response.data.data[0];
+                    if (sample) {
+                        finalForeignKeys = Object.keys(sample)
+                            .filter((key) => key.endsWith('_id') && key !== '_id')
+                            .map((key) => ({
+                                key,
+                                endpoint: key.replace('_id', 's'),
+                                displayField: key.replace('_id', '_display') // Default display field, can be customized
+                            }));
+                    }
+                    if (!finalForeignKeys || finalForeignKeys.length === 0) {
+                        setData(response.data.data);
+                        setTotalRecords(response.data.total);
+                        return;
+                    }
+                }
+
+                const enriched: (T & Record<string, any>)[] = [...response.data.data];
+                await Promise.all(
+                    finalForeignKeys.map(async ({ endpoint, displayField }) => {
+                        await fetchDropdown(endpoint, displayField);
+                    })
+                );
+                const finalData = enriched.map((item) => {
+                    const clone = { ...item };
+                    for (const { key, endpoint } of finalForeignKeys) {
+                        const map = dropdownMap[endpoint];
+                        const id = item[key];
+                        if (map && id && map[id]) {
+                            (clone as Record<string, any>)[`${key}_display`] = map[id];
+                        }
+                    }
+                    return clone;
+                });
+                setData(finalData);
+                setTotalRecords(response.data.total);
             } else {
                 throw new Error(response.data.message || t('Fetch failed'));
             }

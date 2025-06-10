@@ -12,14 +12,6 @@ interface Camera {
     resolution: string;
     fps: number;
     status: string;
-    updated_at: string;
-}
-
-interface Behavior {
-    _id: string;
-    behavior_code: string;
-    behavior_name: string;
-    description: string;
     created_at: string;
     updated_at: string;
 }
@@ -35,7 +27,7 @@ const cols = [
     { field: 'ip_address', header: 'IP Address', style: { minWidth: '5rem' } },
     { field: 'port', header: 'Port', style: { minWidth: '5rem' } },
     { field: 'connection_string', header: 'URL String', style: { minWidth: '10rem' } },
-    { field: 'location_id', header: 'Location ID', style: { minWidth: '12rem' } },
+    { field: 'location_display', header: 'Location', style: { minWidth: '12rem' } },
     { field: 'resolution', header: 'Resolution', style: { minWidth: '7rem' } },
     { field: 'fps', header: 'FPS', style: { minWidth: '3rem' }, className: 'text-center', sortable: true },
     { field: 'status', header: 'Status', sortable: true, style: { minWidth: '5rem' } },
@@ -62,7 +54,23 @@ const CameraPage = () => {
         { key: 'status' as keyof Camera, label: 'Status', type: 'dropdown', options: statusOptions, searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
         { key: 'location_id' as keyof Camera, label: 'Location ID', type: 'text', searchClassNames: ['col-12'], saveClassNames: ['col-4'] }
     ];
-    return <EntityPageTemplate<Camera> label={LABEL} title={TITLE} cols={cols} fields={fields} endpoint={ENDPOINT} deleteIdentifier={DELETE_IDENTIFIER} />;
+    return (
+        <EntityPageTemplate<Camera>
+            label={LABEL}
+            title={TITLE}
+            cols={cols}
+            fields={fields}
+            endpoint={ENDPOINT}
+            deleteIdentifier={DELETE_IDENTIFIER}
+            foreignKeys={[
+                {
+                    key: 'location_id',
+                    endpoint: 'locations',
+                    displayField: 'location_display'
+                }
+            ]}
+        />
+    );
 };
 
 export default CameraPage;

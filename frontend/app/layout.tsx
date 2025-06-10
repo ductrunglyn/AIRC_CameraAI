@@ -6,6 +6,7 @@ import '../modules/base/styles/Base.scss';
 import { PrimeReactProvider } from 'primereact/api';
 import UserProvider from '@/layout/context/usercontext';
 import { LayoutProvider } from '@/layout/context/layoutcontext';
+import { ForeignKeyProvider } from '@/layout/context/foreignkeycontext';
 import '../i18n/i18n.tsx';
 interface RootLayoutProps {
     children: React.ReactNode;
@@ -21,7 +22,9 @@ export default function RootLayout({ children }: RootLayoutProps) {
             <body>
                 <PrimeReactProvider>
                     <UserProvider>
-                        <LayoutProvider>{children}</LayoutProvider>
+                        <LayoutProvider>
+                            <ForeignKeyProvider>{children}</ForeignKeyProvider>
+                        </LayoutProvider>
                     </UserProvider>
                 </PrimeReactProvider>
             </body>
