@@ -1,34 +1,32 @@
 import requests
 import time
+from datetime import datetime, timezone
 
-start_time_1 = time.time()
-url = "http://localhost:8080/api/severities"
 
-payload = {
-    "severity_code" :"SEV099",
-    "severity_name": "Not thingggg",
-    "level": 0,
-    "description": "lord"
+video_id = "6848fc793c79bf5c80e62ca1"
+url = f"http://localhost:8080/api/videos/{video_id}/metadata"
+
+# Dữ liệu metadata cần cập nhật
+data = {
+    "video_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "person_list": ["PER001"],
+    "end_time": "2023-01-01T00:00:00.000Z"
 }
 
+# Nếu có cần token:
 headers = {
-    "Content-Type": "application/json"  # Thông báo gửi JSON
+    "Content-Type": "application/json",
+    # "Authorization": "Bearer <your_token>"
 }
-end_time_1 = time.time()
 
-start_time_2 = time.time()
-response = requests.post(url, json=payload, headers=headers)
-end_time_2 = time.time()
+response = requests.put(url, json=data, headers=headers)
 
-start_time_3 = time.time()
-if response.status_code == 200 or response.status_code == 201:
-    print(response.json())
+
+if response.status_code == 200 or response.status_code == 204:
+    print("✅ Cập nhật thành công:", response.json())
+elif response.status_code == 400:
+    print("⚠️ Lỗi dữ liệu:", response.json())
 else:
-    print("Lỗi:", response.status_code)
-end_time_3 = time.time()
+    print(f"❌ Lỗi {response.status_code}: {response.text}")
 
-print(f"Time taken for first request: {end_time_1 - start_time_1} seconds")
-print(f"Time taken for second request: {end_time_2 - start_time_2} seconds")
-print(f"Time taken for third request: {end_time_3 - start_time_3} seconds")
-print(f"Total time taken: {end_time_3 - start_time_1} seconds")
 

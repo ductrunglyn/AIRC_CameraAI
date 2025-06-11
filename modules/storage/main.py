@@ -1,4 +1,6 @@
 import warnings
+
+import requests
 warnings.simplefilter("ignore")
 warnings.filterwarnings(
     "ignore",
@@ -131,12 +133,30 @@ def upload_video(video_queue):
             try:
                 response = cloudinary.uploader.upload(video_path, resource_type="video")
                 mp4_url = response["secure_url"].replace("/upload/", "/upload/f_auto/")
-                start_time_1 = time.time()
-                update_video(video_id, video_end_time, mp4_url, person_ids)
-                end_time_1 = time.time()
+                # start_time_1 = time.time()
+                # update_video(video_id, video_end_time, mp4_url, person_ids)
+                # end_time_1 = time.time()
+
+                
+                url = f"http://localhost:8080/api/videos/{video_id}/metadata"
+
+                # Dữ liệu metadata cần cập nhật
+                data = {
+                    "video_url": mp4_url,
+                    "person_list": person_ids,
+                    "end_time": video_end_time
+                }
+
+                # Nếu có cần token:
+                headers = {
+                    "Content-Type": "application/json",
+                    # "Authorization": "Bearer <your_token>"
+                }
+
+                response = requests.put(url, json=data, headers=headers)
 
                 print(f"✅ Upload thành công: {video_path} → {mp4_url}")
-                print(f"Time taken for first request: {end_time_1 - start_time_1} seconds")
+                # print(f"Time taken for first request: {end_time_1 - start_time_1} seconds")
 
                 if AUTO_CLEANUP:
                     os.remove(video_path)
@@ -180,13 +200,35 @@ def record_video(cap, video_queue, camera_id, duration):
     while True:
         print(f"🎥 Bắt đầu quay video {index}...")
         start_time = time.time()
+        video_start_time_str = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         video_start_time = datetime.utcnow().replace(tzinfo=timezone.utc)
-        video_id = create_video(
-            start_time=video_start_time, end_time=video_start_time, camera_id=camera_id
-        )
+        # video_id = create_video(
+        #     start_time=video_start_time, end_time=video_start_time, camera_id=camera_id
+        # )
+
+        url = "http://localhost:8080/api/videos"
+        data = {
+            "start_time": video_start_time_str,
+            "end_time": video_start_time_str,
+            "camera": {
+                "camera_id": camera_id
+            }
+        }
+        headers = {
+            "Content-Type": "application/json",
+            # "Authorization": f"Bearer {your_access_token}"  # Nếu cần
+        }
+        response = requests.post(url, json=data, headers=headers)
+        if response.status_code == 200:
+            video_id = response.json()["data"]["_id"]
+            print(f"✅ Video đã được tạo: {video_id}")
+        else:
+            # Xử lý lỗi
+            print("Error:", response.text)
+
         end_time = time.time()
         print("Time: ", end_time - start_time)
-        print("Save video: ", video_id)
+        # print("Save video: ", video_id)
 
         video_path = os.path.join(VIDEO_DIR, f"segment_{index}.mp4")
         out = cv2.VideoWriter(video_path, fourcc, approximate_fps, (width, height))
@@ -239,7 +281,7 @@ def record_video(cap, video_queue, camera_id, duration):
             # time.sleep(sleep_time)
 
         out.release()
-        video_end_time = datetime.utcnow().replace(tzinfo=timezone.utc)
+        video_end_time = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
         # print(f"✅ Video đã lưu: {video_path} (Frames có người: {len(frame_number_list)})")
         video_queue.put((video_id, video_end_time, video_path, person_ids, action_list))
