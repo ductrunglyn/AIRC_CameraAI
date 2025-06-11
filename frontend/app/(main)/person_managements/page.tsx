@@ -52,7 +52,7 @@ const PersonManagements = () => {
         { key: 'email' as keyof Person, label: 'Email', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
         { key: 'phone_number' as keyof Person, label: 'Phone Number', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
         { key: 'address' as keyof Person, label: 'Address', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
-        { key: 'position_id' as keyof Person, label: 'Position ID', type: 'text', searchClassNames: ['col-9'], saveClassNames: ['col-12'] },
+        { key: 'position_id' as keyof Person, label: 'Position', type: 'foreignkey', searchClassNames: ['col-9'], saveClassNames: ['col-12'], endpoint: 'positions', displayField: 'position_display' },
         { key: 'latest_image_version' as keyof Person, label: 'Latest Image Version', type: 'text', subtype: 'number', searchClassNames: ['col-3'], saveClassNames: ['col-12'] }
     ];
 

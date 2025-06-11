@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { format } from 'date-fns';
+import { format, parse, isValid } from 'date-fns';
 
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
@@ -11,6 +11,7 @@ import { useSuggestions } from '../../hooks/useSuggestions';
 
 import { SearchButtons } from './SearchButtons';
 import { FormButtons } from './FormButtons';
+import { ForeignKeySelect } from './ForeignKeySelect';
 
 // import "../../../styles/layout/layout.scss";
 
@@ -30,7 +31,11 @@ interface FieldConfig<T> {
     // For dropdown
     options?: { label: string; value: any }[];
     // For autocomplete
+    labelKey?: keyof T;
     debounceTime?: number;
+    // For foreign key
+    endpoint?: string;
+    displayField?: string;
 }
 
 interface SearchSectionProps<T> {
@@ -72,6 +77,20 @@ function SearchSection<T>({ label, endpoint, searchConfig, searchKeywords, setSe
         }
     };
 
+    // For calendar parsing
+    const parseFlexibleDate = (input: string): Date | null => {
+        const formats = ['dd/MM/yyyy', 'dd/MM', 'MM/yyyy', 'yyyy'];
+        for (const format of formats) {
+            const parsed = parse(input, format, new Date());
+            if (isValid(parsed)) return parsed;
+        }
+        return null;
+    };
+
+    const validateDateInput = (input: string): boolean => {
+        return parseFlexibleDate(input) !== null;
+    };
+
     return (
         <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
             <div className="grid p-fluid">
@@ -81,18 +100,6 @@ function SearchSection<T>({ label, endpoint, searchConfig, searchKeywords, setSe
                     return (
                         <div className={config.searchClassNames?.join(' ')} key={index}>
                             <label>{t(config.label)}</label>
-                            {/* {config.type === 'text' && (
-                                <InputText
-                                    type={config.subtype || 'text'}
-                                    onKeyDown={handleEnterKey}
-                                    value={String(value ?? '')}
-                                    onChange={(e) => setSearchKeywords({ ...searchKeywords, [kw]: e.target.value === '' ? undefined : config.subtype === 'number' ? parseInt(e.target.value) : e.target.value })}
-                                    style={config.searchStyle}
-                                />
-                            )}
-                            {config.type === 'textarea' && (
-                                <InputTextarea onKeyDown={handleEnterKey} value={String(value ?? '')} onChange={(e) => setSearchKeywords({ ...searchKeywords, [kw]: e.target.value })} autoResize style={config.searchStyle} />
-                            )} */}
                             {config.type === 'dropdown' && (
                                 <Dropdown
                                     onKeyDown={handleEnterKey}
@@ -103,23 +110,48 @@ function SearchSection<T>({ label, endpoint, searchConfig, searchKeywords, setSe
                                     style={config.searchStyle}
                                 />
                             )}
-                            {config.type === 'calendar' && (
-                                <Calendar
-                                    value={value ? new Date(String(value ?? '')) : null}
-                                    onChange={(e) => setSearchKeywords({ ...searchKeywords, [kw]: e.value ? format(e.value as Date, 'yyyy-MM-dd') : '' })}
-                                    placeholder={t(config.placeholder || 'Select a date')}
-                                    dateFormat="dd/mm/yy"
-                                    showIcon
-                                    showButtonBar
-                                    style={config.searchStyle}
-                                />
-                            )}
+                            {config.type === 'calendar' &&
+                                (() => {
+                                    const dateValue = parseFlexibleDate(String(value))
+                                    return (
+                                        // <Calendar
+                                        //     value={value ? parse(String(value ?? ''), 'dd/MM/yyyy', new Date()) : null}
+                                        //     onChange={(e) => setSearchKeywords({ ...searchKeywords, [kw]: e.value ? format(e.value as Date, 'dd/MM/yyyy') : '' })}
+                                        //     placeholder={t(config.placeholder || 'Select a date')}
+                                        //     dateFormat="dd/mm/yy"
+                                        //     showIcon
+                                        //     showButtonBar
+                                        //     style={config.searchStyle}
+                                        // />
+                                        <div>
+                                            <Calendar
+                                                value={value && parseFlexibleDate(String(value))}
+                                                className={`${!isValid(dateValue) && dateValue ? 'p-invalid' : ''}`}
+                                                onChange={(e) => {
+                                                    const raw = e.value;
+                                                    const dateStr = raw instanceof Date ? format(raw, 'dd/MM/yyyy') : '';
+                                                    setSearchKeywords({ ...searchKeywords, [kw]: dateStr });
+                                                }}
+                                                onBlur={(e) => {
+                                                    const isValid = validateDateInput(e.target.value);
+                                                }}
+                                                placeholder={t(config.placeholder || 'Select or type a date')}
+                                                dateFormat="dd/mm/yy"
+                                                showIcon
+                                                showButtonBar
+                                                style={config.searchStyle}
+                                            />
+                                            {!isValid(dateValue) && dateValue && <small className="p-error">{'Invalid date format. Please use dd/MM/yyyy, dd/MM, MM/yyyy, or yyyy'}</small>}
+                                        </div>
+                                    );
+                                })()}
                             {(config.type === 'text' || config.type === 'textarea' || config.type === 'autocomplete') &&
                                 (() => {
                                     // Use the useSuggestions hook for autocomplete
                                     const { results, setResults, loading, fetchSuggestions } = useSuggestions({
                                         endpoint: endpoint || String(label).toLowerCase(),
                                         searchKey: kw,
+                                        labelKey: config.labelKey || kw,
                                         valueKey: kw
                                     });
                                     // Check subtype validation
@@ -217,7 +249,6 @@ function SearchSection<T>({ label, endpoint, searchConfig, searchKeywords, setSe
                                         <div>
                                             <AutoComplete
                                                 className={`${!isValid(query) && isDirty ? 'p-invalid' : ''}`}
-                                                // className="textarea-autocomplete w-full"
                                                 onKeyDown={handleEnterKey}
                                                 value={query}
                                                 suggestions={results}
@@ -244,6 +275,18 @@ function SearchSection<T>({ label, endpoint, searchConfig, searchKeywords, setSe
                                         </div>
                                     );
                                 })()}
+                            {config.type === 'foreignkey' && (
+                                <ForeignKeySelect
+                                    value={String(value ?? '')}
+                                    onKeyDown={handleEnterKey}
+                                    onChange={(val) => setSearchKeywords({ ...searchKeywords, [kw]: val })}
+                                    onSelect={() => {
+                                        searchTriggerRef.current = true;
+                                    }}
+                                    endpoint={config.endpoint || `${String(kw).replace('_id', 's')}`}
+                                    displayField={config.displayField || `${String(kw).replace('_id', 'display')}`}
+                                />
+                            )}
                         </div>
                     );
                 })}
@@ -285,13 +328,21 @@ function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, sa
                             )}
                             {config.type === 'calendar' && (
                                 <Calendar
-                                    value={value ? new Date(String(value ?? '')) : null}
-                                    onChange={(e) => setFormData({ ...formData, [kw]: e.value ? format(e.value as Date, 'yyyy-MM-dd') : '' })}
+                                    value={value ? parse(String(value ?? ''), 'dd/MM/yyyy', new Date()) : null}
+                                    onChange={(e) => setFormData({ ...formData, [kw]: e.value ? format(e.value as Date, 'MM/dd/yyyy') : '' })}
                                     placeholder={t(config.placeholder || 'Select a date')}
                                     dateFormat="dd/mm/yy"
                                     showIcon
                                     showButtonBar
                                     style={config.saveStyle}
+                                />
+                            )}
+                            {config.type === 'foreignkey' && (
+                                <ForeignKeySelect
+                                    value={String(value ?? '')}
+                                    onChange={(val) => setFormData({ ...formData, [kw]: val })}
+                                    endpoint={config.endpoint || `${String(kw).replace('_id', 's')}`}
+                                    displayField={config.displayField || `${String(kw).replace('_id', 'display')}`}
                                 />
                             )}
                         </div>
