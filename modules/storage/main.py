@@ -8,7 +8,6 @@ warnings.filterwarnings(
     module="google.protobuf.symbol_database"
 )
 
-
 import cv2
 import os
 import time
@@ -30,6 +29,8 @@ from ..multi_task.multi_task_model_v3 import multy_task_model, load_models
 # Load biến môi trường
 load_dotenv()
 URL_CAM = os.getenv("URL_CAM")
+# Base URL của API Backend
+NEXT_PUBLIC_API_BASE_URL = os.getenv("NEXT_PUBLIC_API_BASE_URL")
 
 # Cấu hình Cloudinary
 cloudinary.config(
@@ -86,7 +87,7 @@ buffer_window = []
 def detect_multi_task(frame):
     try:
         list_id = []
-        out, name_f_e_list, face_boxes, name_action_list, person_boxes = (
+        out, name_f_e_list, face_boxes, name_action_list, person_boxes, person_infos = (
             multy_task_model(
                 frame,
                 model_face_person,
@@ -112,6 +113,8 @@ def detect_multi_task(frame):
                 list_id.append("PER005")
             else:
                 list_id.append("PER004")
+        
+        print("<-------------------person_infos--------------------->", person_infos)
 
         return list_id, name_action_list
     except Exception as e:
@@ -133,12 +136,8 @@ def upload_video(video_queue):
             try:
                 response = cloudinary.uploader.upload(video_path, resource_type="video")
                 mp4_url = response["secure_url"].replace("/upload/", "/upload/f_auto/")
-                # start_time_1 = time.time()
-                # update_video(video_id, video_end_time, mp4_url, person_ids)
-                # end_time_1 = time.time()
-
                 
-                url = f"http://localhost:8080/api/videos/{video_id}/metadata"
+                url = f"{NEXT_PUBLIC_API_BASE_URL}/videos/{video_id}/metadata"
 
                 # Dữ liệu metadata cần cập nhật
                 data = {
@@ -156,7 +155,6 @@ def upload_video(video_queue):
                 response = requests.put(url, json=data, headers=headers)
 
                 print(f"✅ Upload thành công: {video_path} → {mp4_url}")
-                # print(f"Time taken for first request: {end_time_1 - start_time_1} seconds")
 
                 if AUTO_CLEANUP:
                     os.remove(video_path)
@@ -170,27 +168,9 @@ def upload_video(video_queue):
         except queue.Empty:
             continue
 
-
-# def upload_frame(frame_queue):
-#     print("🚀 Bắt đầu upload frame...")
-#     while True:
-#         try:
-#             video_id, frame_number, timestamp, person_ids = frame_queue.get(timeout=1)
-#             if person_ids:
-#                 # 📥 Lưu frame vào database (dù có người hay không)
-#                 frame_data = create_frame(video_id=video_id, frame_number=frame_number, timestamp=timestamp, person_ids=person_ids)
-#                 save_frame(frame_data)
-#                 frame_queue.task_done()
-
-#         except queue.Empty:
-#             continue
-
-
 def record_video(cap, video_queue, camera_id, duration):
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    # Đặt FPS cố định, hoặc đo FPS thực tế nếu cần
-    desired_fps = cap.get(cv2.CAP_PROP_FPS) or 10
     approximate_fps = 10
     fourcc = cv2.VideoWriter_fourcc(*"mp4v")
 
@@ -199,14 +179,10 @@ def record_video(cap, video_queue, camera_id, duration):
     print("🔍 Đang tải mô hình nhận diện...")
     while True:
         print(f"🎥 Bắt đầu quay video {index}...")
-        start_time = time.time()
         video_start_time_str = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         video_start_time = datetime.utcnow().replace(tzinfo=timezone.utc)
-        # video_id = create_video(
-        #     start_time=video_start_time, end_time=video_start_time, camera_id=camera_id
-        # )
 
-        url = "http://localhost:8080/api/videos"
+        url = f"{NEXT_PUBLIC_API_BASE_URL}/videos"
         data = {
             "start_time": video_start_time_str,
             "end_time": video_start_time_str,
@@ -226,15 +202,11 @@ def record_video(cap, video_queue, camera_id, duration):
             # Xử lý lỗi
             print("Error:", response.text)
 
-        end_time = time.time()
-        print("Time: ", end_time - start_time)
-        # print("Save video: ", video_id)
-
         video_path = os.path.join(VIDEO_DIR, f"segment_{index}.mp4")
         out = cv2.VideoWriter(video_path, fourcc, approximate_fps, (width, height))
 
         seen = set()
-        person_list = {}  # Initialize as empty dictionary
+        person_list = {} 
         
         while (
             datetime.utcnow().replace(tzinfo=timezone.utc) - video_start_time
@@ -275,15 +247,10 @@ def record_video(cap, video_queue, camera_id, duration):
             )
 
             out.write(frame)
-            # Tính thời gian đã trôi qua và điều chỉnh thời gian chờ để đạt được FPS mong muốn
-            # elapsed_time = time.time() - frame_start_time
-            # sleep_time = max(0, (1.0 / desired_fps) - elapsed_time)
-            # time.sleep(sleep_time)
 
         out.release()
         video_end_time = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
-        # print(f"✅ Video đã lưu: {video_path} (Frames có người: {len(frame_number_list)})")
         video_queue.put((video_id, video_end_time, video_path, person_ids, action_list))
 
         index += 1
@@ -300,16 +267,10 @@ def main():
         print("✅ Đã mở camera")
 
     video_queue = queue.Queue()
-    # frame_queue = queue.Queue()
 
     upload_thread = threading.Thread(
         target=upload_video, args=(video_queue,), daemon=True
     )
     upload_thread.start()
-
-    # Luồng upload frame
-    # upload_frame_thread = threading.Thread(target=upload_frame, args=(frame_queue,), daemon=True)
-    # upload_frame_thread.start()
-    # print("thread upload frame")
 
     record_video(cap, video_queue, "683e767d07439f5864c1159d", 10)

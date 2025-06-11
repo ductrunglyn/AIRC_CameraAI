@@ -32,9 +32,9 @@ export class VideoService {
       }
 
       if (filterParams.start_time && filterParams.end_time) {
-          filter.start_time = { $gte: filterParams.start_time };
-          filter.end_time = { $lte: filterParams.end_time };
-      }
+        filter.start_time = { $gte: filterParams.start_time };
+        filter.end_time = { $lte: filterParams.end_time };
+    }
 
       if (filterParams.camera_id) {
           filter["camera.camera_id"] = filterParams.camera_id;
@@ -44,7 +44,7 @@ export class VideoService {
           filter["camera.location_id"] = filterParams.location_id;
       }
 
-      const total = await this.videoRepository.count();
+      const total = await this.videoRepository.count(filter);
 
       const videos = await this.videoRepository.findAll(filter, page, limit)
 
