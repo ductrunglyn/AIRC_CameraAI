@@ -7,14 +7,13 @@ import { Dialog } from 'primereact/dialog';
 import { Card } from 'primereact/card';
 import { Paginator } from 'primereact/paginator';
 import { Tag } from 'primereact/tag';
-import { ProgressSpinner } from 'primereact/progressspinner';
 import { Toast } from 'primereact/toast';
 import axios from 'axios';
-import { format } from 'date-fns';
-import { InputText } from 'primereact/inputtext';
+import { format, set } from 'date-fns';
 import { Dropdown } from 'primereact/dropdown';
 import { MultiSelect } from 'primereact/multiselect';
 import { useTranslation } from 'react-i18next';
+import { AutoComplete } from 'primereact/autocomplete';
 
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
@@ -23,9 +22,7 @@ import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
 import '../../../styles/layout/layout.scss';
 
-// import { Person } from '../person_managements/page'; // Assuming you have a Person type defined in your types folder
-// import { Behavior } from '../behavior/page';
-// import { Severity } from '../severity/page';
+import { SearchSection } from '../../../layout/components/pages/FormData';
 
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -46,22 +43,6 @@ interface Person {
     position: string;
     latest_image_version: number;
 }
-
-// interface Behavior {
-//     behavior_id: string;
-//     behavior_code: string;
-//     behavior_name: string;
-//     is_abnormal: Boolean;
-//     behavior_last_update_at: string;
-// }
-
-// interface Severity {
-//     severity_id: string;
-//     severity_code: string;
-//     severity_name: string;
-//     level: number;
-//     severity_last_update_at: string;
-// }
 
 interface PersonAppearance {
     _id: string;
@@ -118,6 +99,7 @@ interface ApiResponse {
 
 const VideoManagement = () => {
     const [videos, setVideos] = useState<VideoData[]>([]);
+    const [searchKeywords, setSearchKeywords] = useState<Partial<VideoData>>({});
     const [personMap, setPersonMap] = useState<Record<string, Person>>({});
     const [loading, setLoading] = useState<boolean>(true);
     const [totalRecords, setTotalRecords] = useState<number>(0);
@@ -142,7 +124,18 @@ const VideoManagement = () => {
     const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [videoToDelete, setVideoToDelete] = useState<VideoData | null>(null);
+    const [videoCodeSuggestions, setVideoCodeSuggestions] = useState<string[]>([]);
     const { t } = useTranslation();
+
+    const fields = [
+        { key: 'camera.camera_display', label: t('Camera'), type: 'text' },
+        { key: 'camera.location.location_display', label: t('Location'), type: 'text' }
+        // { key: 'start_time', label: t('Start Time'), type: 'text' },
+        // { key: 'end_time', label: t('End Time'), type : 'text' },
+        // { key: 'duration', label: t('Duration') },
+        // { key: 'people', label: t('People') },
+        // { key: 'status', label: t('Status') },
+    ];
 
     // Prepare behaviors for dropdown
     const behaviorOptions = Object.values(LABELS_ACTION).map((label) => ({
@@ -158,10 +151,18 @@ const VideoManagement = () => {
         fetchPeople();
     }, []);
 
-    const fetchVideos = async (page: number, limit: number) => {
+    const fetchVideos = async (page: number, limit: number, keywords?: Partial<VideoData>) => {
         try {
             setLoading(true);
-            const response = await axios.get<ApiResponse>(`${NEXT_PUBLIC_API_BASE_URL}/videos?page=${page}&limit=${limit}`);
+            let url = `${NEXT_PUBLIC_API_BASE_URL}/videos?page=${page}&limit=${limit}`;
+            if (keywords) {
+                Object.entries(keywords).forEach(([key, value]) => {
+                    if (value !== undefined && value !== '') {
+                        url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
+                    }
+                });
+            }
+            const response = await axios.get<ApiResponse>(url);
 
             if (response.data.success) {
                 setVideos(response.data.data);
@@ -430,30 +431,6 @@ const VideoManagement = () => {
                 }
                 onHide={hidePersonEditDialog}
             >
-                {/* <div className="grid p-fluid">
-                    <div className="col-12 mb-3">
-                        <label htmlFor="person" className="font-bold block mb-2">
-                            {t('Person')}
-                        </label>
-                        <Dropdown id="person" value={selectedPerson} options={availablePeople} onChange={(e) => setSelectedPerson(e.value)} optionLabel="full_name" placeholder={t('Choose a person')} className="w-full" filter />
-                    </div>
-                    <div className="col-12">
-                        <label htmlFor="behaviors" className="font-bold block mb-2">
-                            {t('Behavior')}
-                        </label>
-                        <MultiSelect
-                            id="behaviors"
-                            value={selectedBehaviors}
-                            options={behaviorOptions}
-                            onChange={(e) => setSelectedBehaviors(e.value)}
-                            optionLabel="label"
-                            optionValue="value"
-                            placeholder={t('Choose behavior(s)')}
-                            display="chip"
-                            className="w-full"
-                        />
-                    </div>
-                </div> */}
                 <div className="grid p-fluid">
                     <div className="col-12">
                         <label className="font-bold block mb-2">{t('Behavior')}</label>
@@ -681,20 +658,63 @@ const VideoManagement = () => {
         );
     };
 
+    // const onSearch = () => {
+    //     setCurrentPage(0);
+    //     fetchData(1, rowsPerPage, searchKeywords);
+    // };
+
+    // const getAll = () => {
+    //     setCurrentPage(0);
+    //     fetchData(1, rowsPerPage, {});
+    //     setSearchKeywords({});
+    // };
+
     return (
         <div className="main-layout">
             <Toast ref={toast} />
 
             <h1 className="text-3xl font-bold mb-4">{t('Video Management System')}</h1>
+            {/* <SearchSection label={'Video'} endpoint={'videos'} searchConfig={fields} searchKeywords={searchKeywords} setSearchKeywords={setSearchKeywords} onSearch={onSearch} no_add={true} getAll={getAll} t={t} /> */}
+            <div className="card mb-3">
+                <div className="grid p-fluid">
+                    <div className="col-4">
+                        <label>{t('Video Code')}</label>
+                        <AutoComplete
+                            value={searchKeywords.video_code || ''}
+                            suggestions={videoCodeSuggestions}
+                            completeMethod={(e) => {
+                                const q = e.query.toLowerCase();
+                                const filtered = videos.filter((v) => v.video_code.toLowerCase().includes(q)).map((v) => v.video_code);
+                                setVideoCodeSuggestions(filtered);
+                            }}
+                            onChange={(e) => setSearchKeywords({ ...searchKeywords, video_code: e.value })}
+                            // onSelect={(e) => {fetchVideos(1, rowsPerPage, searchKeywords)}}
+                            placeholder={t('Search by Video Code')}
+                        />
+                    </div>
+                    <div className="col-4 flex justify-content-end items-end gap-2 mt-4 ml-auto">
+                        <Button
+                            label={t('Clear Filters')}
+                            className="p-button-secondary mr-2 px-4 py-1"
+                            icon="pi pi-filter-slash"
+                            onClick={() => {
+                                setSearchKeywords({});
+                                fetchVideos(1, rowsPerPage, {});
+                            }}
+                        />
+                        <Button label={t('Search')} className="p-button-success mr-2 px-4 py-1" icon="pi pi-search" onClick={() => fetchVideos(1, rowsPerPage, searchKeywords)} />
+                    </div>
+                </div>
+            </div>
 
             <div className="card">
                 <DataTable value={videos} loading={loading} responsiveLayout="scroll" emptyMessage={t('No videos found')} className="p-datatable-sm" showGridlines stripedRows>
                     {/* <Column field="_id" header={t('ID')} /> */}
-                    {/* <Column field="video_code" header={t('Code')} /> */}
-                    <Column field="camera.camera_display" header={t('Camera')} style={{minWidth: '7rem'}}/>
+                    <Column field="video_code" header={t('Code')} />
+                    <Column field="camera.camera_display" header={t('Camera')} style={{ minWidth: '7rem' }} />
                     {/* <Column field="video_url" header={t('URL')} /> */}
-                    <Column field="camera.location.location_display" header={t('Location')} style={{minWidth: '10rem'}}/>
-                    <Column field="start_time" header={t('Start Time')} body={(rowData) => formatDateTime(rowData.start_time)} style={{ width: '12rem' }}/>
+                    <Column field="camera.location.location_display" header={t('Location')} style={{ minWidth: '10rem' }} />
+                    <Column field="start_time" header={t('Start Time')} body={(rowData) => formatDateTime(rowData.start_time)} style={{ width: '12rem' }} />
                     {/* <Column field="end_time" header={t('End Time')} body={(rowData) => formatDateTime(rowData.end_time)} /> */}
                     <Column header={t('Duration')} body={durationTemplate} style={{ width: '120px' }} />
                     <Column header={t('Appearances')} body={peopleTemplate} style={{ minWidth: '200px' }} />

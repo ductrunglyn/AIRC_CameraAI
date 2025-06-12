@@ -17,9 +17,10 @@ import { Tag } from 'primereact/tag';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import io from 'socket.io-client';
+import { useTranslation } from 'react-i18next';
 
 export default function GuestPage() {
+    const { t } = useTranslation();
     const [isConnected, setIsConnected] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -55,7 +56,7 @@ export default function GuestPage() {
     const handleCameraSwitch = (index: number) => {
         if (index === activeCamera) return;
 
-        addLog(`Switching to camera ${index + 1}`, 'info');
+        addLog(`${t('Switching to camera')} ${index + 1}`, 'info');
 
         // Start transition effect
         setCameraTransition(true);
@@ -83,47 +84,47 @@ export default function GuestPage() {
 
     // Camera data for the multi-camera view
     const cameras = [
-        { id: 1, name: 'Camera Chính', status: 'online', url: `${NEXT_PUBLIC_API_BASE_URL}/cameras/stream` },
-        { id: 2, name: 'Camera Phụ 1', status: 'online', url: '/layout/images/camera-placeholder-1.jpg' },
-        { id: 3, name: 'Camera Phụ 2', status: 'online', url: '/layout/images/camera-placeholder-2.jpg' },
-        { id: 4, name: 'Camera Phụ 3', status: 'online', url: '/layout/images/camera-placeholder-3.jpg' }
+        { id: 1, name: `${t('Main Camera')}`, status: 'online', url: `${NEXT_PUBLIC_API_BASE_URL}/cameras/stream` },
+        { id: 2, name: `${t('Side Camera')} 1`, status: 'online', url: '/layout/images/camera-placeholder-1.jpg' },
+        { id: 3, name: `${t('Side Camera')} 2`, status: 'online', url: '/layout/images/camera-placeholder-2.jpg' },
+        { id: 4, name: `${t('Side Camera')} 3`, status: 'online', url: '/layout/images/camera-placeholder-3.jpg' }
     ];
 
     // Features for the landing page
     const features = [
         {
-            title: 'Giám sát thời gian thực',
-            description: 'Xem video trực tiếp từ camera an ninh của bạn mọi lúc, mọi nơi',
+            title: t('Giám sát thời gian thực'),
+            description: t('Xem video trực tiếp từ camera an ninh của bạn mọi lúc, mọi nơi'),
             icon: 'pi pi-video'
         },
         {
-            title: 'Phát hiện chuyển động',
-            description: 'Nhận thông báo khi phát hiện chuyển động bất thường',
+            title: t('Phát hiện chuyển động'),
+            description: t('Nhận thông báo khi phát hiện chuyển động bất thường'),
             icon: 'pi pi-exclamation-triangle'
         },
         {
-            title: 'Lưu trữ đám mây',
-            description: 'Lưu trữ video an toàn trên đám mây để xem lại bất cứ lúc nào',
+            title: t('Lưu trữ đám mây'),
+            description: t('Lưu trữ video an toàn trên đám mây để xem lại bất cứ lúc nào'),
             icon: 'pi pi-cloud'
         },
         {
-            title: 'Phân tích AI',
-            description: 'Công nghệ AI tiên tiến giúp nhận diện đối tượng và cảnh báo thông minh',
+            title: t('Phân tích AI'),
+            description: t('Công nghệ AI tiên tiến giúp nhận diện đối tượng và cảnh báo thông minh'),
             icon: 'pi pi-cog'
         }
     ];
 
     // Timeline events
     const events = [
-        { status: 'Kết nối camera', date: 'Bước 1', icon: 'pi pi-video', color: '#607D8B' },
-        { status: 'Thiết lập cấu hình', date: 'Bước 2', icon: 'pi pi-cog', color: '#9C27B0' },
-        { status: 'Giám sát từ xa', date: 'Bước 3', icon: 'pi pi-mobile', color: '#673AB7' },
-        { status: 'Nhận thông báo', date: 'Bước 4', icon: 'pi pi-bell', color: '#FF9800' }
+        { status: t('Kết nối camera'), date: `${t('Step')} 1`, icon: 'pi pi-video', color: '#607D8B' },
+        { status: t('Thiết lập cấu hình'), date: `${t('Step')} 2`, icon: 'pi pi-cog', color: '#9C27B0' },
+        { status: t('Giám sát từ xa'), date: `${t('Step')} 3`, icon: 'pi pi-mobile', color: '#673AB7' },
+        { status: t('Nhận thông báo'), date: `${t('Step')} 4`, icon: 'pi pi-bell', color: '#FF9800' }
     ];
 
     useEffect(() => {
         // Log initial component mount
-        addLog('Trang camera guest đã khởi tạo', 'info');
+        addLog(t('Trang camera guest đã khởi tạo'), 'info');
 
         // Initialize HTTP streaming connection
         initializeHTTPStream();
@@ -131,11 +132,11 @@ export default function GuestPage() {
         // Add a timer to check for loading status after initial render
         const initialLoadingTimer = setTimeout(() => {
             if (isLoading) {
-                addLog('Quá thời gian kết nối, thử phương pháp khác', 'warning');
+                addLog(t('Quá thời gian kết nối, thử phương pháp khác'), 'warning');
                 setIsLoading(false);
                 // Try to check connection by forcing a reload
                 if (videoRef.current) {
-                    addLog('Thử lại tải feed video', 'info');
+                    addLog(t('Thử lại tải feed video'), 'info');
                     videoRef.current.src = `${NEXT_PUBLIC_API_BASE_URL}/cameras/stream`;
                 }
             }
@@ -147,7 +148,7 @@ export default function GuestPage() {
             if (shouldDetectMotion) {
                 setMotionDetected(true);
                 setLastMotionTime(new Date().toLocaleTimeString());
-                addLog('Phát hiện chuyển động', 'warning');
+                addLog(t('Phát hiện chuyển động'), 'warning');
 
                 // Reset motion detection after 5 seconds
                 setTimeout(() => {
