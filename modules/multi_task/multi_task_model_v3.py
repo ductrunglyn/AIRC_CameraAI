@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import os
 import pickle
 import sys
@@ -183,7 +184,8 @@ def multy_task_model(img, model_face_person, model_face_id, class_face_id,
             "person_box": person_box,
             "name": name,
             "face_box": face_box,
-            "action": action
+            "action": action,
+            "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         })
 
     # 4. Tạo annotations

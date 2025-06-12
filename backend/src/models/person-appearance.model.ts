@@ -1,9 +1,8 @@
 import { Schema, model } from "mongoose";
-import { IPersonInfo, ISeverityInBehavior, IBehaviorInPersonAppearance, IPersonAppearance } from "../interfaces/person-appearance.interface";
+import { IPersonInfo, ISeverityInBehavior, IBehaviorInPersonAppearance, IPersonAppearance, IAppearance } from "../interfaces/person-appearance.interface";
 
 const PersonSchema = new Schema<IPersonInfo>(
   {
-    person_id: { type: Schema.Types.ObjectId, ref: "Person" },
     person_code: { type: String },
     full_name: { type: String },
     position: { type: String },
@@ -36,15 +35,23 @@ const BehaviorSchema = new Schema<IBehaviorInPersonAppearance>(
   { _id: false }
 );
 
+const AppearanceSchema = new Schema<IAppearance>(
+  {
+    start_time: { type: Date, required: false },
+    end_time: { type: Date, required: false },
+    behaviors: { type: [String], default: [] },
+  },
+  { _id: false }
+);
+
 const PersonAppearanceSchema = new Schema<IPersonAppearance>(
   {
     _id: { type: Schema.Types.ObjectId, auto: true },
     video_id: { type: Schema.Types.ObjectId, ref: "Video" },
-    capture_image_ids: { type: [Schema.Types.ObjectId], ref: "Image" },
-    start_time: { type: Date },
-    end_time: { type: Date },
-    person: PersonSchema,
-    behaviors: [BehaviorSchema],
+    person_id: { type: Schema.Types.ObjectId, ref: "Person" },
+    capture_image_ids: { type: [Schema.Types.ObjectId], ref: "Image", default: [] },
+    person_info: PersonSchema,
+    appearances: { type: [AppearanceSchema], default: [] },
     created_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
     updated_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },
@@ -52,6 +59,6 @@ const PersonAppearanceSchema = new Schema<IPersonAppearance>(
     timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' },
     versionKey: false
   }
-); 
+);
 
 export const PersonAppearanceModel = model<IPersonAppearance>("PersonAppearance", PersonAppearanceSchema);

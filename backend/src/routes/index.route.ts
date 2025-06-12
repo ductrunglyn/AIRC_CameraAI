@@ -14,7 +14,7 @@ import locationRouter from "./location.route";
 import behaviorRouter from "./behavior.route";
 import severityRouter from "./severity.route";
 import positionRouter from "./position.route";
-
+import personAppearanceRouter from "./person-appearance.route";
 const rootRouter: Router = Router();
 
 // Root route
@@ -43,5 +43,6 @@ rootRouter.use("/severities", severityRouter);
 rootRouter.use("/people", personRouter);
 rootRouter.use("/videos", videoRouter);
 rootRouter.use("/positions", positionRouter);
+rootRouter.use("/person-appearances", personAppearanceRouter);
 
 export default rootRouter;

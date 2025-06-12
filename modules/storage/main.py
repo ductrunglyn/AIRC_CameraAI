@@ -16,6 +16,7 @@ import threading
 import json
 import mediapipe as mp
 from datetime import datetime, timezone
+from collections import defaultdict
 import redis
 import cloudinary
 import cloudinary.uploader
@@ -83,6 +84,208 @@ buffer_window = []
 #         print(f"❌ Lỗi trong hàm detect_person: {str(e)}")
 #         return []
 
+def calculate_iou(boxA, boxB):
+    # Unpack
+    xA1, yA1, xA2, yA2 = boxA
+    xB1, yB1, xB2, yB2 = boxB
+
+    # Intersection
+    x_left = max(xA1, xB1)
+    y_top = max(yA1, yB1)
+    x_right = min(xA2, xB2)
+    y_bottom = min(yA2, yB2)
+
+    if x_right < x_left or y_bottom < y_top:
+        return 0.0
+
+    inter_area = (x_right - x_left) * (y_bottom - y_top)
+    boxA_area = (xA2 - xA1) * (yA2 - yA1)
+    boxB_area = (xB2 - xB1) * (yB2 - yB1)
+
+    iou = inter_area / float(boxA_area + boxB_area - inter_area)
+    return iou
+
+def assign_unknown_ids(frame_data_sequence, iou_threshold=0.5):
+    tracked = []  # List of dicts: {id, box}
+    id_counter = 0
+    output = []
+
+    for frame in frame_data_sequence:
+        current_frame_output = []
+
+        for entry in frame:
+            if entry["name"] != "Unknown":
+                current_frame_output.append(entry)
+                continue
+
+            matched_id = None
+            for person in tracked:
+                iou = calculate_iou(entry["person_box"], person["box"])
+                if iou > iou_threshold:
+                    matched_id = person["id"]
+                    person["box"] = entry["person_box"]
+                    break
+
+            if matched_id is None:
+                matched_id = f"unknown_{id_counter}"
+                id_counter += 1
+                tracked.append({"id": matched_id, "box": entry["person_box"]})
+
+            entry["name"] = matched_id
+            current_frame_output.append(entry)
+
+        output.append(current_frame_output)
+
+    return output
+
+def group_unique_actions_by_person(frames, gap_threshold=2):
+    # Bước 1: Flatten frames: List[List[Dict]] → List[Dict]
+    data = []
+    for frame in frames:
+        data.extend(frame)
+
+    # Bước 2: Gom theo name
+    person_data = defaultdict(list)
+    for entry in data:
+        person_data[entry['name']].append(entry)
+
+    result = {}
+
+    for person, actions in person_data.items():
+        # Sắp xếp theo thời gian
+        actions.sort(key=lambda x: x['timestamp'])
+
+        grouped = []
+        current_group = {
+            "start_time": None,
+            "end_time": None,
+            "actions": []
+        }
+
+        seen_actions = set()
+        previous_time = None
+
+        for entry in actions:
+            current_time = datetime.fromisoformat(entry['timestamp'].replace("Z", "+00:00"))
+
+            is_new_segment = (
+                previous_time is None or 
+                (current_time - previous_time).total_seconds() > gap_threshold
+            )
+
+            if is_new_segment:
+                if current_group["start_time"]:
+                    grouped.append(current_group)
+                current_group = {
+                    "start_time": entry["timestamp"],
+                    "end_time": entry["timestamp"],
+                    "actions": []
+                }
+                seen_actions = set()
+
+            current_group["end_time"] = entry["timestamp"]
+
+            if entry["action"] not in seen_actions:
+                current_group["actions"].append(entry["action"])
+                seen_actions.add(entry["action"])
+
+            previous_time = current_time
+
+        if current_group["start_time"]:
+            grouped.append(current_group)
+
+        result[person] = grouped
+
+    return result
+
+def query_person_by_name(full_name):
+    # Giả lập truy vấn database
+    # Trả về person_id và person_info
+    person_map = {
+        "Tong Cong Binh": {
+            "person_id": "683e768607439f5864c115d6",
+            "person_info": {
+                "person_code": "PER001",
+                "full_name": "Tong Cong Binh",
+                "position": "Director",
+                "latest_image_version": 1
+            }
+        },
+        "Hoang Duc Trung": {
+            "person_id": "683e768607439f5864c115d8",
+            "person_info": {
+                "person_code": "PER002",
+                "full_name": "Hoang Duc Trung",
+                "position": "Staff",
+                "latest_image_version": 1
+            }
+        },
+        "Le Hoang Son": {
+            "person_id": "683e768607439f5864c115da",
+            "person_info": {
+                "person_code": "PER003",
+                "full_name": "Le Hoang Son",
+                "position": "Intern",
+                "latest_image_version": 1
+            }
+        },
+        "Pham Thao My": {
+            "person_id": "683e768607439f5864c115dc",
+            "person_info": {
+                "person_code": "PER004",
+                "full_name": "Pham Thao My",
+                "position": "Leader",
+                "latest_image_version": 1
+            }
+        },
+        "Unknown": {
+            "person_id": "683e768607439f5864c115de",
+            "person_info": {
+                "person_code": "PER005",
+                "full_name": "Unknown",
+                "position": "Staff",
+                "latest_image_version": 1
+            }
+        }
+    }
+
+    if "unknown" in full_name.lower():
+        return person_map["Unknown"]["person_id"], person_map["Unknown"]["person_info"]
+
+    # Nếu tên có trong person_map
+    if full_name in person_map:
+        return person_map[full_name]["person_id"], person_map[full_name]["person_info"]
+
+    # Ngược lại, dùng mặc định là Pham Thao My
+    return person_map["Pham Thao My"]["person_id"], person_map["Pham Thao My"]["person_info"]
+
+def transform_data(raw_data, video_id):
+    results = []
+
+    for person_name, records in raw_data.items():
+        person_id, person_info = query_person_by_name(person_name)
+        appearances = []
+
+        for record in records:
+            behaviors = [action.capitalize() for action in record['actions']]
+            appearances.append({
+                "start_time": record['start_time'],
+                "end_time": record['end_time'],
+                "behaviors": behaviors
+            })
+
+        person_doc = {
+            "video_id": video_id,
+            "person_id": person_id,
+            "capture_image_ids": [],
+            "person_info": person_info,
+            "appearances": appearances
+        }
+
+        results.append(person_doc)
+
+    return results
+
 
 def detect_multi_task(frame):
     try:
@@ -114,9 +317,14 @@ def detect_multi_task(frame):
             else:
                 list_id.append("PER004")
         
-        print("<-------------------person_infos--------------------->", person_infos)
+        # print("---->", person_infos)
+        # person_infos = group_unique_actions_by_person(person_infos)
+        # print("---->", person_infos)
+        
+        
 
-        return list_id, name_action_list
+
+        return list_id, name_action_list, person_infos
     except Exception as e:
         print(f"❌ Lỗi trong hàm detect_multi_task: {str(e)}")
         return []
@@ -126,7 +334,7 @@ def upload_video(video_queue):
     print("🚀 Bắt đầu upload video...")
     while True:
         try:
-            video_id, video_end_time, video_path, person_ids, action_list = video_queue.get(
+            video_id, video_end_time, video_path, person_ids, action_list, data_person_infos = video_queue.get(
                 timeout=5
             )
 
@@ -134,6 +342,12 @@ def upload_video(video_queue):
                 break
 
             try:
+                frames_with_ids = assign_unknown_ids(data_person_infos)
+                grouped_result = group_unique_actions_by_person(frames_with_ids)
+                transformed_data = transform_data(grouped_result, video_id)
+                # print("---->", transformed_data)
+
+
                 response = cloudinary.uploader.upload(video_path, resource_type="video")
                 mp4_url = response["secure_url"].replace("/upload/", "/upload/f_auto/")
                 
@@ -153,6 +367,11 @@ def upload_video(video_queue):
                 }
 
                 response = requests.put(url, json=data, headers=headers)
+
+                url_person_appearance = f"{NEXT_PUBLIC_API_BASE_URL}/person-appearances/many"
+
+                response = requests.post(url_person_appearance, json=transformed_data, headers=headers)
+                
 
                 print(f"✅ Upload thành công: {video_path} → {mp4_url}")
 
@@ -206,6 +425,7 @@ def record_video(cap, video_queue, camera_id, duration):
         out = cv2.VideoWriter(video_path, fourcc, approximate_fps, (width, height))
 
         seen = set()
+        data_person_infos = []
         person_list = {} 
         
         while (
@@ -220,7 +440,7 @@ def record_video(cap, video_queue, camera_id, duration):
 
             timestamp = datetime.utcnow().replace(tzinfo=timezone.utc)
             try:
-                person_ids, action_list = detect_multi_task(frame)
+                person_ids, action_list, person_infos = detect_multi_task(frame)
                 if person_ids is not None:
                     for person_id in person_ids:
                         seen.add(person_id)
@@ -232,6 +452,8 @@ def record_video(cap, video_queue, camera_id, duration):
                 #             person_list[person_id] = [timestamp]
                 #         else:
                 #             person_list[person_id].append(timestamp)
+                if person_infos is not None:
+                    data_person_infos.append(person_infos)
 
             except Exception as e:
                 print(f"⚠️ Lỗi khi nhận diện người: {str(e)}")
@@ -251,7 +473,7 @@ def record_video(cap, video_queue, camera_id, duration):
         out.release()
         video_end_time = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
-        video_queue.put((video_id, video_end_time, video_path, person_ids, action_list))
+        video_queue.put((video_id, video_end_time, video_path, person_ids, action_list, data_person_infos))
 
         index += 1
 
