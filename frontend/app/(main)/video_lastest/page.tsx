@@ -23,7 +23,9 @@ import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
 import '../../../styles/layout/layout.scss';
 
-import { Person } from '../person_managements/page'; // Assuming you have a Person type defined in your types folder
+// import { Person } from '../person_managements/page'; // Assuming you have a Person type defined in your types folder
+// import { Behavior } from '../behavior/page';
+// import { Severity } from '../severity/page';
 
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -37,15 +39,43 @@ const LABELS_ACTION = {
     5: 'CLAPPING_HANDS'
 };
 
-// interface Person {
-//     person_id: string;
-//     full_name: string;
-//     position: string;
-//     lastest_image_version: number;
-//     updated_at: string;
-//     behavior: string[] | null;
-//     timestamps: string[] | null;
-// }
+interface Person {
+    person_id: string;
+    person_code: string;
+    full_name: string;
+    position: string;
+    latest_image_version: number;
+    person_last_update_at: string;
+}
+
+interface Behavior {
+    behavior_id: string;
+    behavior_code: string;
+    behavior_name: string;
+    is_abnormal: Boolean;
+    behavior_last_update_at: string;
+}
+
+interface Severity {
+    severity_id: string;
+    severity_code: string;
+    severity_name: string;
+    level: number;
+    severity_last_update_at: string;
+}
+
+interface PersonAppearance {
+    _id: string;
+    video_id: string;
+    capture_image_ids: string[];
+    start_time: string;
+    end_time: string;
+    updated_at: string;
+    created_at: string;
+    person: Person;
+    behavior: Behavior[];
+    severity: Severity;
+}
 
 interface Location {
     location_id: string;
@@ -103,6 +133,8 @@ const VideoManagement = () => {
     const [availableCameras, setAvailableCameras] = useState<Camera[]>([]);
     const [selectedCamera, setSelectedCamera] = useState<Camera | null>(null);
     const [loadingPeople, setLoadingPeople] = useState<boolean>(false);
+    const [personAppearances, setPersonAppearances] = useState<PersonAppearance[]>([]);
+    const [editingAppearance, setEditingAppearance] = useState<PersonAppearance | null>(null);
     const [editingPerson, setEditingPerson] = useState<Person | null>(null);
     const [displayPersonEditDialog, setDisplayPersonEditDialog] = useState<boolean>(false);
     const [selectedBehaviors, setSelectedBehaviors] = useState<string[]>([]);
@@ -163,13 +195,16 @@ const VideoManagement = () => {
     };
 
     const durationTemplate = (rowData: VideoData) => {
-        if (!rowData.start_time || !rowData.end_time || rowData.start_time === rowData.end_time) {
+        if (!rowData.start_time || !rowData.end_time) {
             return <span>{t('N/A')}</span>;
         }
 
         const start = new Date(rowData.start_time);
         const end = new Date(rowData.end_time);
         const durationMs = end.getTime() - start.getTime();
+        if (durationMs <= 0) {
+            return <span>{t('N/A')}</span>;
+        }
         const seconds = Math.floor(durationMs / 1000);
 
         return <span>{seconds} sec(s)</span>;
@@ -228,7 +263,7 @@ const VideoManagement = () => {
                 const peopleArray: Person[] = response.data.data;
                 setAvailablePeople(peopleArray);
                 const map: Record<string, Person> = {};
-                peopleArray.forEach((p) => (map[p._id] = p));
+                peopleArray.forEach((p) => (map[p.person_id] = p));
                 setPersonMap(map);
             }
         } catch (error) {
@@ -265,14 +300,24 @@ const VideoManagement = () => {
         }
     };
 
-    const openVideoDialog = (video: VideoData) => {
+    const openVideoDialog = async (video: VideoData) => {
         setSelectedVideo(video);
         setEditedVideo({ ...video });
-        setSelectedPeople(video.people_ids.map((id) => personMap[id]).filter(Boolean));
+        setSelectedPeople(video.people_ids?.map((id) => personMap[id]).filter(Boolean));
         setSelectedCamera(video.camera);
         setIsEditing(false);
         fetchPeople();
         fetchCameras();
+
+        try {
+            const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances?video_id=${video._id}`);
+            if (response.data.success) {
+                setPersonAppearances(response.data.data);
+            }
+        } catch (err) {
+            console.error('Failed to fetch appearances:', err);
+        }
+
         setDisplayVideoDialog(true);
     };
 
@@ -299,16 +344,19 @@ const VideoManagement = () => {
                 camera: {
                     camera_id: selectedCamera?.camera_id
                 },
-                people_ids: selectedPeople.map((person) => ({
-                    person_id: person._id,
-                    lastest_image_version: person.latest_image_version
-                })),
+                people_ids: personAppearances.map((pa) => pa.person.person_id),
                 video_url: editedVideo.video_url
             };
 
             const response = await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/videos/${editedVideo._id}`, updatePayload);
 
             if (response.data.success) {
+                for (const pa of personAppearances) {
+                    await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances/${pa._id}`, {
+                        behavior: pa.behavior
+                    });
+                }
+                
                 toast.current.show({
                     severity: 'success',
                     summary: t('Success'),
@@ -323,16 +371,15 @@ const VideoManagement = () => {
             toast.current.show({
                 severity: 'error',
                 summary: t('Error'),
-                detail: t('Cannot update video'),
+                detail: t('Failed to update video'),
                 life: 3000
             });
         }
     };
 
-    const openPersonEditDialog = (person: Person) => {
-        setEditingPerson(person);
-        // setSelectedBehaviors(person.behavior || []);
-        setSelectedPerson(person);
+    const openPersonEditDialog = (appearance: PersonAppearance) => {
+        setEditingAppearance(appearance);
+        setSelectedBehaviors(appearance.behavior.map((b) => b.behavior_name));
         setDisplayPersonEditDialog(true);
     };
 
@@ -344,32 +391,29 @@ const VideoManagement = () => {
     };
 
     const handlePersonUpdate = () => {
-        if (!editingPerson || !selectedPerson) return;
+        if (!editingAppearance) return;
 
-        // Find index of the person being edited
-        const personIndex = selectedPeople.findIndex((p) => p._id === editingPerson._id);
+        const updated = personAppearances.map((appearance) =>
+            appearance._id === editingAppearance._id
+                ? {
+                      ...appearance,
+                      behavior: selectedBehaviors.map((b) => ({ behavior_id: '', behavior_name: b, behavior_code: '', is_abnormal: false, behavior_last_update_at: '' }))
+                  }
+                : appearance
+        );
 
-        if (personIndex !== -1) {
-            // Create updated person list
-            const updatedPeople = [...selectedPeople];
-
-            // Update the person with selected behaviors and potentially new person
-            updatedPeople[personIndex] = {
-                ...selectedPerson
-                // behavior: selectedBehaviors
-            };
-
-            setSelectedPeople(updatedPeople);
-            hidePersonEditDialog();
-        }
+        setPersonAppearances(updated);
+        hidePersonEditDialog();
     };
 
     const renderPersonEditDialog = () => {
-        if (!editingPerson) return null;
+        if (!editingAppearance) return null;
+
+        const behaviors = editingAppearance.behavior.map((b) => b.behavior_name);
 
         return (
             <Dialog
-                header={t('Edit Person Details')}
+                header={t('Edit Appearance')}
                 visible={displayPersonEditDialog}
                 style={{ width: '50vw' }}
                 footer={
@@ -380,7 +424,7 @@ const VideoManagement = () => {
                 }
                 onHide={hidePersonEditDialog}
             >
-                <div className="grid p-fluid">
+                {/* <div className="grid p-fluid">
                     <div className="col-12 mb-3">
                         <label htmlFor="person" className="font-bold block mb-2">
                             {t('Person')}
@@ -402,6 +446,12 @@ const VideoManagement = () => {
                             display="chip"
                             className="w-full"
                         />
+                    </div>
+                </div> */}
+                <div className="grid p-fluid">
+                    <div className="col-12">
+                        <label className="font-bold block mb-2">{t('Behavior')}</label>
+                        <MultiSelect value={selectedBehaviors} options={behaviorOptions} onChange={(e) => setSelectedBehaviors(e.value)} placeholder={t('Choose behavior(s)')} display="chip" className="w-full" />
                     </div>
                 </div>
             </Dialog>
@@ -438,7 +488,7 @@ const VideoManagement = () => {
         );
 
         return (
-            <Dialog header={`Video details from ${selectedVideo.camera.camera_id} - ${selectedVideo.camera.location}`} visible={displayVideoDialog} style={{ width: '70vw' }} footer={videoFooter} onHide={hideVideoDialog} maximizable>
+            <Dialog header={`Video details from ${selectedVideo.camera.camera_name} - ${selectedVideo.camera.location.location_name}`} visible={displayVideoDialog} style={{ width: '70vw' }} footer={videoFooter} onHide={hideVideoDialog} maximizable>
                 <div className="grid">
                     <div className="col-12 mt-3">
                         <Card title={t('Video Information')}>
@@ -496,60 +546,42 @@ const VideoManagement = () => {
                                             <MultiSelect value={selectedPeople} options={availablePeople} onChange={(e) => setSelectedPeople(e.value)} optionLabel="full_name" placeholder={t('Choose people')} filter className="w-full" />
                                         </div>
                                     ) : null}
-                                    <DataTable value={selectedPeople} stripedRows showGridlines size="small" emptyMessage={t('No Appearances Found in Video')} scrollable scrollHeight="400px">
-                                        <Column field="full_name" header={t('Full Name')} sortable />
-                                        <Column field="position" header={t('Position')} sortable />
+                                    <DataTable value={personAppearances} stripedRows showGridlines size="small" emptyMessage={t('No Appearances Found in Video')} scrollable scrollHeight="400px">
+                                        <Column field="person.full_name" header={t('Full Name')} sortable />
+                                        <Column field="person.position" header={t('Position')} sortable />
                                         <Column
-                                            header={t('Total Appearance Duration')}
-                                            body={(rowData) => {
-                                                if (rowData.timestamps) {
-                                                    try {
-                                                        const timestampArray = Array.isArray(rowData.timestamps) ? rowData.timestamps : JSON.parse(rowData.timestamps);
-
-                                                        if (Array.isArray(timestampArray) && timestampArray.length >= 2) {
-                                                            const firstTimestamp = new Date(timestampArray[0]).getTime();
-                                                            const lastTimestamp = new Date(timestampArray[timestampArray.length - 1]).getTime();
-                                                            const durationMs = lastTimestamp - firstTimestamp;
-                                                            const seconds = Math.floor(durationMs / 1000);
-                                                            return <span>{seconds} giây</span>;
-                                                        }
-                                                        return <span>--</span>;
-                                                    } catch (error) {
-                                                        console.error('Error parsing timestamps:', error);
-                                                        return <span>--</span>;
-                                                    }
+                                            header={t('Appearance Duration')}
+                                            body={(rowData: PersonAppearance) => {
+                                                try {
+                                                    const start = new Date(rowData.start_time).getTime();
+                                                    const end = new Date(rowData.end_time).getTime();
+                                                    const seconds = Math.floor((end - start) / 1000);
+                                                    return <span>{seconds} sec(s)</span>;
+                                                } catch {
+                                                    return <span>--</span>;
                                                 }
-                                                return <span>--</span>;
                                             }}
                                         />
-                                        <Column
-                                            field="behavior"
+                                        {/* <Column
                                             header={t('Behavior')}
-                                            body={(rowData) => {
+                                            body={(rowData: PersonAppearance) => {
                                                 if (!rowData.behavior || rowData.behavior.length === 0) return <span>--</span>;
 
-                                                const behaviorMap: { [key: string]: string } = {
-                                                    normal: 'success',
-                                                    suspicious: 'warning',
-                                                    dangerous: 'danger'
-                                                };
-
-                                                return (
-                                                    <>
-                                                        {rowData.behavior.map((b: string, index: number) => {
-                                                            const severity = behaviorMap[b] || 'info';
-                                                            return <Tag key={index} severity={severity as any} value={b} style={{ marginRight: '0.25rem' }} />;
-                                                        })}
-                                                    </>
-                                                );
+                                                return rowData.behavior.map((b, idx) => <Tag key={idx} value={b.behavior_name} severity={b.is_abnormal ? 'warning' : 'info'} style={{ marginRight: '0.25rem' }} />);
                                             }}
-                                        />
-                                        <Column header={t('Status')} body={(rowData) => <Tag severity={rowData.full_name === 'Unknown' ? 'warning' : 'success'} value={rowData.full_name === 'Unknown' ? 'Undetermined' : 'Identified'} />} />
+                                        /> */}
+                                        <Column header={t('Severity')} body={(rowData: PersonAppearance) => (rowData.severity ? <Tag value={rowData.severity.severity_name} severity="danger" /> : <span>--</span>)} />
                                         <Column
-                                            header={t('Actions')}
-                                            body={(rowData) => <Button icon="pi pi-pencil" rounded text onClick={() => openPersonEditDialog(rowData)} tooltip={t('Edit')} disabled={!isEditing} />}
-                                            style={{ width: '80px', textAlign: 'center' }}
+                                            header={t('Status')}
+                                            body={(rowData: PersonAppearance) => <Tag value={rowData.person.full_name === 'Unknown' ? 'Undetermined' : 'Identified'} severity={rowData.person.full_name === 'Unknown' ? 'warning' : 'success'} />}
                                         />
+                                        <Column
+                                            header={t('Behavior')}
+                                            body={(rowData: PersonAppearance) =>
+                                                rowData.behavior.length ? rowData.behavior.map((b, i) => <Tag key={i} value={b.behavior_name} severity={b.is_abnormal ? 'warning' : 'info'} className="mr-1" />) : <span>--</span>
+                                            }
+                                        />
+                                        <Column header={t('Actions')} body={(rowData: PersonAppearance) => <Button icon="pi pi-pencil" onClick={() => openPersonEditDialog(rowData)} disabled={!isEditing} text rounded />} />
                                     </DataTable>
                                 </div>
                             </div>
@@ -570,7 +602,14 @@ const VideoManagement = () => {
         );
 
         return (
-            <Dialog header={`Video from ${selectedVideo.camera.camera_id} - ${selectedVideo.camera.location}`} visible={displayVideoPlayerDialog} style={{ width: '80vw' }} footer={videoFooter} onHide={hideVideoPlayerDialog} maximizable>
+            <Dialog
+                header={`Video from ${selectedVideo.camera.camera_name} - ${selectedVideo.camera.location.location_name}`}
+                visible={displayVideoPlayerDialog}
+                style={{ width: '80vw' }}
+                footer={videoFooter}
+                onHide={hideVideoPlayerDialog}
+                maximizable
+            >
                 <div className="video-container" style={{ position: 'relative', paddingTop: '56.25%' }}>
                     <video controls autoPlay style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} src={selectedVideo.video_url} />
                 </div>
@@ -653,15 +692,16 @@ const VideoManagement = () => {
 
             <div className="card">
                 <DataTable value={videos} loading={loading} responsiveLayout="scroll" emptyMessage={t('No videos found')} className="p-datatable-sm" showGridlines stripedRows>
-                    <Column field="camera.camera_display" header={t('Camera')} sortable />
+                    <Column field="camera.camera_display" header={t('Camera')} />
                     <Column field="video_url" header={t('URL')} />
-                    <Column field="camera.location.location_display" header={t('Location')} sortable />
-                    <Column field="start_time" header={t('Start Time')} sortable body={(rowData) => formatDateTime(rowData.start_time)} />
+                    <Column field="camera.location.location_display" header={t('Location')} />
+                    <Column field="start_time" header={t('Start Time')} body={(rowData) => formatDateTime(rowData.start_time)} />
+                    <Column field="end_time" header={t('End Time')} body={(rowData) => formatDateTime(rowData.end_time)} />
                     <Column header={t('Duration')} body={durationTemplate} style={{ width: '120px' }} />
                     <Column header={t('Appearances')} body={peopleTemplate} style={{ minWidth: '200px' }} />
                     <Column header={t('Status')} body={statusTemplate} style={{ width: '120px', textAlign: 'center' }} />
-                    <Column field="created_at" header={t('Created At')} sortable style={{ width: '12rem' }} body={(rowData: VideoData) => formatDateTime((rowData as any).created_at)} />
-                    <Column field="updated_at" header={t('Updated At')} sortable style={{ width: '12rem' }} body={(rowData: VideoData) => formatDateTime((rowData as any).updated_at)} />
+                    <Column field="created_at" header={t('Created At')} style={{ width: '12rem' }} body={(rowData: VideoData) => formatDateTime((rowData as any).created_at)} />
+                    <Column field="updated_at" header={t('Updated At')} style={{ width: '12rem' }} body={(rowData: VideoData) => formatDateTime((rowData as any).updated_at)} />
                     <Column header={t('Actions')} body={actionTemplate} style={{ width: '150px', textAlign: 'center' }} />
                 </DataTable>
 

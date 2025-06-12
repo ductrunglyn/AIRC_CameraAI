@@ -1,5 +1,4 @@
 import EntityPageTemplate from "@/layout/components/pages/EntityPageTemplate";
-import { useSuggestions } from "@/layout/hooks/useSuggestions";
 interface Severity {
     _id: string;
     severity_code: string;
@@ -45,3 +44,4 @@ const SeverityPage = () => {
 };
 
 export default SeverityPage;
+export type { Severity }; // Exporting the Severity type for potential use in other components or files

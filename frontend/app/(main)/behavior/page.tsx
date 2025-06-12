@@ -41,3 +41,4 @@ const BehaviorPage = () => {
 };
 
 export default BehaviorPage;
+export type { Behavior }; // Exporting the Behavior type for potential use in other components or files
