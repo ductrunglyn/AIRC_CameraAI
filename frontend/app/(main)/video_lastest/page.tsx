@@ -40,41 +40,42 @@ const LABELS_ACTION = {
 };
 
 interface Person {
-    person_id: string;
+    _id: string;
     person_code: string;
     full_name: string;
     position: string;
     latest_image_version: number;
-    person_last_update_at: string;
 }
 
-interface Behavior {
-    behavior_id: string;
-    behavior_code: string;
-    behavior_name: string;
-    is_abnormal: Boolean;
-    behavior_last_update_at: string;
-}
+// interface Behavior {
+//     behavior_id: string;
+//     behavior_code: string;
+//     behavior_name: string;
+//     is_abnormal: Boolean;
+//     behavior_last_update_at: string;
+// }
 
-interface Severity {
-    severity_id: string;
-    severity_code: string;
-    severity_name: string;
-    level: number;
-    severity_last_update_at: string;
-}
+// interface Severity {
+//     severity_id: string;
+//     severity_code: string;
+//     severity_name: string;
+//     level: number;
+//     severity_last_update_at: string;
+// }
 
 interface PersonAppearance {
     _id: string;
     video_id: string;
+    person_id: string;
     capture_image_ids: string[];
-    start_time: string;
-    end_time: string;
     updated_at: string;
     created_at: string;
-    person: Person;
-    behavior: Behavior[];
-    severity: Severity;
+    person_info: Person;
+    appearances: {
+        start_time: string;
+        end_time: string;
+        behaviors: string[];
+    }[];
 }
 
 interface Location {
@@ -98,7 +99,7 @@ interface VideoData {
     _id: string;
     video_code: string;
     video_url: string | null;
-    people_ids: string[];
+    person_ids: string[];
     start_time: string;
     end_time: string;
     created_at: string | Date;
@@ -219,11 +220,11 @@ const VideoManagement = () => {
     };
 
     const peopleTemplate = (rowData: VideoData) => {
-        if (!rowData.people_ids || rowData.people_ids.length === 0) {
+        if (!rowData.person_ids || rowData.person_ids.length === 0) {
             return <span>{t('No people found')}</span>;
         }
 
-        const actualPeople = rowData.people_ids.map((id) => personMap[id]).filter(Boolean);
+        const actualPeople = rowData.person_ids.map((id) => personMap[id]).filter(Boolean);
 
         return (
             <div>
@@ -263,7 +264,7 @@ const VideoManagement = () => {
                 const peopleArray: Person[] = response.data.data;
                 setAvailablePeople(peopleArray);
                 const map: Record<string, Person> = {};
-                peopleArray.forEach((p) => (map[p.person_id] = p));
+                peopleArray.forEach((p) => (map[p._id] = p));
                 setPersonMap(map);
             }
         } catch (error) {
@@ -303,7 +304,7 @@ const VideoManagement = () => {
     const openVideoDialog = async (video: VideoData) => {
         setSelectedVideo(video);
         setEditedVideo({ ...video });
-        setSelectedPeople(video.people_ids?.map((id) => personMap[id]).filter(Boolean));
+        setSelectedPeople(video.person_ids?.map((id) => personMap[id]).filter(Boolean));
         setSelectedCamera(video.camera);
         setIsEditing(false);
         fetchPeople();
@@ -344,7 +345,7 @@ const VideoManagement = () => {
                 camera: {
                     camera_id: selectedCamera?.camera_id
                 },
-                people_ids: personAppearances.map((pa) => pa.person.person_id),
+                person_ids: personAppearances.map((pa) => pa.person_id),
                 video_url: editedVideo.video_url
             };
 
@@ -353,10 +354,10 @@ const VideoManagement = () => {
             if (response.data.success) {
                 for (const pa of personAppearances) {
                     await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances/${pa._id}`, {
-                        behavior: pa.behavior
+                        appearances: pa.appearances
                     });
                 }
-                
+
                 toast.current.show({
                     severity: 'success',
                     summary: t('Success'),
@@ -379,7 +380,7 @@ const VideoManagement = () => {
 
     const openPersonEditDialog = (appearance: PersonAppearance) => {
         setEditingAppearance(appearance);
-        setSelectedBehaviors(appearance.behavior.map((b) => b.behavior_name));
+        setSelectedBehaviors(appearance.appearances[0].behaviors ?? []);
         setDisplayPersonEditDialog(true);
     };
 
@@ -397,7 +398,12 @@ const VideoManagement = () => {
             appearance._id === editingAppearance._id
                 ? {
                       ...appearance,
-                      behavior: selectedBehaviors.map((b) => ({ behavior_id: '', behavior_name: b, behavior_code: '', is_abnormal: false, behavior_last_update_at: '' }))
+                      appearances: [
+                          {
+                              ...appearance.appearances?.[0],
+                              behaviors: selectedBehaviors
+                          }
+                      ]
                   }
                 : appearance
         );
@@ -409,7 +415,7 @@ const VideoManagement = () => {
     const renderPersonEditDialog = () => {
         if (!editingAppearance) return null;
 
-        const behaviors = editingAppearance.behavior.map((b) => b.behavior_name);
+        const behaviors = editingAppearance.appearances[0].behaviors || [];
 
         return (
             <Dialog
@@ -472,7 +478,7 @@ const VideoManagement = () => {
                             onClick={() => {
                                 setIsEditing(false);
                                 setEditedVideo({ ...selectedVideo });
-                                setSelectedPeople(selectedVideo.people_ids.map((id) => personMap[id]).filter(Boolean));
+                                setSelectedPeople(selectedVideo.person_ids.map((id) => personMap[id]).filter(Boolean));
                                 setSelectedCamera(selectedVideo.camera);
                             }}
                             className="p-button-text"
@@ -547,14 +553,14 @@ const VideoManagement = () => {
                                         </div>
                                     ) : null}
                                     <DataTable value={personAppearances} stripedRows showGridlines size="small" emptyMessage={t('No Appearances Found in Video')} scrollable scrollHeight="400px">
-                                        <Column field="person.full_name" header={t('Full Name')} sortable />
-                                        <Column field="person.position" header={t('Position')} sortable />
+                                        <Column field="person_info.full_name" header={t('Full Name')} sortable />
+                                        <Column field="person_info.position" header={t('Position')} sortable />
                                         <Column
                                             header={t('Appearance Duration')}
                                             body={(rowData: PersonAppearance) => {
                                                 try {
-                                                    const start = new Date(rowData.start_time).getTime();
-                                                    const end = new Date(rowData.end_time).getTime();
+                                                    const start = new Date(rowData.appearances[0].start_time).getTime();
+                                                    const end = new Date(rowData.appearances[0].end_time).getTime();
                                                     const seconds = Math.floor((end - start) / 1000);
                                                     return <span>{seconds} sec(s)</span>;
                                                 } catch {
@@ -570,16 +576,16 @@ const VideoManagement = () => {
                                                 return rowData.behavior.map((b, idx) => <Tag key={idx} value={b.behavior_name} severity={b.is_abnormal ? 'warning' : 'info'} style={{ marginRight: '0.25rem' }} />);
                                             }}
                                         /> */}
-                                        <Column header={t('Severity')} body={(rowData: PersonAppearance) => (rowData.severity ? <Tag value={rowData.severity.severity_name} severity="danger" /> : <span>--</span>)} />
+                                        {/* <Column header={t('Severity')} body={(rowData: PersonAppearance) => (rowData.severity ? <Tag value={rowData.severity.severity_name} severity="danger" /> : <span>--</span>)} /> */}
                                         <Column
                                             header={t('Status')}
-                                            body={(rowData: PersonAppearance) => <Tag value={rowData.person.full_name === 'Unknown' ? 'Undetermined' : 'Identified'} severity={rowData.person.full_name === 'Unknown' ? 'warning' : 'success'} />}
+                                            body={(rowData: PersonAppearance) => (
+                                                <Tag value={rowData.person_info?.full_name === 'Unknown' ? 'Undetermined' : 'Identified'} severity={rowData.person_info?.full_name === 'Unknown' ? 'warning' : 'success'} />
+                                            )}
                                         />
                                         <Column
                                             header={t('Behavior')}
-                                            body={(rowData: PersonAppearance) =>
-                                                rowData.behavior.length ? rowData.behavior.map((b, i) => <Tag key={i} value={b.behavior_name} severity={b.is_abnormal ? 'warning' : 'info'} className="mr-1" />) : <span>--</span>
-                                            }
+                                            body={(rowData: PersonAppearance) => (rowData.appearances[0].behaviors?.length ? rowData.appearances[0].behaviors?.map((b, i) => <Tag key={i} value={b} className="mr-1" />) : <span>--</span>)}
                                         />
                                         <Column header={t('Actions')} body={(rowData: PersonAppearance) => <Button icon="pi pi-pencil" onClick={() => openPersonEditDialog(rowData)} disabled={!isEditing} text rounded />} />
                                     </DataTable>
@@ -692,6 +698,8 @@ const VideoManagement = () => {
 
             <div className="card">
                 <DataTable value={videos} loading={loading} responsiveLayout="scroll" emptyMessage={t('No videos found')} className="p-datatable-sm" showGridlines stripedRows>
+                    <Column field="_id" header={t('ID')} />
+                    <Column field="video_code" header={t('Code')} />
                     <Column field="camera.camera_display" header={t('Camera')} />
                     <Column field="video_url" header={t('URL')} />
                     <Column field="camera.location.location_display" header={t('Location')} />
