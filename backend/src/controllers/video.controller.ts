@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { VideoService } from "../services/video.service";
 import { idSchema } from "../validation/objectid.validation";
 import NotFoundError from "../errors/not-found.error";
-import { UpdateVideoSchema } from "../validation/video.validation";
+import { CreateVideoSchema, UpdateVideoMetadataSchema, UpdateVideoSchema } from "../validation/video.validation";
 
 export class VideoController {
     private readonly videoService: VideoService;
@@ -41,6 +41,18 @@ export class VideoController {
         });
     };
 
+    createVideo = async (req: Request, res: Response): Promise<void> => {
+        const userId = req.userData ? req.userData.userId : null;
+        const videoData = CreateVideoSchema.parse(req.body);
+        const video = await this.videoService.createVideo(userId, videoData);
+
+        res.status(200).json({
+            message: "Video created successfully",
+            success: true,
+            data: video,
+        });
+    };
+
     updateVideo = async (req: Request, res: Response): Promise<void> => {
         // Lấy userId từ request (nếu cần kiểm tra quyền người dùng)
         const userId = req.userData ? req.userData.userId : null;
@@ -68,6 +80,14 @@ export class VideoController {
             data: video,
         });
     };
+
+    updateVideoMetadata = async (req: Request, res: Response) => {
+        const { id } = idSchema.parse(req.params);
+        const videoData = UpdateVideoMetadataSchema.parse(req.body);
+        const video = await this.videoService.updateVideoMetadata(id, videoData);
+
+        res.sendStatus(204);
+    }
     
     deleteVideo = async (req: Request, res: Response) => {
         const { id } = idSchema.parse(req.params);

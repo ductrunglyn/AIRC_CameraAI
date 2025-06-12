@@ -1,22 +1,32 @@
 import { Types } from "mongoose";
 import { object, string, TypeOf, array, number } from "zod";
 
+// Location Schema
+const LocationSchema = object({
+  location_id: string().optional(),
+  location_code: string().optional(),
+  location_name: string().optional(),
+  location_last_updated_at: string().datetime().optional(),
+});
+
 // Camera Schema
 const CameraSchema = object({
   camera_id: string().optional(),
-  location: string().optional(),
-  updated_at: string().datetime().optional(),
-}); 
+  camera_code: string().optional(),
+  camera_name: string().optional(),
+  camera_last_updated_at: string().datetime().optional(),
+  location: LocationSchema.optional(),
+});
 
-// Person Schema
-const PersonSchema = object({
-  person_id: string().optional(),
-  full_name: string().optional(),
-  position: string().optional(),
-  latest_image_version: number().optional(),
-  updated_at: string().datetime().optional(),
-  behavior: array(string()).optional(),
-  timestamps: array(string()).optional(),
+
+// Video Create Schema
+export const CreateVideoSchema = object({
+  video_url: string().url().optional(),
+  person_ids: array(string()).optional(),
+  start_time: string().datetime().optional(),
+  end_time: string().datetime().optional(),
+  camera: CameraSchema.optional(),
+  location: LocationSchema.optional(),
 });
 
 // Video Update Schema
@@ -25,6 +35,12 @@ export const UpdateVideoSchema = object({
   start_time: string().datetime().optional(),
   end_time: string().datetime().optional(),
   video_url: string().url().optional(),
-  person_list: array(PersonSchema).optional(),
 });
-export type UpdateVideoInput = TypeOf<typeof UpdateVideoSchema>;
+
+// Video Update Metadata Schema
+export const UpdateVideoMetadataSchema = object({
+  video_url: string({ required_error: "Video URL is required" }).url(),
+  person_list: array(string({ required_error: "Person IDs is required" })),
+  end_time: string({ required_error: "End time is required" }).datetime(),
+});
+

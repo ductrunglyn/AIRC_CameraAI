@@ -27,6 +27,24 @@ videoRouter.get(
     asyncHandler(videoController.getVideoById)
 );
 
+videoRouter.post(
+    "/",
+    [
+        // authMiddleware,
+        // accessHistoryMiddleware,
+    ],
+    asyncHandler(videoController.createVideo)
+);
+
+videoRouter.put(
+    "/:id/metadata",
+    [
+        // authMiddleware,
+        // accessHistoryMiddleware,
+    ],
+    asyncHandler(videoController.updateVideoMetadata)
+);
+
 videoRouter.put(
     "/:id",
     [
