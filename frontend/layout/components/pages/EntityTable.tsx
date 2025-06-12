@@ -9,7 +9,7 @@ import '../../../styles/layout/layout.scss';
 import { format } from 'date-fns';
 
 interface ColumnConfig<T> {
-    field: string;
+    field?: string;
     header: string;
     sortable?: boolean;
     className?: string;
