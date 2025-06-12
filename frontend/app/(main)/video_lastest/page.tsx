@@ -23,6 +23,8 @@ import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
 import '../../../styles/layout/layout.scss';
 
+import { Person } from '../person_managements/page'; // Assuming you have a Person type defined in your types folder
+
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 // Define labels for behaviors
@@ -35,29 +37,43 @@ const LABELS_ACTION = {
     5: 'CLAPPING_HANDS'
 };
 
-interface Person {
-    person_id: string;
-    full_name: string;
-    position: string;
-    lastest_image_version: number;
-    updated_at: string;
-    behavior: string[] | null;
-    timestamps: string[] | null;
+// interface Person {
+//     person_id: string;
+//     full_name: string;
+//     position: string;
+//     lastest_image_version: number;
+//     updated_at: string;
+//     behavior: string[] | null;
+//     timestamps: string[] | null;
+// }
+
+interface Location {
+    location_id: string;
+    location_code: string;
+    location_name: string;
+    location_last_update_at: string;
+    location_display: string;
 }
 
 interface Camera {
     camera_id: string;
-    location: string;
-    updated_at: string;
+    camera_code: string;
+    camera_name: string;
+    camera_last_update_at: string;
+    location: Location;
+    camera_display: string;
 }
 
 interface VideoData {
     _id: string;
-    camera: Camera;
+    video_code: string;
+    video_url: string | null;
+    people_ids: string[];
     start_time: string;
     end_time: string;
-    video_url: string | null;
-    person_list: Person[];
+    created_at: string | Date;
+    updated_at: string | Date;
+    camera: Camera;
 }
 
 interface ApiResponse {
@@ -71,6 +87,7 @@ interface ApiResponse {
 
 const VideoManagement = () => {
     const [videos, setVideos] = useState<VideoData[]>([]);
+    const [personMap, setPersonMap] = useState<Record<string, Person>>({});
     const [loading, setLoading] = useState<boolean>(true);
     const [totalRecords, setTotalRecords] = useState<number>(0);
     const [currentPage, setCurrentPage] = useState<number>(0);
@@ -103,6 +120,10 @@ const VideoManagement = () => {
     useEffect(() => {
         fetchVideos(currentPage + 1, rowsPerPage);
     }, [currentPage, rowsPerPage]);
+
+    useEffect(() => {
+        fetchPeople();
+    }, []);
 
     const fetchVideos = async (page: number, limit: number) => {
         try {
@@ -163,16 +184,18 @@ const VideoManagement = () => {
     };
 
     const peopleTemplate = (rowData: VideoData) => {
-        if (!rowData.person_list || rowData.person_list.length === 0) {
+        if (!rowData.people_ids || rowData.people_ids.length === 0) {
             return <span>{t('No people found')}</span>;
         }
 
+        const actualPeople = rowData.people_ids.map((id) => personMap[id]).filter(Boolean);
+
         return (
             <div>
-                {rowData.person_list.slice(0, 2).map((person, index) => (
+                {actualPeople.slice(0, 2).map((person, index) => (
                     <Tag key={index} severity={person.full_name === 'Unknown' ? 'warning' : 'info'} value={person.full_name} className="mr-1" />
                 ))}
-                {rowData.person_list.length > 2 && <Tag severity="info" value={`+${rowData.person_list.length - 2}`} />}
+                {actualPeople.length > 2 && <Tag severity="info" value={`+${actualPeople.length - 2}`} />}
             </div>
         );
     };
@@ -202,7 +225,11 @@ const VideoManagement = () => {
             setLoadingPeople(true);
             const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/people`);
             if (response.data.success) {
-                setAvailablePeople(response.data.data);
+                const peopleArray: Person[] = response.data.data;
+                setAvailablePeople(peopleArray);
+                const map: Record<string, Person> = {};
+                peopleArray.forEach((p) => (map[p._id] = p));
+                setPersonMap(map);
             }
         } catch (error) {
             console.error('Error fetching people:', error);
@@ -241,7 +268,7 @@ const VideoManagement = () => {
     const openVideoDialog = (video: VideoData) => {
         setSelectedVideo(video);
         setEditedVideo({ ...video });
-        setSelectedPeople(video.person_list);
+        setSelectedPeople(video.people_ids.map((id) => personMap[id]).filter(Boolean));
         setSelectedCamera(video.camera);
         setIsEditing(false);
         fetchPeople();
@@ -272,10 +299,9 @@ const VideoManagement = () => {
                 camera: {
                     camera_id: selectedCamera?.camera_id
                 },
-                person_list: selectedPeople.map((person) => ({
-                    person_id: person.person_id,
-                    lastest_image_version: person.lastest_image_version,
-                    behavior: person.behavior || []
+                people_ids: selectedPeople.map((person) => ({
+                    person_id: person._id,
+                    lastest_image_version: person.latest_image_version
                 })),
                 video_url: editedVideo.video_url
             };
@@ -305,7 +331,7 @@ const VideoManagement = () => {
 
     const openPersonEditDialog = (person: Person) => {
         setEditingPerson(person);
-        setSelectedBehaviors(person.behavior || []);
+        // setSelectedBehaviors(person.behavior || []);
         setSelectedPerson(person);
         setDisplayPersonEditDialog(true);
     };
@@ -321,7 +347,7 @@ const VideoManagement = () => {
         if (!editingPerson || !selectedPerson) return;
 
         // Find index of the person being edited
-        const personIndex = selectedPeople.findIndex((p) => p.person_id === editingPerson.person_id);
+        const personIndex = selectedPeople.findIndex((p) => p._id === editingPerson._id);
 
         if (personIndex !== -1) {
             // Create updated person list
@@ -329,8 +355,8 @@ const VideoManagement = () => {
 
             // Update the person with selected behaviors and potentially new person
             updatedPeople[personIndex] = {
-                ...selectedPerson,
-                behavior: selectedBehaviors
+                ...selectedPerson
+                // behavior: selectedBehaviors
             };
 
             setSelectedPeople(updatedPeople);
@@ -396,7 +422,7 @@ const VideoManagement = () => {
                             onClick={() => {
                                 setIsEditing(false);
                                 setEditedVideo({ ...selectedVideo });
-                                setSelectedPeople(selectedVideo.person_list);
+                                setSelectedPeople(selectedVideo.people_ids.map((id) => personMap[id]).filter(Boolean));
                                 setSelectedCamera(selectedVideo.camera);
                             }}
                             className="p-button-text"
@@ -429,7 +455,7 @@ const VideoManagement = () => {
                                             <Dropdown value={selectedCamera} options={availableCameras} onChange={(e) => setSelectedCamera(e.value)} optionLabel="camera_id" placeholder={t('Choose a camera')} className="w-full" />
                                         ) : (
                                             <div>
-                                                {selectedVideo.camera.camera_id} ({selectedVideo.camera.location})
+                                                {selectedVideo.camera.camera_id} ({selectedVideo.camera.location.location_display})
                                             </div>
                                         )}
                                     </div>
@@ -459,7 +485,7 @@ const VideoManagement = () => {
                                     </div>
                                     <div className="field">
                                         <label className="font-bold">{t('Update Camera At:')}</label>
-                                        <div>{formatDateTime(selectedVideo.camera.updated_at)}</div>
+                                        <div>{formatDateTime(selectedVideo.camera.camera_last_update_at)}</div>
                                     </div>
                                 </div>
 
@@ -627,12 +653,15 @@ const VideoManagement = () => {
 
             <div className="card">
                 <DataTable value={videos} loading={loading} responsiveLayout="scroll" emptyMessage={t('No videos found')} className="p-datatable-sm" showGridlines stripedRows>
-                    <Column field="camera.camera_id" header={t('Camera')} sortable />
-                    <Column field="camera.location" header={t('Location')} sortable />
+                    <Column field="camera.camera_display" header={t('Camera')} sortable />
+                    <Column field="video_url" header={t('URL')} />
+                    <Column field="camera.location.location_display" header={t('Location')} sortable />
                     <Column field="start_time" header={t('Start Time')} sortable body={(rowData) => formatDateTime(rowData.start_time)} />
                     <Column header={t('Duration')} body={durationTemplate} style={{ width: '120px' }} />
                     <Column header={t('Appearances')} body={peopleTemplate} style={{ minWidth: '200px' }} />
                     <Column header={t('Status')} body={statusTemplate} style={{ width: '120px', textAlign: 'center' }} />
+                    <Column field="created_at" header={t('Created At')} sortable style={{ width: '12rem' }} body={(rowData: VideoData) => formatDateTime((rowData as any).created_at)} />
+                    <Column field="updated_at" header={t('Updated At')} sortable style={{ width: '12rem' }} body={(rowData: VideoData) => formatDateTime((rowData as any).updated_at)} />
                     <Column header={t('Actions')} body={actionTemplate} style={{ width: '150px', textAlign: 'center' }} />
                 </DataTable>
 

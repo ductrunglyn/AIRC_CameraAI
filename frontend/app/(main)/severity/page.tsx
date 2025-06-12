@@ -24,9 +24,9 @@ const cols = [
 ];
 
 const fields = [
-    { key: 'severity_code' as keyof Severity, label: 'Severity Code', type: 'text', searchClassNames: ['col-4'], saveClassNames: ['col-4'] },
-    { key: 'severity_name' as keyof Severity, label: 'Severity Name', type: 'text', searchClassNames: ['col-4'], saveClassNames: ['col-4'] },
-    { key: 'level' as keyof Severity, label: 'Level', type: 'autocomplete', subtype: 'number', searchClassNames: ['col-4'], saveClassNames: ['col-4'], suggestionEndpoint: 'severities'},
+    { key: 'severity_code' as keyof Severity, label: 'Code', type: 'text', searchClassNames: ['col-4'], saveClassNames: ['col-4'] },
+    { key: 'severity_name' as keyof Severity, label: 'Name', type: 'text', searchClassNames: ['col-4'], saveClassNames: ['col-4'] },
+    { key: 'level' as keyof Severity, label: 'Level', type: 'text', subtype: 'number', searchClassNames: ['col-4'], saveClassNames: ['col-4'], suggestionEndpoint: 'severities'},
     { key: 'description' as keyof Severity, label: 'Description', type: 'textarea', searchClassNames: ['col-12'], saveClassNames: ['col-12'] }
 ];
 
