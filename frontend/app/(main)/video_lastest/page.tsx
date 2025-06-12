@@ -568,15 +568,6 @@ const VideoManagement = () => {
                                                 }
                                             }}
                                         />
-                                        {/* <Column
-                                            header={t('Behavior')}
-                                            body={(rowData: PersonAppearance) => {
-                                                if (!rowData.behavior || rowData.behavior.length === 0) return <span>--</span>;
-
-                                                return rowData.behavior.map((b, idx) => <Tag key={idx} value={b.behavior_name} severity={b.is_abnormal ? 'warning' : 'info'} style={{ marginRight: '0.25rem' }} />);
-                                            }}
-                                        /> */}
-                                        {/* <Column header={t('Severity')} body={(rowData: PersonAppearance) => (rowData.severity ? <Tag value={rowData.severity.severity_name} severity="danger" /> : <span>--</span>)} /> */}
                                         <Column
                                             header={t('Status')}
                                             body={(rowData: PersonAppearance) => (
@@ -698,13 +689,13 @@ const VideoManagement = () => {
 
             <div className="card">
                 <DataTable value={videos} loading={loading} responsiveLayout="scroll" emptyMessage={t('No videos found')} className="p-datatable-sm" showGridlines stripedRows>
-                    <Column field="_id" header={t('ID')} />
-                    <Column field="video_code" header={t('Code')} />
-                    <Column field="camera.camera_display" header={t('Camera')} />
-                    <Column field="video_url" header={t('URL')} />
-                    <Column field="camera.location.location_display" header={t('Location')} />
-                    <Column field="start_time" header={t('Start Time')} body={(rowData) => formatDateTime(rowData.start_time)} />
-                    <Column field="end_time" header={t('End Time')} body={(rowData) => formatDateTime(rowData.end_time)} />
+                    {/* <Column field="_id" header={t('ID')} /> */}
+                    {/* <Column field="video_code" header={t('Code')} /> */}
+                    <Column field="camera.camera_display" header={t('Camera')} style={{minWidth: '7rem'}}/>
+                    {/* <Column field="video_url" header={t('URL')} /> */}
+                    <Column field="camera.location.location_display" header={t('Location')} style={{minWidth: '10rem'}}/>
+                    <Column field="start_time" header={t('Start Time')} body={(rowData) => formatDateTime(rowData.start_time)} style={{ width: '12rem' }}/>
+                    {/* <Column field="end_time" header={t('End Time')} body={(rowData) => formatDateTime(rowData.end_time)} /> */}
                     <Column header={t('Duration')} body={durationTemplate} style={{ width: '120px' }} />
                     <Column header={t('Appearances')} body={peopleTemplate} style={{ minWidth: '200px' }} />
                     <Column header={t('Status')} body={statusTemplate} style={{ width: '120px', textAlign: 'center' }} />
