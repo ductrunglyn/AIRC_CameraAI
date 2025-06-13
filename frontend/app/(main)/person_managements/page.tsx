@@ -47,7 +47,7 @@ const PersonManagements = () => {
     const fields = [
         { key: 'person_code' as keyof Person, label: 'Person Code', type: 'text', searchClassNames: ['col-4'], saveClassNames: ['col-6'] },
         { key: 'gender' as keyof Person, label: 'Gender', type: 'dropdown', options: genderOptions, searchClassNames: ['col-4'], saveClassNames: ['col-6'] },
-        { key: 'birth_date' as keyof Person, label: 'Birth Date', type: 'calendar', searchClassNames: ['col-4'], saveClassNames: ['col-12'] },
+        { key: 'birth_date' as keyof Person, label: 'Birth Date', type: 'hybridCalendar', searchClassNames: ['col-4'], saveClassNames: ['col-12'] },
         { key: 'full_name' as keyof Person, label: 'Full Name', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
         { key: 'email' as keyof Person, label: 'Email', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
         { key: 'phone_number' as keyof Person, label: 'Phone Number', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },

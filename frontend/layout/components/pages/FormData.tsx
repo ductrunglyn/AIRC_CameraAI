@@ -12,6 +12,7 @@ import { useSuggestions } from '../../hooks/useSuggestions';
 import { SearchButtons } from './SearchButtons';
 import { FormButtons } from './FormButtons';
 import { ForeignKeySelect } from './ForeignKeySelect';
+import { HybridDateInput } from './CalendarSearch';
 
 // import "../../../styles/layout/layout.scss";
 
@@ -112,39 +113,79 @@ function SearchSection<T>({ label, endpoint, searchConfig, searchKeywords, setSe
                             )}
                             {config.type === 'calendar' &&
                                 (() => {
-                                    const dateValue = parseFlexibleDate(String(value))
+                                    const dateValue = parseFlexibleDate(String(value));
                                     return (
-                                        // <Calendar
-                                        //     value={value ? parse(String(value ?? ''), 'dd/MM/yyyy', new Date()) : null}
-                                        //     onChange={(e) => setSearchKeywords({ ...searchKeywords, [kw]: e.value ? format(e.value as Date, 'dd/MM/yyyy') : '' })}
-                                        //     placeholder={t(config.placeholder || 'Select a date')}
-                                        //     dateFormat="dd/mm/yy"
-                                        //     showIcon
-                                        //     showButtonBar
-                                        //     style={config.searchStyle}
-                                        // />
-                                        <div>
-                                            <Calendar
-                                                value={value && parseFlexibleDate(String(value))}
-                                                className={`${!isValid(dateValue) && dateValue ? 'p-invalid' : ''}`}
-                                                onChange={(e) => {
-                                                    const raw = e.value;
-                                                    const dateStr = raw instanceof Date ? format(raw, 'dd/MM/yyyy') : '';
-                                                    setSearchKeywords({ ...searchKeywords, [kw]: dateStr });
-                                                }}
-                                                onBlur={(e) => {
-                                                    const isValid = validateDateInput(e.target.value);
-                                                }}
-                                                placeholder={t(config.placeholder || 'Select or type a date')}
-                                                dateFormat="dd/mm/yy"
-                                                showIcon
-                                                showButtonBar
-                                                style={config.searchStyle}
-                                            />
-                                            {!isValid(dateValue) && dateValue && <small className="p-error">{'Invalid date format. Please use dd/MM/yyyy, dd/MM, MM/yyyy, or yyyy'}</small>}
-                                        </div>
+                                        <Calendar
+                                            value={value ? parse(String(value ?? ''), 'dd/MM/yyyy', new Date()) : null}
+                                            onChange={(e) => setSearchKeywords({ ...searchKeywords, [kw]: e.value ? format(e.value as Date, 'dd/MM/yyyy') : '' })}
+                                            placeholder={t(config.placeholder || 'Select a date')}
+                                            dateFormat="dd/mm/yy"
+                                            showIcon
+                                            showButtonBar
+                                            style={config.searchStyle}
+                                        />
+                                        // <div>
+                                        //     <Calendar
+                                        //         value={value && parseFlexibleDate(String(value))}
+                                        //         className={`${!isValid(dateValue) && dateValue ? 'p-invalid' : ''}`}
+                                        //         onChange={(e) => {
+                                        //             const raw = e.value;
+                                        //             const dateStr = raw instanceof Date ? format(raw, 'dd/MM/yyyy') : '';
+                                        //             setSearchKeywords({ ...searchKeywords, [kw]: dateStr });
+                                        //         }}
+                                        //         onBlur={(e) => {
+                                        //             const isValid = validateDateInput(e.target.value);
+                                        //         }}
+                                        //         placeholder={t(config.placeholder || 'Select or type a date')}
+                                        //         dateFormat="dd/mm/yy"
+                                        //         showIcon
+                                        //         showButtonBar
+                                        //         style={config.searchStyle}
+                                        //     />
+                                        //     {!isValid(dateValue) && dateValue && <small className="p-error">{'Invalid date format. Please use dd/MM/yyyy, dd/MM, MM/yyyy, or yyyy'}</small>}
+                                        // </div>
                                     );
                                 })()}
+                            {config.type === 'hybridCalendar' && (
+                                <HybridDateInput
+                                    kw={String(kw)}
+                                    endpoint={endpoint || String(label).toLowerCase()}
+                                    config={{
+                                        placeholder: config.placeholder || 'Enter date',
+                                        debounceTime: config.debounceTime || 300,
+                                        searchStyle: config.searchStyle
+                                    }}
+                                    fetchSuggestions={async (keyword: string) => {
+                                        const url = `/api/${endpoint || String(label).toLowerCase()}?${String(kw)}=${encodeURIComponent(keyword)}`;
+                                        const response = await fetch(url);
+
+                                        if (!response.ok) {
+                                            console.error('Failed to fetch suggestions');
+                                            return [];
+                                        }
+
+                                        const data = await response.json();
+
+                                        // Transform to match AutoComplete format
+                                        return data.data.map((item: any) => {
+                                            const date = new Date(item.birth_date);
+                                            const formatted = format(date, 'dd/MM/yyyy');
+                                            return {
+                                                value: formatted,
+                                                fullDate: formatted
+                                            };
+                                        });
+                                    }}
+                                    setSearchKeywords={(newKeywords) => {
+                                        // Update the parent state with selected value
+                                        setSearchKeywords((prev) => ({
+                                            ...prev,
+                                            ...newKeywords
+                                        }));
+                                    }}
+                                />
+                            )}
+
                             {(config.type === 'text' || config.type === 'textarea' || config.type === 'autocomplete') &&
                                 (() => {
                                     // Use the useSuggestions hook for autocomplete
