@@ -47,13 +47,13 @@ const PersonManagements = () => {
     const fields = [
         { key: 'person_code' as keyof Person, label: 'Person Code', type: 'text', searchClassNames: ['col-4'], saveClassNames: ['col-6'] },
         { key: 'gender' as keyof Person, label: 'Gender', type: 'dropdown', options: genderOptions, searchClassNames: ['col-4'], saveClassNames: ['col-6'] },
-        { key: 'birth_date' as keyof Person, label: 'Birthdate', type: 'calendar', searchClassNames: ['col-4'], saveClassNames: ['col-12'] },
+        { key: 'birth_date' as keyof Person, label: 'Birth Date', type: 'calendar', searchClassNames: ['col-4'], saveClassNames: ['col-12'] },
         { key: 'full_name' as keyof Person, label: 'Full Name', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
         { key: 'email' as keyof Person, label: 'Email', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
         { key: 'phone_number' as keyof Person, label: 'Phone Number', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
         { key: 'address' as keyof Person, label: 'Address', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
         { key: 'position_id' as keyof Person, label: 'Position', type: 'foreignkey', searchClassNames: ['col-9'], saveClassNames: ['col-12'], endpoint: 'positions', displayField: 'position_display' },
-        { key: 'latest_image_version' as keyof Person, label: 'Img Version', type: 'text', subtype: 'number', searchClassNames: ['col-3'], saveClassNames: ['col-12'] }
+        { key: 'latest_image_version' as keyof Person, label: 'Image Version', type: 'text', subtype: 'number', searchClassNames: ['col-3'], saveClassNames: ['col-12'] }
     ];
 
     return (

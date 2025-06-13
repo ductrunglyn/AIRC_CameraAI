@@ -52,7 +52,7 @@ const CameraPage = () => {
         { key: 'resolution' as keyof Camera, label: 'Resolution', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
         { key: 'fps' as keyof Camera, label: 'FPS', type: 'text', subtype: 'number', searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
         { key: 'status' as keyof Camera, label: 'Status', type: 'dropdown', options: statusOptions, searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
-        { key: 'location_id' as keyof Camera, label: 'Location ID', type: 'foreignkey', searchClassNames: ['col-12'], saveClassNames: ['col-4'], endpoint: 'locations', displayField: 'location_display' },
+        { key: 'location_id' as keyof Camera, label: 'Location', type: 'foreignkey', searchClassNames: ['col-12'], saveClassNames: ['col-4'], endpoint: 'locations', displayField: 'location_display' },
     ];
     return (
         <EntityPageTemplate<Camera>

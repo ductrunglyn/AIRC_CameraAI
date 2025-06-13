@@ -479,11 +479,11 @@ const VideoManagement = () => {
                                 <div className="col-6">
                                     <h4>{t('Basic Information')}</h4>
                                     <div className="field">
-                                        <label className="font-bold">{t('Video ID:')}</label>
+                                        <label className="font-bold">{t('Video ID')}:</label>
                                         <div>{selectedVideo._id}</div>
                                     </div>
                                     <div className="field">
-                                        <label className="font-bold">{t('Camera:')}</label>
+                                        <label className="font-bold">{t('Camera')}:</label>
                                         {isEditing ? (
                                             <Dropdown value={selectedCamera} options={availableCameras} onChange={(e) => setSelectedCamera(e.value)} optionLabel="camera_id" placeholder={t('Choose a camera')} className="w-full" />
                                         ) : (
@@ -493,11 +493,11 @@ const VideoManagement = () => {
                                         )}
                                     </div>
                                     <div className="field">
-                                        <label className="font-bold">{t('Start Time:')}</label>
+                                        <label className="font-bold">{t('Start Time')}:</label>
                                         <div>{formatDateTime(selectedVideo.start_time)}</div>
                                     </div>
                                     <div className="field">
-                                        <label className="font-bold">{t('End Time:')}</label>
+                                        <label className="font-bold">{t('End Time')}:</label>
                                         <div>{formatDateTime(selectedVideo.end_time)}</div>
                                     </div>
                                 </div>
@@ -505,21 +505,21 @@ const VideoManagement = () => {
                                 <div className="col-6">
                                     <h4>{t('Other Information')}</h4>
                                     <div className="field">
-                                        <label className="font-bold">{t('Status:')}</label>
+                                        <label className="font-bold">{t('Status')}:</label>
                                         <div>{selectedVideo.video_url ? <Tag severity="success" value={t('Available')} /> : <Tag severity="danger" value={t('Unavailable')} />}</div>
                                     </div>
                                     <div className="field">
-                                        <label className="font-bold">{t('Duration:')}</label>
+                                        <label className="font-bold">{t('Duration')}:</label>
                                         <div>
                                             {selectedVideo.start_time && selectedVideo.end_time && selectedVideo.start_time !== selectedVideo.end_time
                                                 ? `${Math.floor((new Date(selectedVideo.end_time).getTime() - new Date(selectedVideo.start_time).getTime()) / 1000)} sec(s)`
                                                 : 'N/A'}
                                         </div>
                                     </div>
-                                    <div className="field">
+                                    {/* <div className="field">
                                         <label className="font-bold">{t('Update Camera At:')}</label>
                                         <div>{formatDateTime(selectedVideo.camera.camera_last_update_at)}</div>
-                                    </div>
+                                    </div> */}
                                 </div>
 
                                 <div className="col-12">
@@ -577,7 +577,7 @@ const VideoManagement = () => {
 
         return (
             <Dialog
-                header={`Video from ${selectedVideo.camera.camera_name} - ${selectedVideo.camera.location.location_name}`}
+                header={`Video ${t('from')} ${selectedVideo.camera.camera_name} - ${selectedVideo.camera.location.location_name}`}
                 visible={displayVideoPlayerDialog}
                 style={{ width: '80vw' }}
                 footer={videoFooter}
@@ -688,7 +688,11 @@ const VideoManagement = () => {
                                 setVideoCodeSuggestions(filtered);
                             }}
                             onChange={(e) => setSearchKeywords({ ...searchKeywords, video_code: e.value })}
-                            // onSelect={(e) => {fetchVideos(1, rowsPerPage, searchKeywords)}}
+                            onSelect={(e) => {
+                                const nextKeywords = { ...searchKeywords, video_code: e.value };
+                                setSearchKeywords(nextKeywords);
+                                fetchVideos(1, rowsPerPage, nextKeywords);
+                            }}
                             placeholder={t('Search by Video Code')}
                         />
                     </div>

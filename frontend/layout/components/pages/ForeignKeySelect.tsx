@@ -1,6 +1,7 @@
 import { AutoComplete } from 'primereact/autocomplete';
 import { useEffect, useState } from 'react';
 import { fetchDropdownMap } from '../../utils/foreignKeyUtils';
+import { t } from 'i18next';
 
 export function ForeignKeySelect({
     value,
@@ -9,7 +10,7 @@ export function ForeignKeySelect({
     endpoint,
     displayField,
     onKeyDown,
-    placeholder = 'Select...'
+    placeholder = t('Select...')
 }: {
     value: string | undefined;
     onChange: (id: string | undefined) => void;
