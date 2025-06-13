@@ -207,7 +207,7 @@ def query_person_by_name(full_name):
             "person_info": {
                 "person_code": "PER001",
                 "full_name": "Tong Cong Binh",
-                "position": "Director",
+                "position": "Intern",
                 "latest_image_version": 1
             }
         },
@@ -225,7 +225,7 @@ def query_person_by_name(full_name):
             "person_info": {
                 "person_code": "PER003",
                 "full_name": "Le Hoang Son",
-                "position": "Intern",
+                "position": "Director",
                 "latest_image_version": 1
             }
         },
