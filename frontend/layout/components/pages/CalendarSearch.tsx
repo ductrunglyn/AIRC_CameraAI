@@ -41,7 +41,7 @@
 // }
 
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AutoComplete } from 'primereact/autocomplete';
 import { Calendar } from 'primereact/calendar';
 import { Dropdown } from 'primereact/dropdown';
@@ -55,7 +55,7 @@ interface HybridDateInputProps {
         debounceTime?: number;
         searchStyle?: React.CSSProperties;
     };
-    fetchSuggestions: (keyword: string) => Promise<{ value: string; fullDate: string }[]>;
+    fetchSuggestions: (keyword: string) => Promise<{ label: string; value: any }[] | undefined>;
     setSearchKeywords: (val: Record<string, any>) => void;
 }
 
@@ -66,16 +66,31 @@ const formatOptions = [
     { label: 'yyyy', value: 'yyyy' },
 ];
 
+// const formatRegexMap: Record<string, RegExp> = {
+//     'dd/MM/yyyy': /^\d{2}\/\d{2}\/\d{4}$/,
+//     'dd/MM': /^\d{2}\/\d{2}$/,
+//     'MM/yyyy': /^\d{2}\/\d{4}$/,
+//     'yyyy': /^\d{4}$/,
+// };
+
 const formatRegexMap: Record<string, RegExp> = {
-    'dd/MM/yyyy': /^\d{2}\/\d{2}\/\d{4}$/,
-    'dd/MM': /^\d{2}\/\d{2}$/,
-    'MM/yyyy': /^\d{2}\/\d{4}$/,
-    'yyyy': /^\d{4}$/,
+    'dd/MM/yyyy': /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[012])\/(\d{4})$/,
+    'dd/MM': /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[012])$/,
+    'MM/yyyy': /^(0[1-9]|1[012])\/(\d{4})$/,
+    'yyyy': /^(\d{4})$/
 };
 
 const validateByFormat = (val: string, fmt: string): boolean => {
     return formatRegexMap[fmt].test(val);
 };
+
+const getFormat = (val: string): string => {
+    if (formatRegexMap['dd/MM/yyyy'].test(val)) return 'dd/MM/yyyy';
+    if (formatRegexMap['dd/MM'].test(val)) return 'dd/MM';
+    if (formatRegexMap['MM/yyyy'].test(val)) return 'MM/yyyy';
+    if (formatRegexMap['yyyy'].test(val)) return 'yyyy';
+    return '';
+}
 
 const parseFlexibleDate = (input: string, fmt: string): Date | null => {
     try {
@@ -98,6 +113,7 @@ export const HybridDateInput: React.FC<HybridDateInputProps> = ({
     const [selectedFormat, setSelectedFormat] = useState('dd/MM/yyyy');
     const [isDirty, setIsDirty] = useState(false);
     const [timer, setTimer] = useState<NodeJS.Timeout>();
+    const calendarRef = useRef<any>(null);
 
     const search = (event: { query: string }) => {
         const keyword = event.query;
@@ -110,11 +126,11 @@ export const HybridDateInput: React.FC<HybridDateInputProps> = ({
 
         const newTimer = setTimeout(async () => {
             const suggestions = await fetchSuggestions(keyword);
-            const formatted = suggestions?.map((item) => ({
-                label: item.fullDate,
-                value: item.fullDate,
-            }));
-            setResults(formatted);
+            // const formatted = suggestions?.map((item) => ({
+            //     label: item.fullDate,
+            //     value: item.fullDate,
+            // }));
+            setResults(suggestions || []);
         }, config.debounceTime || 300);
 
         setTimer(newTimer);
@@ -140,7 +156,13 @@ export const HybridDateInput: React.FC<HybridDateInputProps> = ({
                 className={`flex-grow-1 ${!validateByFormat(query, selectedFormat) && isDirty ? 'p-invalid' : ''}`}
                 style={config.searchStyle}
             />
-
+            <button
+                onClick={() => calendarRef.current?.show()}
+                className="p-button p-component p-button-icon-only"
+                type="button"
+            >
+                <i className="pi pi-calendar" />
+            </button>
             <Dropdown
                 value={selectedFormat}
                 options={formatOptions}
@@ -149,6 +171,7 @@ export const HybridDateInput: React.FC<HybridDateInputProps> = ({
             />
 
             <Calendar
+                ref={calendarRef}
                 value={parseFlexibleDate(query, 'dd/MM/yyyy')}
                 onChange={(e) => {
                     const formatted = format(e.value as Date, 'dd/MM/yyyy');
@@ -157,6 +180,7 @@ export const HybridDateInput: React.FC<HybridDateInputProps> = ({
                 }}
                 showIcon
                 placeholder="dd/MM/yyyy"
+                style={{ display: 'none' }}
             />
         </div>
     );

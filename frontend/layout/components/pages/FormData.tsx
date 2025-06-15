@@ -98,6 +98,10 @@ function SearchSection<T>({ label, endpoint, searchConfig, searchKeywords, setSe
                 {searchConfig.map((config, index) => {
                     const kw = config.key as keyof T;
                     const value = searchKeywords[kw];
+                    const { results, setResults, fetchSuggestions } = useSuggestions({
+                        endpoint: endpoint || String(label).toLowerCase(),
+                        searchKey: kw
+                    });
                     return (
                         <div className={config.searchClassNames?.join(' ')} key={index}>
                             <label>{t(config.label)}</label>
@@ -155,26 +159,17 @@ function SearchSection<T>({ label, endpoint, searchConfig, searchKeywords, setSe
                                         debounceTime: config.debounceTime || 300,
                                         searchStyle: config.searchStyle
                                     }}
-                                    fetchSuggestions={async (keyword: string) => {
-                                        const url = `/api/${endpoint || String(label).toLowerCase()}?${String(kw)}=${encodeURIComponent(keyword)}`;
-                                        const response = await fetch(url);
-
-                                        if (!response.ok) {
-                                            console.error('Failed to fetch suggestions');
+                                    fetchSuggestions={ async (keyword: string): Promise<{label: string, value: any}[] | undefined> => {
+                                        try{
+                                            const suggestions = await fetchSuggestions(keyword);
+                                            return Object.entries(suggestions ?? []).map(([key, val]) => ({
+                                                label: format(new Date(val.label), 'dd/MM/yyyy'),
+                                                value: format(new Date(val.label), 'dd/MM/yyyy'),
+                                            })) || [];
+                                        } catch (error) {
+                                            console.error(`Error fetching suggestions for ${endpoint || String(label).toLowerCase()}:`, error);
                                             return [];
                                         }
-
-                                        const data = await response.json();
-
-                                        // Transform to match AutoComplete format
-                                        return data.data.map((item: any) => {
-                                            const date = new Date(item.birth_date);
-                                            const formatted = format(date, 'dd/MM/yyyy');
-                                            return {
-                                                value: formatted,
-                                                fullDate: formatted
-                                            };
-                                        });
                                     }}
                                     setSearchKeywords={(newKeywords) => {
                                         // Update the parent state with selected value
