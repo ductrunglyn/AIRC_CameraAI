@@ -5,18 +5,11 @@ import { Card } from 'primereact/card';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { Badge } from 'primereact/badge';
 import { Button } from 'primereact/button';
-import { Panel } from 'primereact/panel';
 import { Message } from 'primereact/message';
-import { Divider } from 'primereact/divider';
-import { Carousel } from 'primereact/carousel';
 import { Timeline } from 'primereact/timeline';
 import { Menubar } from 'primereact/menubar';
 import { Sidebar } from 'primereact/sidebar';
-import { TabView, TabPanel } from 'primereact/tabview';
-import { Tag } from 'primereact/tag';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import Image from 'next/image';
 import { useTranslation } from 'react-i18next';
 
 export default function GuestPage() {
@@ -28,7 +21,7 @@ export default function GuestPage() {
     const [visibleSidebar, setVisibleSidebar] = useState(false);
     const [activeCamera, setActiveCamera] = useState(0);
     const [motionDetected, setMotionDetected] = useState(false);
-    const [lastMotionTime, setLastMotionTime] = useState<string>('Không có');
+    const [lastMotionTime, setLastMotionTime] = useState<string>(t('Unavailable'));
     const [recordingStatus, setRecordingStatus] = useState<'active' | 'inactive'>('inactive');
     const [cameraTransition, setCameraTransition] = useState(false);
     const [logs, setLogs] = useState<{ message: string; type: 'info' | 'error' | 'warning' | 'success'; timestamp: string }[]>([]);
@@ -93,33 +86,33 @@ export default function GuestPage() {
     // Features for the landing page
     const features = [
         {
-            title: t('Giám sát thời gian thực'),
-            description: t('Xem video trực tiếp từ camera an ninh của bạn mọi lúc, mọi nơi'),
+            title: t('Real-time Monitoring'),
+            description: t('Watch live video feed from your security camera anytime, anywhere'),
             icon: 'pi pi-video'
         },
         {
-            title: t('Phát hiện chuyển động'),
-            description: t('Nhận thông báo khi phát hiện chuyển động bất thường'),
+            title: t('Motion Detection'),
+            description: t('Receive notifications for unusual motion detection'),
             icon: 'pi pi-exclamation-triangle'
         },
         {
-            title: t('Lưu trữ đám mây'),
-            description: t('Lưu trữ video an toàn trên đám mây để xem lại bất cứ lúc nào'),
+            title: t('Cloud Storage'),
+            description: t('Safe video storage in the cloud for anytime access'),
             icon: 'pi pi-cloud'
         },
         {
-            title: t('Phân tích AI'),
-            description: t('Công nghệ AI tiên tiến giúp nhận diện đối tượng và cảnh báo thông minh'),
+            title: t('AI Analysis'),
+            description: t('Advanced AI technology for object recognition and smart alerts'),
             icon: 'pi pi-cog'
         }
     ];
 
     // Timeline events
     const events = [
-        { status: t('Kết nối camera'), date: `${t('Step')} 1`, icon: 'pi pi-video', color: '#607D8B' },
-        { status: t('Thiết lập cấu hình'), date: `${t('Step')} 2`, icon: 'pi pi-cog', color: '#9C27B0' },
-        { status: t('Giám sát từ xa'), date: `${t('Step')} 3`, icon: 'pi pi-mobile', color: '#673AB7' },
-        { status: t('Nhận thông báo'), date: `${t('Step')} 4`, icon: 'pi pi-bell', color: '#FF9800' }
+        { status: t('Camera Connection'), date: `${t('Step')} 1`, icon: 'pi pi-video', color: '#607D8B' },
+        { status: t('Configure Settings'), date: `${t('Step')} 2`, icon: 'pi pi-cog', color: '#9C27B0' },
+        { status: t('Remote Monitoring'), date: `${t('Step')} 3`, icon: 'pi pi-mobile', color: '#673AB7' },
+        { status: t('Receive Notifications'), date: `${t('Step')} 4`, icon: 'pi pi-bell', color: '#FF9800' }
     ];
 
     useEffect(() => {
@@ -159,7 +152,7 @@ export default function GuestPage() {
 
         // Cleanup when component unmounts
         return () => {
-            addLog('Trang đang được đóng, dọn dẹp tài nguyên', 'info');
+            addLog(t('Trang đang được đóng, dọn dẹp tài nguyên'), 'info');
             if (socketRef.current) {
                 socketRef.current.disconnect();
             }
@@ -175,13 +168,13 @@ export default function GuestPage() {
 
         // Use a fixed URL as requested by the user
         const streamUrl = `${NEXT_PUBLIC_API_BASE_URL}/cameras/stream`;
-        addLog(`Khởi tạo stream camera: ${streamUrl}`, 'info');
+        addLog(`${t('Khởi tạo stream camera')}: ${streamUrl}`, 'info');
         setVideoUrl(streamUrl);
 
         // Force a manual timeout to reset loading state if it doesn't change
         setTimeout(() => {
             if (isLoading) {
-                addLog('Hết thời gian kết nối, tự động chuyển sang chế độ dự phòng', 'warning');
+                addLog(t('Hết thời gian kết nối, tự động chuyển sang chế độ dự phòng'), 'warning');
                 setIsLoading(false);
                 // If still loading after timeout, consider switching to iframe approach
                 setUseIframeApproach(true);
@@ -191,16 +184,16 @@ export default function GuestPage() {
 
     // Xử lý lỗi tải hình ảnh
     const handleImageError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-        addLog('Lỗi tải video stream', 'error');
+        addLog(t('Lỗi tải video stream'), 'error');
 
-        setError('Không thể tải video stream. Hãy kiểm tra console để biết thêm chi tiết.');
+        setError(t('Không thể tải video stream. Hãy kiểm tra console để biết thêm chi tiết.'));
         setIsLoading(false);
         setIsConnected(false);
 
         // Try an alternative approach after error
         setTimeout(() => {
             if (videoRef.current) {
-                addLog('Thử phương pháp tải thay thế', 'info');
+                addLog(t('Thử phương pháp tải thay thế'), 'info');
                 // Setting the crossOrigin attribute to anonymous might help with CORS issues
                 videoRef.current.crossOrigin = 'anonymous';
             }
@@ -213,7 +206,7 @@ export default function GuestPage() {
         setIsLoading(true);
         setIsConnected(false);
 
-        addLog('Đang thử kết nối lại video feed', 'info');
+        addLog(t('Đang thử kết nối lại video feed'), 'info');
 
         // Reconnect to the stream
         initializeHTTPStream();
@@ -227,36 +220,36 @@ export default function GuestPage() {
         <div className="flex justify-between items-center p-3">
             <div className="flex align-items-center gap-2">
                 <i className="pi pi-video text-2xl text-primary" />
-                <h2 className="text-xl font-medium m-0">Camera An Ninh - Chế độ khách</h2>
+                <h2 className="text-xl font-medium m-0">{t('Camera An Ninh - Chế độ khách')}</h2>
             </div>
-            <div>{isConnected ? <Message severity="success" text="Đã kết nối" className="p-0" /> : <Message severity="error" text="Mất kết nối" className="p-0" />}</div>
+            <div>{isConnected ? <Message severity="success" text={t('Đã kết nối')} className="p-0" /> : <Message severity="error" text={t('Mất kết nối')} className="p-0" />}</div>
         </div>
     );
 
     // Navbar items
     const navbarItems = [
         {
-            label: 'Trang chủ',
+            label:t('Home'),
             icon: 'pi pi-home',
             command: () => document.getElementById('hero')?.scrollIntoView({ behavior: 'smooth' })
         },
         {
-            label: 'Camera',
+            label:t('Camera'),
             icon: 'pi pi-camera',
             command: () => document.getElementById('camera-section')?.scrollIntoView({ behavior: 'smooth' })
         },
         {
-            label: 'Tính năng',
+            label:t('Features'),
             icon: 'pi pi-star',
             command: () => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })
         },
         {
-            label: 'Hướng dẫn',
+            label:t('How it works'),
             icon: 'pi pi-info-circle',
             command: () => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' })
         },
         {
-            label: 'Đăng nhập',
+            label: t('Login'),
             icon: 'pi pi-sign-in',
             command: handleLogin
         }
@@ -266,8 +259,8 @@ export default function GuestPage() {
     const navbarStartTemplate = () => {
         return (
             <div className="flex align-items-center gap-2">
-                <img src="/layout/images/image-removebg-preview.png" alt="SmartCam Logo" height="35" width="35" style={{ borderRadius: '50%' }} />
-                <span className="font-bold text-xl text-900">SmartCam</span>
+                <img src="/layout/images/image-removebg-preview.png" alt={t('SmartCam Logo')} height="35" width="35" style={{ borderRadius: '50%' }} />
+                <span className="font-bold text-xl text-900">{t('SmartCam')}</span>
             </div>
         );
     };
@@ -294,8 +287,8 @@ export default function GuestPage() {
             <Sidebar visible={visibleSidebar} onHide={() => setVisibleSidebar(false)} className="w-18rem">
                 <div className="flex flex-column gap-3 p-3">
                     <div className="flex align-items-center gap-2 border-bottom-1 surface-border pb-3">
-                        <img src="/layout/images/SClogo.jpg" alt="SmartCam Logo" height="40" width="40" style={{ borderRadius: '50%' }} />
-                        <span className="font-bold text-xl text-900">SmartCam</span>
+                        <img src="/layout/images/SClogo.jpg" alt={t('SmartCam Logo')} height="40" width="40" style={{ borderRadius: '50%' }} />
+                        <span className="font-bold text-xl text-900">{t('SmartCam')}</span>
                     </div>
                     {navbarItems.map((item, i) => (
                         <Button
@@ -316,32 +309,32 @@ export default function GuestPage() {
                 <div className="py-6 px-4 mx-auto">
                     <div className="flex flex-column md:flex-row align-items-center justify-content-between gap-5">
                         <div className="flex-1 text-left pl-6">
-                            <span className="block text-blue-600 font-bold mb-1">SMARTCAM</span>
+                            <span className="block text-blue-600 font-bold mb-1">{t('SMARTCAM')}</span>
                             <h1 className="text-6xl font-bold mb-4 text-900">
-                                Giải pháp giám sát <br />
-                                <span className="text-primary">thông minh</span>
+                                {t('Giải pháp giám sát')} <br />
+                                <span className="text-primary">{t('thông minh')}</span>
                             </h1>
-                            <p className="mt-0 mb-4 text-700 line-height-3 text-xl">Hệ thống camera an ninh thông minh với khả năng phân tích AI tiên tiến, giúp bảo vệ ngôi nhà và doanh nghiệp của bạn.</p>
+                            <p className="mt-0 mb-4 text-700 line-height-3 text-xl">{t('Hệ thống camera an ninh thông minh với khả năng phân tích AI tiên tiến, giúp bảo vệ ngôi nhà và doanh nghiệp của bạn.')}</p>
 
                             <div className="flex gap-3 mt-5">
-                                <Button label="Đăng nhập" icon="pi pi-user" onClick={handleLogin} className="p-button-raised p-button-rounded" />
-                                <Button label="Tìm hiểu thêm" icon="pi pi-info-circle" className="p-button-outlined p-button-rounded" onClick={() => document.getElementById('camera-section')?.scrollIntoView({ behavior: 'smooth' })} />
+                                <Button label={t('Đăng nhập')} icon="pi pi-user" onClick={handleLogin} className="p-button-raised p-button-rounded" />
+                                <Button label={t('Tìm hiểu thêm')} icon="pi pi-info-circle" className="p-button-outlined p-button-rounded" onClick={() => document.getElementById('camera-section')?.scrollIntoView({ behavior: 'smooth' })} />
                             </div>
                         </div>
 
                         <div className="flex-1 relative">
                             <div className="video-container shadow-8 border-round-xl overflow-hidden">
-                                <img src="/layout/images/preview.jpg" alt="Camera Preview" className="object-cover" style={{ width: '100%', height: '100%' }} />
+                                <img src="/layout/images/preview.jpg" alt={t('Camera Preview')} className="object-cover" style={{ width: '100%', height: '100%' }} />
                                 <div className="absolute bottom-0 left-0 right-0 flex justify-content-between align-items-center p-3 bg-black-alpha-50">
                                     <div className="flex align-items-center gap-2">
                                         <Badge value="DEMO" severity="info" />
-                                        <span className="text-white font-medium">Camera Preview</span>
+                                        <span className="text-white font-medium">{t('Camera Preview')}</span>
                                     </div>
                                     <Button
                                         icon="pi pi-arrow-down"
                                         className="p-button-rounded p-button-text p-button-sm text-white"
                                         onClick={() => document.getElementById('camera-section')?.scrollIntoView({ behavior: 'smooth' })}
-                                        tooltip="Xem camera trực tiếp"
+                                        tooltip={t('Xem camera trực tiếp')}
                                         tooltipOptions={{ position: 'top' }}
                                     />
                                 </div>
@@ -355,8 +348,8 @@ export default function GuestPage() {
             <section id="camera-section" className="py-6 surface-section">
                 <div className="container mx-auto px-4">
                     <div className="text-center mb-5">
-                        <h2 className="text-4xl font-bold mb-3 text-900">Hệ thống giám sát trực tiếp</h2>
-                        <p className="text-xl text-700 line-height-3 mb-5">Xem camera trực tiếp và quản lý hệ thống giám sát của bạn</p>
+                        <h2 className="text-4xl font-bold mb-3 text-900">{t('Hệ thống giám sát trực tiếp')}</h2>
+                        <p className="text-xl text-700 line-height-3 mb-5">{t('Xem camera trực tiếp và quản lý hệ thống giám sát của bạn')}</p>
                     </div>
 
                     <div className="grid grid-nogutter">
@@ -365,13 +358,13 @@ export default function GuestPage() {
                             <div className="flex justify-content-between align-items-center mb-2">
                                 <div className="flex align-items-center">
                                     <Badge value={isConnected ? 'ONLINE' : 'OFFLINE'} severity={isConnected ? 'success' : 'danger'} className="mr-2" />
-                                    <span className="font-medium">{isLoading ? 'Đang kết nối...' : isConnected ? 'Kết nối thành công' : 'Mất kết nối'}</span>
+                                    <span className="font-medium">{isLoading ? t('Đang kết nối...') : isConnected ? t('Kết nối thành công') : t('Mất kết nối')}</span>
                                 </div>
                                 <Button
                                     icon={showLogs ? 'pi pi-times' : 'pi pi-list'}
                                     className="p-button-rounded p-button-text p-button-sm"
                                     onClick={() => setShowLogs(!showLogs)}
-                                    tooltip={showLogs ? 'Ẩn nhật ký' : 'Hiện nhật ký'}
+                                    tooltip={showLogs ? t('Ẩn nhật ký') : t('Hiện nhật ký')}
                                     tooltipOptions={{ position: 'left' }}
                                 />
                             </div>
@@ -379,7 +372,7 @@ export default function GuestPage() {
                             {/* Logs Panel (conditionally rendered) */}
                             {showLogs && (
                                 <div className="mb-3 surface-card p-3 border-round shadow-2 overflow-y-auto" style={{ maxHeight: '200px' }}>
-                                    <h3 className="text-lg font-medium mb-2">Nhật ký hoạt động</h3>
+                                    <h3 className="text-lg font-medium mb-2">{t('Nhật ký hoạt động')}</h3>
                                     {logs.length > 0 ? (
                                         <ul className="list-none p-0 m-0">
                                             {logs.map((log, idx) => (
@@ -389,7 +382,7 @@ export default function GuestPage() {
                                             ))}
                                         </ul>
                                     ) : (
-                                        <p className="text-500 text-sm">Chưa có nhật ký nào</p>
+                                        <p className="text-500 text-sm">{t('Chưa có nhật ký nào')}</p>
                                     )}
                                 </div>
                             )}
@@ -400,7 +393,7 @@ export default function GuestPage() {
                                 {isLoading ? (
                                     <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-4 z-1">
                                         <ProgressSpinner strokeWidth="4" style={{ width: '50px', height: '50px' }} />
-                                        <div className="font-medium text-primary">Đang kết nối...</div>
+                                        <div className="font-medium text-primary">{t('Đang kết nối...')}</div>
                                     </div>
                                 ) : error ? (
                                     <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-4 w-4/5 md:w-2/3 z-1">
@@ -416,17 +409,17 @@ export default function GuestPage() {
                                                     <img
                                                         ref={iframeRef}
                                                         src={videoUrl}
-                                                        alt="Video Feed"
+                                                        alt={t('Video Feed')}
                                                         className="w-full h-full border-0"
                                                         style={{ backgroundColor: '#000', objectFit: 'contain' }}
                                                         onLoad={() => {
-                                                            addLog('Đã tải feed video dự phòng thành công', 'success');
+                                                            addLog(t('Đã tải feed video dự phòng thành công'), 'success');
                                                             setIsConnected(true);
                                                             setIsLoading(false);
                                                             setError(null);
                                                         }}
                                                         onError={(e) => {
-                                                            addLog('Lỗi tải video dự phòng', 'error');
+                                                            addLog(t('Lỗi tải video dự phòng'), 'error');
                                                             handleImageError(e);
                                                         }}
                                                         crossOrigin="anonymous"
@@ -436,11 +429,11 @@ export default function GuestPage() {
                                                 <img
                                                     ref={videoRef}
                                                     src={videoUrl}
-                                                    alt="Video Feed"
+                                                    alt={t('Video Feed')}
                                                     className="w-full h-full"
                                                     onError={handleImageError}
                                                     onLoad={(e) => {
-                                                        addLog('Đã tải feed video thành công', 'success');
+                                                        addLog(t('Đã tải feed video thành công'), 'success');
                                                         setIsConnected(true);
                                                         setIsLoading(false);
                                                         setError(null);
@@ -467,7 +460,7 @@ export default function GuestPage() {
                                                 icon={useIframeApproach ? 'pi pi-image' : 'pi pi-window-maximize'}
                                                 className="p-button-rounded p-button-text p-button-sm text-white"
                                                 onClick={() => setUseIframeApproach(!useIframeApproach)}
-                                                tooltip={useIframeApproach ? 'Chuyển sang chế độ hình ảnh' : 'Chuyển sang chế độ iframe'}
+                                                tooltip={useIframeApproach ? t('Chuyển sang chế độ hình ảnh') : t('Chuyển sang chế độ iframe')}
                                                 tooltipOptions={{ position: 'top' }}
                                             />
                                         )}
@@ -509,8 +502,8 @@ export default function GuestPage() {
             <section id="features" className="py-8 surface-section">
                 <div className="container mx-auto px-4">
                     <div className="text-center mb-6">
-                        <h2 className="text-4xl font-bold mb-3 text-900">Tính năng nổi bật</h2>
-                        <p className="text-xl text-700 line-height-3 mb-6">Khám phá các tính năng tiên tiến của hệ thống SmartCam</p>
+                        <h2 className="text-4xl font-bold mb-3 text-900">{t('Tính năng nổi bật')}</h2>
+                        <p className="text-xl text-700 line-height-3 mb-6">{t('Khám phá các tính năng tiên tiến của hệ thống SmartCam')}</p>
                     </div>
 
                     <div className="grid grid-nogutter">
@@ -533,8 +526,8 @@ export default function GuestPage() {
             <section id="how-it-works" className="py-8 surface-0">
                 <div className="container mx-auto px-4">
                     <div className="text-center mb-6">
-                        <h2 className="text-4xl font-bold mb-3 text-900">Cách thức hoạt động</h2>
-                        <p className="text-xl text-700 line-height-3 mb-6">Quy trình đơn giản để bắt đầu sử dụng SmartCam</p>
+                        <h2 className="text-4xl font-bold mb-3 text-900">{t('Cách thức hoạt động')}</h2>
+                        <p className="text-xl text-700 line-height-3 mb-6">{t('Quy trình đơn giản để bắt đầu sử dụng SmartCam')}</p>
                     </div>
 
                     <div className="flex justify-content-center">
@@ -546,10 +539,10 @@ export default function GuestPage() {
                                 content={(item) => (
                                     <Card className="mb-3 surface-card shadow-2" title={item.status}>
                                         <p className="text-700 line-height-3">
-                                            {item.date === 'Bước 1' && 'Kết nối camera của bạn với hệ thống SmartCam qua WiFi hoặc mạng có dây.'}
-                                            {item.date === 'Bước 2' && 'Tùy chỉnh các thiết lập camera và các tính năng thông báo theo nhu cầu của bạn.'}
-                                            {item.date === 'Bước 3' && 'Truy cập hệ thống từ xa thông qua ứng dụng web hoặc điện thoại di động.'}
-                                            {item.date === 'Bước 4' && 'Nhận thông báo tức thì khi có sự kiện bất thường được phát hiện.'}
+                                            {item.date === `${t('Step')} 1` && t('Kết nối camera của bạn với hệ thống SmartCam qua WiFi hoặc mạng có dây.')}
+                                            {item.date === `${t('Step')} 2` && t('Tùy chỉnh các thiết lập camera và các tính năng thông báo theo nhu cầu của bạn.')}
+                                            {item.date === `${t('Step')} 3` && t('Truy cập hệ thống từ xa thông qua ứng dụng web hoặc điện thoại di động.')}
+                                            {item.date === `${t('Step')} 4` && t('Nhận thông báo tức thì khi có sự kiện bất thường được phát hiện.')}
                                         </p>
                                     </Card>
                                 )}
@@ -567,8 +560,8 @@ export default function GuestPage() {
             {/* CTA Section */}
             <section className="py-8 surface-900 text-center">
                 <div className="container mx-auto px-4">
-                    <h2 className="text-4xl font-bold mb-4 text-white">Bắt đầu ngay hôm nay</h2>
-                    <p className="text-xl text-white-alpha-70 line-height-3 mb-6 max-w-30rem mx-auto">Đăng nhập để truy cập đầy đủ tính năng và bắt đầu bảo vệ không gian của bạn</p>
+                    <h2 className="text-4xl font-bold mb-4 text-white">{t('Bắt đầu ngay hôm nay')}</h2>
+                    <p className="text-xl text-white-alpha-70 line-height-3 mb-6 max-w-30rem mx-auto">{t('Đăng nhập để truy cập đầy đủ tính năng và bắt đầu bảo vệ không gian của bạn')}</p>
                     <Button label="Đăng nhập" icon="pi pi-sign-in" onClick={handleLogin} className="p-button-rounded p-button-lg" />
                 </div>
             </section>
@@ -577,8 +570,8 @@ export default function GuestPage() {
             <footer className="surface-section py-6 text-center">
                 <div className="container mx-auto px-4">
                     <img src="/layout/images/SClogo.jpg" alt="logo" style={{ height: '60px', width: '60px', borderRadius: '50%' }} className="mb-3" />
-                    <h3 className="text-2xl font-medium text-900 mb-3">SmartCam</h3>
-                    <p className="text-700 line-height-3 mb-4">© 2025 SmartCam. All rights reserved.</p>
+                    <h3 className="text-2xl font-medium text-900 mb-3">{t('SmartCam')}</h3>
+                    <p className="text-700 line-height-3 mb-4">{t('© 2025 SmartCam. All rights reserved.')}</p>
                     <div className="flex justify-content-center gap-4">
                         <a className="cursor-pointer text-700 hover:text-primary transition-colors transition-duration-300">
                             <i className="pi pi-facebook text-2xl"></i>
