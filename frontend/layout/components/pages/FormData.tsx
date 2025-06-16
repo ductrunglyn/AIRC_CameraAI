@@ -1,18 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { format, parse, isValid } from 'date-fns';
-
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { Dropdown } from 'primereact/dropdown';
 import { Calendar } from 'primereact/calendar';
 import { Dialog } from 'primereact/dialog';
-import { AutoComplete } from 'primereact/autocomplete';
 import { useSuggestions } from '../../hooks/useSuggestions';
 
 import { SearchButtons } from './SearchButtons';
 import { FormButtons } from './FormButtons';
-import { ForeignKeySelect } from './ForeignKeySelect';
-import { HybridDateInput } from './CalendarSearch';
+import { ForeignKeySelect } from './fields/ForeignKeySelect';
+import { HybridDateInput } from './fields/CalendarSearch';
+import { SearchableAutoComplete } from './fields/SearchableAutoComplete';
 
 // import "../../../styles/layout/layout.scss";
 
@@ -37,6 +36,8 @@ interface FieldConfig<T> {
     // For foreign key
     endpoint?: string;
     displayField?: string;
+    // For hybrid calendar
+    tooltip?: string;
 }
 
 interface SearchSectionProps<T> {
@@ -78,20 +79,6 @@ function SearchSection<T>({ label, endpoint, searchConfig, searchKeywords, setSe
         }
     };
 
-    // For calendar parsing
-    const parseFlexibleDate = (input: string): Date | null => {
-        const formats = ['dd/MM/yyyy', 'dd/MM', 'MM/yyyy', 'yyyy'];
-        for (const format of formats) {
-            const parsed = parse(input, format, new Date());
-            if (isValid(parsed)) return parsed;
-        }
-        return null;
-    };
-
-    const validateDateInput = (input: string): boolean => {
-        return parseFlexibleDate(input) !== null;
-    };
-
     return (
         <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
             <div className="grid p-fluid">
@@ -104,213 +91,64 @@ function SearchSection<T>({ label, endpoint, searchConfig, searchKeywords, setSe
                     });
                     return (
                         <div className={config.searchClassNames?.join(' ')} key={index}>
-                            <label>{t(config.label)}</label>
+                            <label>
+                                {t(config.label)}
+                                {config.tooltip && <i className="pi pi-info-circle text-sm text-primary" title={t(config.tooltip)} style={{ cursor: 'help' }} />}
+                            </label>
                             {config.type === 'dropdown' && (
                                 <Dropdown
                                     onKeyDown={handleEnterKey}
                                     value={value || ''}
                                     options={config.options?.map((opt) => ({ label: t(opt.label), value: opt.value })) || []}
-                                    onChange={(e) => setSearchKeywords({ ...searchKeywords, [kw]: e.value })}
+                                    onChange={(e) => {
+                                        searchTriggerRef.current = true;
+                                        setSearchKeywords({ ...searchKeywords, [kw]: e.value });
+                                    }}
                                     placeholder={t(config.placeholder || 'Select an option')}
                                     style={config.searchStyle}
                                 />
                             )}
-                            {config.type === 'calendar' &&
-                                (() => {
-                                    const dateValue = parseFlexibleDate(String(value));
-                                    return (
-                                        <Calendar
-                                            value={value ? parse(String(value ?? ''), 'dd/MM/yyyy', new Date()) : null}
-                                            onChange={(e) => setSearchKeywords({ ...searchKeywords, [kw]: e.value ? format(e.value as Date, 'dd/MM/yyyy') : '' })}
-                                            placeholder={t(config.placeholder || 'Select a date')}
-                                            dateFormat="dd/mm/yy"
-                                            showIcon
-                                            showButtonBar
-                                            style={config.searchStyle}
-                                        />
-                                        // <div>
-                                        //     <Calendar
-                                        //         value={value && parseFlexibleDate(String(value))}
-                                        //         className={`${!isValid(dateValue) && dateValue ? 'p-invalid' : ''}`}
-                                        //         onChange={(e) => {
-                                        //             const raw = e.value;
-                                        //             const dateStr = raw instanceof Date ? format(raw, 'dd/MM/yyyy') : '';
-                                        //             setSearchKeywords({ ...searchKeywords, [kw]: dateStr });
-                                        //         }}
-                                        //         onBlur={(e) => {
-                                        //             const isValid = validateDateInput(e.target.value);
-                                        //         }}
-                                        //         placeholder={t(config.placeholder || 'Select or type a date')}
-                                        //         dateFormat="dd/mm/yy"
-                                        //         showIcon
-                                        //         showButtonBar
-                                        //         style={config.searchStyle}
-                                        //     />
-                                        //     {!isValid(dateValue) && dateValue && <small className="p-error">{'Invalid date format. Please use dd/MM/yyyy, dd/MM, MM/yyyy, or yyyy'}</small>}
-                                        // </div>
-                                    );
-                                })()}
-                            {config.type === 'hybridCalendar' && (
-                                <HybridDateInput
-                                    kw={String(kw)}
+                            {config.type === 'calendar' && (
+                                <div>
+                                    <HybridDateInput
+                                        kw={String(kw)}
+                                        value={value}
+                                        config={{
+                                            placeholder: config.placeholder || t('Enter date'),
+                                            debounceTime: config.debounceTime || 300,
+                                            searchStyle: config.searchStyle
+                                        }}
+                                        fetchSuggestions={fetchSuggestions}
+                                        setSearchKeywords={(newKeywords) => {
+                                            // Update the parent state with selected value
+                                            setSearchKeywords((prev) => ({
+                                                ...prev,
+                                                ...newKeywords
+                                            }));
+                                        }}
+                                        onKeyDown={handleEnterKey}
+                                        onSelect={(e) => {
+                                            searchTriggerRef.current = true;
+                                        }}
+                                    />
+                                </div>
+                            )}
+                            {(config.type === 'text' || config.type === 'textarea' || config.type === 'autocomplete') && (
+                                <SearchableAutoComplete
+                                    kw={kw}
+                                    value={value ?? ''}
+                                    placeholder={config.placeholder}
+                                    debounceTime={config.debounceTime}
+                                    subtype={config.subtype as any}
                                     endpoint={endpoint || String(label).toLowerCase()}
-                                    config={{
-                                        placeholder: config.placeholder || 'Enter date',
-                                        debounceTime: config.debounceTime || 300,
-                                        searchStyle: config.searchStyle
+                                    onChange={(val) => setSearchKeywords({ ...searchKeywords, [kw]: val })}
+                                    onSelect={() => {
+                                        searchTriggerRef.current = true;
                                     }}
-                                    fetchSuggestions={ async (keyword: string): Promise<{label: string, value: any}[] | undefined> => {
-                                        try{
-                                            const suggestions = await fetchSuggestions(keyword);
-                                            return Object.entries(suggestions ?? []).map(([key, val]) => ({
-                                                label: format(new Date(val.label), 'dd/MM/yyyy'),
-                                                value: format(new Date(val.label), 'dd/MM/yyyy'),
-                                            })) || [];
-                                        } catch (error) {
-                                            console.error(`Error fetching suggestions for ${endpoint || String(label).toLowerCase()}:`, error);
-                                            return [];
-                                        }
-                                    }}
-                                    setSearchKeywords={(newKeywords) => {
-                                        // Update the parent state with selected value
-                                        setSearchKeywords((prev) => ({
-                                            ...prev,
-                                            ...newKeywords
-                                        }));
-                                    }}
+                                    onKeyDown={handleEnterKey}
+                                    searchStyle={config.searchStyle}
                                 />
                             )}
-
-                            {(config.type === 'text' || config.type === 'textarea' || config.type === 'autocomplete') &&
-                                (() => {
-                                    // Use the useSuggestions hook for autocomplete
-                                    const { results, setResults, loading, fetchSuggestions } = useSuggestions({
-                                        endpoint: endpoint || String(label).toLowerCase(),
-                                        searchKey: kw,
-                                        labelKey: config.labelKey || kw,
-                                        valueKey: kw
-                                    });
-                                    // Check subtype validation
-                                    const isValid = (val: string): boolean => {
-                                        if (val === '') return true;
-                                        if (config.subtype === 'number') return /^\d+$/.test(val);
-                                        if (config.subtype === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
-                                        return true; // default for string/textarea
-                                    };
-                                    const [isDirty, setIsDirty] = useState(false); // track if user typed anything
-                                    const [query, setQuery] = useState('');
-                                    useEffect(() => {
-                                        if (value === undefined || value === '') {
-                                            setQuery('');
-                                            setIsDirty(false);
-                                        }
-                                    }, [value]);
-                                    // Textarea Handler
-                                    function formatMatchPreview(text: string, keyword: string): string {
-                                        if (!text || !keyword) return text;
-                                        text = String(text || '');
-                                        keyword = String(keyword || '');
-                                        const safeKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                                        const words = text.trim().split(/\s+/);
-                                        const joined = words.join(' ');
-                                        const lowered = joined.toLowerCase();
-                                        const loweredKeyword = keyword.toLowerCase();
-                                        const matchStart = lowered.indexOf(loweredKeyword);
-
-                                        if (matchStart === -1) {
-                                            // No match — return only first 5 words
-                                            return words.slice(0, 5).join(' ') + (words.length > 5 ? ' ...' : '');
-                                        }
-
-                                        // Convert character index to word index
-                                        let matchWordIndex = -1;
-                                        let charCount = 0;
-                                        for (let i = 0; i < words.length; i++) {
-                                            charCount += words[i].length + 1; // +1 for space
-                                            if (charCount > matchStart) {
-                                                matchWordIndex = i;
-                                                break;
-                                            }
-                                        }
-
-                                        const firstWords = words.slice(0, 5).join(' ');
-                                        const before = words.slice(Math.max(0, matchWordIndex - 3), matchWordIndex).join(' ');
-                                        const matchRegex = new RegExp(safeKeyword, 'i');
-                                        const highlightedText = joined.replace(matchRegex, '<strong>$&</strong>');
-                                        const wordsWithHighlight = highlightedText.trim().split(/\s+/);
-
-                                        const keywordWordCount = keyword.trim().split(/\s+/).length;
-
-                                        const after = wordsWithHighlight.slice(matchWordIndex + 1, matchWordIndex + keywordWordCount + 4).join(' ');
-                                        const highlightedMatch = wordsWithHighlight[matchWordIndex]; // this now includes <strong> if match is within
-                                        const context = `${before} ${highlightedMatch} ${after}`.trim();
-
-                                        const showTrailingDots = matchWordIndex + 3 < words.length;
-
-                                        const result =
-                                            matchWordIndex < 5
-                                                ? firstWords.replace(matchRegex, '<strong>$&</strong>') + (words.length <= 8 ? words.slice(5, 8).join(' ') : ` ${words.slice(5, 8).join(' ')} ...`)
-                                                : `${firstWords} ... ${context}${showTrailingDots ? ' ...' : ''}`;
-
-                                        return result;
-                                    }
-                                    // Debounce logic
-                                    const [timer, setTimer] = useState<NodeJS.Timeout>();
-                                    const search = (event: { query: string }) => {
-                                        if (timer) {
-                                            clearTimeout(timer);
-                                        }
-                                        const keyword = event.query;
-                                        if (!keyword || keyword.trim() === '') {
-                                            setResults([]);
-                                            return;
-                                        }
-                                        if (!isValid(keyword)) {
-                                            setResults([]);
-                                            return;
-                                        }
-                                        const newTimer = setTimeout(async () => {
-                                            let suggestions = await fetchSuggestions(keyword);
-                                            suggestions = suggestions?.map((item) => ({
-                                                label: formatMatchPreview(item.value, keyword),
-                                                value: item.value
-                                            }));
-                                            setResults(suggestions);
-                                        }, config.debounceTime || 300);
-
-                                        setTimer(newTimer);
-                                    };
-
-                                    return (
-                                        <div>
-                                            <AutoComplete
-                                                className={`${!isValid(query) && isDirty ? 'p-invalid' : ''}`}
-                                                onKeyDown={handleEnterKey}
-                                                value={query}
-                                                suggestions={results}
-                                                completeMethod={search}
-                                                onChange={(e) => {
-                                                    setQuery(e.value);
-                                                    setIsDirty(true);
-                                                    const val = config.subtype === 'number' ? parseInt(e.value) : e.value;
-                                                    setSearchKeywords({ ...searchKeywords, [kw]: val });
-                                                }}
-                                                onSelect={(e) => {
-                                                    setQuery(e.value.value);
-                                                    searchTriggerRef.current = true;
-                                                    const val = e.value.value === '' ? undefined : config.subtype === 'number' ? parseInt(e.value.value) : e.value.value;
-                                                    setSearchKeywords({ ...searchKeywords, [kw]: val });
-                                                }}
-                                                field="label"
-                                                placeholder={config.placeholder}
-                                                forceSelection={false}
-                                                style={config.searchStyle}
-                                                itemTemplate={(item) => <span dangerouslySetInnerHTML={{ __html: item.label }} />}
-                                            />
-                                            {!isValid(query) && isDirty && <small className="p-error">{config.subtype === 'number' ? 'Please enter a valid number.' : 'Invalid format.'}</small>}
-                                        </div>
-                                    );
-                                })()}
                             {config.type === 'foreignkey' && (
                                 <ForeignKeySelect
                                     value={String(value ?? '')}
@@ -365,7 +203,7 @@ function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, sa
                             {config.type === 'calendar' && (
                                 <Calendar
                                     value={value ? parse(String(value ?? ''), 'dd/MM/yyyy', new Date()) : null}
-                                    onChange={(e) => setFormData({ ...formData, [kw]: e.value ? format(e.value as Date, 'MM/dd/yyyy') : '' })}
+                                    onChange={(e) => setFormData({ ...formData, [kw]: e.value ? format(e.value as Date, 'dd/MM/yyyy') : '' })}
                                     placeholder={t(config.placeholder || 'Select a date')}
                                     dateFormat="dd/mm/yy"
                                     showIcon

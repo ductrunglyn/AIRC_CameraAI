@@ -1,7 +1,8 @@
 import { AutoComplete } from 'primereact/autocomplete';
 import { useEffect, useState } from 'react';
-import { fetchDropdownMap } from '../../utils/foreignKeyUtils';
+import { fetchDropdownMap } from '../../../utils/foreignKeyUtils';
 import { t } from 'i18next';
+import { formatMatchPreview } from '../../../utils/highlightUtils';
 
 export function ForeignKeySelect({
     value,
@@ -34,7 +35,14 @@ export function ForeignKeySelect({
     }, [endpoint, displayField, value]);
 
     const handleFilter = (e: { query: string }) => {
-        setFiltered(options.filter((o) => o.label.toLowerCase().includes(e.query.toLowerCase())));
+        const keyword = e.query.trim();
+        const filteredList = options
+            .filter((o) => o.label.toLowerCase().includes(keyword.toLowerCase()))
+            .map((o) => ({
+                ...o,
+                label: formatMatchPreview(o.label, keyword)
+            }));
+        setFiltered(filteredList);
     };
 
     const validateInput = () => {
@@ -66,6 +74,7 @@ export function ForeignKeySelect({
             placeholder={placeholder}
             onBlur={validateInput}
             onKeyDown={onKeyDown}
+            itemTemplate={(item) => <span dangerouslySetInnerHTML={{ __html: item.label }} />}
         />
     );
 }
