@@ -65,6 +65,7 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
         saveData,
         deleteData
     } = useCrud<T>(crudOptions);
+
     const [currentPage, setCurrentPage] = useState<number>(0);
     const [rowsPerPage, setRowsPerPage] = useState<number>(10);
     const [isEditing, setIsEditing] = useState<boolean>(false);
@@ -147,7 +148,7 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
             <Toast ref={toast} />
             <h1 className="text-2xl font-bold mb-4">{t(title)}</h1>
             {/* Search Section Card */}
-            <SearchSection label={label} endpoint={endpoint} searchConfig={fields} searchKeywords={searchKeywords} setSearchKeywords={setSearchKeywords} onSearch={onSearch} openEditDialog={openEditDialog} getAll={getAll} t={t} />
+            <SearchSection label={label} endpoint={endpoint} searchConfig={fields} localData={data} searchKeywords={searchKeywords} setSearchKeywords={setSearchKeywords} onSearch={onSearch} openEditDialog={openEditDialog} getAll={getAll} t={t} />
 
             {/* Data Table */}
             <EntityTable<T>

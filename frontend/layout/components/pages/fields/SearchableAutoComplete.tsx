@@ -8,6 +8,7 @@ import { formatMatchPreview } from '../../../utils/highlightUtils';
 interface SearchableAutoCompleteProps<T> {
     kw: keyof T;
     value: any;
+    localData?: any[];
     endpoint: string;
     placeholder?: string;
     debounceTime?: number;
@@ -18,7 +19,7 @@ interface SearchableAutoCompleteProps<T> {
     searchStyle?: React.CSSProperties;
 }
 
-export function SearchableAutoComplete<T>({ kw, value, placeholder = '', debounceTime = 300, subtype = 'text', endpoint, onChange, onSelect = () => {}, onKeyDown = () => {}, searchStyle}: SearchableAutoCompleteProps<T>) {
+export function SearchableAutoComplete<T>({ kw, value, localData, placeholder = '', debounceTime = 300, subtype = 'text', endpoint, onChange, onSelect = () => {}, onKeyDown = () => {}, searchStyle }: SearchableAutoCompleteProps<T>) {
     const { results, setResults, loading, fetchSuggestions } = useSuggestions({
         endpoint,
         searchKey: kw,
@@ -50,6 +51,20 @@ export function SearchableAutoComplete<T>({ kw, value, placeholder = '', debounc
 
         if (!keyword.trim() || !isValidInput(keyword)) {
             setResults([]);
+            return;
+        }
+
+        if (subtype === 'number' && localData) {
+            const newTimer = setTimeout(async () => {
+                const filtered = localData
+                    .filter((item) => String(item).includes(keyword))
+                    .map((item) => ({
+                        label: formatMatchPreview(String(item), keyword),
+                        value: item
+                    }));
+                setResults(filtered);
+            }, debounceTime);
+            setTimer(newTimer);
             return;
         }
 

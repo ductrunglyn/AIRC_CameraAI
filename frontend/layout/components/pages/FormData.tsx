@@ -44,6 +44,7 @@ interface SearchSectionProps<T> {
     label: string;
     endpoint?: string;
     searchConfig: FieldConfig<T>[];
+    localData?: T[];
     searchKeywords: Partial<T>;
     setSearchKeywords: React.Dispatch<React.SetStateAction<Partial<T>>>;
     onSearch: () => void;
@@ -64,7 +65,7 @@ interface SaveDialogProps<T> {
     t?: (key: string) => string;
 }
 
-function SearchSection<T>({ label, endpoint, searchConfig, searchKeywords, setSearchKeywords, onSearch, openEditDialog, getAll, t = (key: string) => key }: SearchSectionProps<T>) {
+function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeywords, setSearchKeywords, onSearch, openEditDialog, getAll, t = (key: string) => key }: SearchSectionProps<T>) {
     const searchTriggerRef = useRef(false);
     useEffect(() => {
         if (searchTriggerRef.current === true) {
@@ -137,6 +138,7 @@ function SearchSection<T>({ label, endpoint, searchConfig, searchKeywords, setSe
                                 <SearchableAutoComplete
                                     kw={kw}
                                     value={value ?? ''}
+                                    localData={localData?.map((item) => item[kw]) || []}
                                     placeholder={config.placeholder}
                                     debounceTime={config.debounceTime}
                                     subtype={config.subtype as any}
