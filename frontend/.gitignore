@@ -39,4 +39,4 @@ package-lock.json
 /public/models
 
 # Ignore frontend DB sessions
-frontend/db/sessions/
+/db/sessions/
