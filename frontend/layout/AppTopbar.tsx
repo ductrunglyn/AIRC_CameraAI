@@ -15,16 +15,21 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
 
     const langMenu = useRef<any>(null);
 
+    const changeLanguage = (lng: string) => {
+        i18n.changeLanguage(lng);
+        localStorage.setItem('appLanguage', lng);
+    };
+
     const languageOptions = [
         {
             label: 'English',
             icon: <img src="layout/images/flags/en.png" alt="en" width="20" className="mr-2" />,
-            command: () => i18n.changeLanguage('en')
+            command: () => changeLanguage('en')
         },
         {
             label: 'Tiếng Việt',
             icon: <img src="layout/images/flags/vn.png" alt="vi" width="20" className="mr-2" />,
-            command: () => i18n.changeLanguage('vi')
+            command: () => changeLanguage('vi')
         }
     ];
 

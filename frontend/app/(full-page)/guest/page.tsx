@@ -311,8 +311,8 @@ export default function GuestPage() {
                         <div className="flex-1 text-left pl-6">
                             <span className="block text-blue-600 font-bold mb-1">{t('SMARTCAM')}</span>
                             <h1 className="text-6xl font-bold mb-4 text-900">
-                                {t('Giải pháp giám sát')} <br />
-                                <span className="text-primary">{t('thông minh')}</span>
+                                {t('Giải pháp giám sát thông minh')} <br />
+                                {/* <span className="text-primary">{t('thông minh')}</span> */}
                             </h1>
                             <p className="mt-0 mb-4 text-700 line-height-3 text-xl">{t('Hệ thống camera an ninh thông minh với khả năng phân tích AI tiên tiến, giúp bảo vệ ngôi nhà và doanh nghiệp của bạn.')}</p>
 
@@ -562,7 +562,7 @@ export default function GuestPage() {
                 <div className="container mx-auto px-4">
                     <h2 className="text-4xl font-bold mb-4 text-white">{t('Bắt đầu ngay hôm nay')}</h2>
                     <p className="text-xl text-white-alpha-70 line-height-3 mb-6 max-w-30rem mx-auto">{t('Đăng nhập để truy cập đầy đủ tính năng và bắt đầu bảo vệ không gian của bạn')}</p>
-                    <Button label="Đăng nhập" icon="pi pi-sign-in" onClick={handleLogin} className="p-button-rounded p-button-lg" />
+                    <Button label={t('Đăng nhập')} icon="pi pi-sign-in" onClick={handleLogin} className="p-button-rounded p-button-lg" />
                 </div>
             </section>
 

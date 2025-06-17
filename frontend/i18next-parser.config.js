@@ -10,5 +10,15 @@ module.exports = {
     keySeparator: false,
     namespaceSeparator: false,
     sort: true,
-    useKeysAsDefaultValue: true
+    useKeysAsDefaultValue: false,
+    keepRemoved: true,
+    clean: false,
+    lexers: {
+        tsx: ['JsxLexer'],
+        ts: ['JavascriptLexer'],
+        js: ['JavascriptLexer'],
+        jsx: ['JsxLexer']
+    },
+    verbose: true,
+    updateFiles: true
 };
