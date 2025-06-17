@@ -10,9 +10,10 @@ interface DelDialogProps<T> {
     onCancel: () => void;
     onDelete: () => void;
     t?: (key: string) => string;
+    deleting: boolean;
 }
 
-export function DelDialog<T>({ label, display, toDelete, identifier, onCancel, onDelete, t = (key) => key }: DelDialogProps<T>) {
+export function DelDialog<T>({ label, display, toDelete, identifier, onCancel, onDelete, t = (key) => key, deleting }: DelDialogProps<T>) {
     return (
         <Dialog
             header={t('Confirm Deletion')}
@@ -21,7 +22,7 @@ export function DelDialog<T>({ label, display, toDelete, identifier, onCancel, o
             modal
             footer={
                 <div>
-                    <Button label={t('Yes')} icon="pi pi-check" onClick={onDelete} className="p-button-danger" />
+                    <Button label={t('Yes')} icon="pi pi-check" onClick={onDelete} className="p-button-danger" loading={deleting}/>
                     <Button label={t('No')} icon="pi pi-times" onClick={onCancel} className="p-button-text" />
                 </div>
             }

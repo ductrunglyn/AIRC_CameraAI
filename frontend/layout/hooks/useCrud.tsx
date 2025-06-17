@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
@@ -38,25 +38,16 @@ interface useCrudOptions {
         endpoint: string;
         displayField: string;
     }[];
-    page: number;  // <-- add
+    page: number; // <-- add
     limit: number; // <-- add
     keywords?: Record<string, any>; // <-- add
 }
 
-export function useCrud<T extends Record<string, any>>({
-    label,
-    endpoint,
-    toastRef = { current: null },
-    successMessage = {},
-    errorMessage = {},
-    foreignKeys,
-    page,
-    limit,
-    keywords = {}
-}: useCrudOptions) {
+export function useCrud<T extends Record<string, any>>({ label, endpoint, toastRef = { current: null }, successMessage = {}, errorMessage = {}, foreignKeys, page, limit, keywords = {} }: useCrudOptions) {
     const { t } = useTranslation();
     const { showSuccess, showError } = useToast({ toastRef, t });
     const dropdownCacheRef = useRef<Record<string, Record<string, string>>>({});
+    const queryClient = useQueryClient();
 
     // --- Fetch List Function, including foreign key enrichment ---
     const fetchEntityList = async (): Promise<{ data: T[]; total: number }> => {
@@ -104,64 +95,61 @@ export function useCrud<T extends Record<string, any>>({
 
         return {
             data: enrichedData,
-            total: response.data.total,
+            total: response.data.total
         };
     };
 
     // --- React Query for main entity list ---
-    const {
-        data,
-        isLoading,
-        error,
-        refetch,
-    } = useQuery({
+    const { data, isLoading, error, refetch } = useQuery({
         queryKey: [endpoint, page, limit, keywords], // Query is unique per param set
         queryFn: fetchEntityList,
         placeholderData: (prev) => prev,
-        staleTime: 3 * 60 * 1000, // 3 min
+        staleTime: 3 * 60 * 1000 // 3 min
     });
 
     // --- Mutations (unchanged for now) ---
-    const saveData = async (formData: Partial<T> & { _id?: string }) => {
-        try {
+    const saveMutation = useMutation({
+        mutationFn: async (formData: Partial<T> & { _id?: string }) => {
             const method = formData._id ? 'put' : 'post';
             const url = `${NEXT_PUBLIC_API_BASE_URL}/${endpoint}/${formData._id || ''}`;
             const response = await axios[method](url, formData);
-            if (response.data.success) {
-                showSuccess(formData._id ? successMessage.update ?? t('Update successful') : successMessage.create ?? t('Create successful'));
-                foreignKeys?.forEach(({ endpoint, displayField }) => {
-                    clearDropdownCache(endpoint, displayField);
-                });
-                return true;
-            } else {
-                throw new Error(response.data.message || (formData._id ? 'Update failed' : 'Create failed'));
-            }
-        } catch (error) {
-            showError(formData._id ? errorMessage.update ?? t('Update failed') : errorMessage.create ?? t('Create failed'));
-            console.error(`Error while saving ${label}:`, error);
-            return false;
+            if (!response.data.success) throw new Error(response.data.message || 'Save failed');
+            return response.data;
+        },
+        onSuccess: (data, variables) => {
+            showSuccess(variables._id ? successMessage.update ?? t('Update successful') : successMessage.create ?? t('Create successful'));
+            // Invalidate all queries for this endpoint (refreshes list)
+            queryClient.invalidateQueries({ queryKey: [endpoint] });
+            // Clear foreign key cache if needed
+            foreignKeys?.forEach(({ endpoint, displayField }) => {
+                clearDropdownCache(endpoint, displayField);
+            });
+        },
+        onError: (error: any, variables) => {
+            showError(variables._id ? errorMessage.update ?? t('Update failed') : errorMessage.create ?? t('Create failed'));
+            console.error('Save error:', error);
         }
-    };
+    });
 
-    const deleteData = async (id: string) => {
-        try {
+    const deleteMutation = useMutation({
+        mutationFn: async (id: string) => {
             const url = `${NEXT_PUBLIC_API_BASE_URL}/${endpoint}/${id}`;
             const response = await axios.delete(url);
-            if (response.data.success) {
-                showSuccess(successMessage.delete ?? t('Delete successful'));
-                foreignKeys?.forEach(({ endpoint, displayField }) => {
-                    clearDropdownCache(endpoint, displayField);
-                });
-                return true;
-            } else {
-                throw new Error(response.data.message || 'Delete failed');
-            }
-        } catch (error) {
+            if (!response.data.success) throw new Error(response.data.message || 'Delete failed');
+            return response.data;
+        },
+        onSuccess: () => {
+            showSuccess(successMessage.delete ?? t('Delete successful'));
+            queryClient.invalidateQueries({ queryKey: [endpoint] });
+            foreignKeys?.forEach(({ endpoint, displayField }) => {
+                clearDropdownCache(endpoint, displayField);
+            });
+        },
+        onError: (error: any) => {
             showError(errorMessage.delete ?? t('Delete failed'));
-            console.error(`Error while deleting ${label}:`, error);
-            return false;
+            console.error('Delete error:', error);
         }
-    };
+    });
 
     return {
         data: data?.data || [],
@@ -169,7 +157,9 @@ export function useCrud<T extends Record<string, any>>({
         totalRecords: data?.total || 0,
         error,
         refetch, // For manual refresh if needed
-        saveData,
-        deleteData,
+        saveData: saveMutation.mutateAsync,
+        deleteData: deleteMutation.mutateAsync,
+        saving: saveMutation.isPending,
+        deleting: deleteMutation.isPending
     };
 }

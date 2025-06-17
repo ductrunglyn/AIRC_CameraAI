@@ -63,6 +63,7 @@ interface SaveDialogProps<T> {
     displayEditDialog: boolean;
     hideEditDialog: () => void;
     t?: (key: string) => string;
+    saving?: boolean;
 }
 
 function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeywords, setSearchKeywords, onSearch, openEditDialog, getAll, t = (key: string) => key }: SearchSectionProps<T>) {
@@ -172,7 +173,7 @@ function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeyw
     );
 }
 
-function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, saveFunction, displayEditDialog, hideEditDialog, t = (key: string) => key }: SaveDialogProps<T>) {
+function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, saveFunction, displayEditDialog, hideEditDialog, t = (key: string) => key, saving }: SaveDialogProps<T>) {
     return (
         <Dialog header={isEditing ? `${t(`Edit ${label}`)}` : `${t(`Add ${label}`)}`} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
             <div className="grid p-fluid">
@@ -225,7 +226,7 @@ function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, sa
                     );
                 })}
             </div>
-            <FormButtons onSave={saveFunction} onCancel={hideEditDialog} t={t} />
+            <FormButtons onSave={saveFunction} onCancel={hideEditDialog} t={t} loading={saving}/>
         </Dialog>
     );
 }
