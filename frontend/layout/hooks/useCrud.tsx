@@ -1,12 +1,10 @@
-'use client';
-
-import React, { useState, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import axios from 'axios';
-import { Toast } from 'primereact/toast';
 import { useTranslation } from 'react-i18next';
 import { useToast } from './useToast';
-
 import { fetchDropdownMap, clearDropdownCache } from '../utils/foreignKeyUtils';
+import { Toast } from 'primereact/toast';
 
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -40,73 +38,90 @@ interface useCrudOptions {
         endpoint: string;
         displayField: string;
     }[];
+    page: number;  // <-- add
+    limit: number; // <-- add
+    keywords?: Record<string, any>; // <-- add
 }
 
-export function useCrud<T extends Record<string, any>>({ label, endpoint, toastRef = { current: null }, successMessage = {}, errorMessage = {}, foreignKeys }: useCrudOptions) {
+export function useCrud<T extends Record<string, any>>({
+    label,
+    endpoint,
+    toastRef = { current: null },
+    successMessage = {},
+    errorMessage = {},
+    foreignKeys,
+    page,
+    limit,
+    keywords = {}
+}: useCrudOptions) {
     const { t } = useTranslation();
-    const [data, setData] = useState<T[]>([]);
-    const [loading, setLoading] = useState<boolean>(false);
-    const [totalRecords, setTotalRecords] = useState<number>(0);
     const { showSuccess, showError } = useToast({ toastRef, t });
     const dropdownCacheRef = useRef<Record<string, Record<string, string>>>({});
 
-    const fetchData = async (page: number, limit: number, keywords?: Partial<T>) => {
-        try {
-            setLoading(true);
-
-            let finalKeywords: Record<string, any> = { ...keywords };
-
-            let url = `${NEXT_PUBLIC_API_BASE_URL}/${endpoint}?page=${page}&limit=${limit}`;
-            if (finalKeywords) {
-                Object.entries(finalKeywords).forEach(([key, value]) => {
-                    if (value !== undefined && value !== '') {
-                        url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
-                    }
-                });
-            }
-            const response = await axios.get<ApiResponse<T>>(url);
-            if (response.data.success) {
-                if (!foreignKeys || foreignKeys.length === 0) {
-                    setData(response.data.data);
-                    setTotalRecords(response.data.total);
-                    return;
+    // --- Fetch List Function, including foreign key enrichment ---
+    const fetchEntityList = async (): Promise<{ data: T[]; total: number }> => {
+        let url = `${NEXT_PUBLIC_API_BASE_URL}/${endpoint}?page=${page}&limit=${limit}`;
+        if (keywords) {
+            Object.entries(keywords).forEach(([key, value]) => {
+                if (value !== undefined && value !== '') {
+                    url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
                 }
-
-                const enriched: (T & Record<string, any>)[] = [...response.data.data];
-                await Promise.all(
-                    foreignKeys.map(async ({ endpoint, displayField }) => {
-                        const cacheKey = `${endpoint}::${displayField}`;
-                        if (!dropdownCacheRef.current[cacheKey]) {
-                            const map = await fetchDropdownMap(endpoint, displayField);
-                            dropdownCacheRef.current[cacheKey] = map;
-                        }
-                    })
-                );
-                const finalData = enriched.map((item) => {
-                    const clone = { ...item };
-                    for (const { key, endpoint, displayField } of foreignKeys) {
-                        const cacheKey = `${endpoint}::${displayField}`;
-                        const map = dropdownCacheRef.current[cacheKey];
-                        const id = item[key];
-                        if (map && id && map[id]) {
-                            (clone as Record<string, any>)[`${key}_display`] = map[id];
-                        }
-                    }
-                    return clone;
-                });
-                setData(finalData);
-                setTotalRecords(response.data.total);
-            } else {
-                throw new Error(response.data.message || t('Fetch failed'));
-            }
-        } catch (error) {
-            showError(errorMessage.read ?? t('Fetch failed'));
-            console.error(`Error while fetching ${label}:`, error);
-        } finally {
-            setLoading(false);
+            });
         }
+        const response = await axios.get<ApiResponse<T>>(url);
+
+        if (!response.data.success) {
+            throw new Error(response.data.message || t('Fetch failed'));
+        }
+
+        let enrichedData = response.data.data;
+
+        // Foreign key enrichment (if needed)
+        if (foreignKeys && foreignKeys.length > 0) {
+            // Pre-fetch dropdowns and cache in dropdownCacheRef
+            await Promise.all(
+                foreignKeys.map(async ({ endpoint, displayField }) => {
+                    const cacheKey = `${endpoint}::${displayField}`;
+                    if (!dropdownCacheRef.current[cacheKey]) {
+                        const map = await fetchDropdownMap(endpoint, displayField);
+                        dropdownCacheRef.current[cacheKey] = map;
+                    }
+                })
+            );
+            enrichedData = enrichedData.map((item) => {
+                const clone = { ...item };
+                for (const { key, endpoint, displayField } of foreignKeys) {
+                    const cacheKey = `${endpoint}::${displayField}`;
+                    const map = dropdownCacheRef.current[cacheKey];
+                    const id = item[key];
+                    if (map && id && map[id]) {
+                        (clone as Record<string, any>)[`${key}_display`] = map[id];
+                    }
+                }
+                return clone;
+            });
+        }
+
+        return {
+            data: enrichedData,
+            total: response.data.total,
+        };
     };
 
+    // --- React Query for main entity list ---
+    const {
+        data,
+        isLoading,
+        error,
+        refetch,
+    } = useQuery({
+        queryKey: [endpoint, page, limit, keywords], // Query is unique per param set
+        queryFn: fetchEntityList,
+        placeholderData: (prev) => prev,
+        staleTime: 3 * 60 * 1000, // 3 min
+    });
+
+    // --- Mutations (unchanged for now) ---
     const saveData = async (formData: Partial<T> & { _id?: string }) => {
         try {
             const method = formData._id ? 'put' : 'post';
@@ -149,11 +164,12 @@ export function useCrud<T extends Record<string, any>>({ label, endpoint, toastR
     };
 
     return {
-        data,
-        loading,
-        totalRecords,
-        fetchData,
+        data: data?.data || [],
+        loading: isLoading,
+        totalRecords: data?.total || 0,
+        error,
+        refetch, // For manual refresh if needed
         saveData,
-        deleteData
+        deleteData,
     };
 }
