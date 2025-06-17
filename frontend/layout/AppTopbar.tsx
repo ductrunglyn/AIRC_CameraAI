@@ -7,31 +7,11 @@ import { AppTopbarRef } from '@/types';
 import { LayoutContext } from './context/layoutcontext';
 import UserMenu from './components/UserMenu';
 import { useTranslation } from 'react-i18next';
-import { Menu } from 'primereact/menu';
+import ChangeLangMenu from './components/ChangeLangMenu';
 
 const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
-
-    const langMenu = useRef<any>(null);
-
-    const changeLanguage = (lng: string) => {
-        i18n.changeLanguage(lng);
-        localStorage.setItem('appLanguage', lng);
-    };
-
-    const languageOptions = [
-        {
-            label: 'English',
-            icon: <img src="layout/images/flags/en.png" alt="en" width="20" className="mr-2" />,
-            command: () => changeLanguage('en')
-        },
-        {
-            label: 'Tiếng Việt',
-            icon: <img src="layout/images/flags/vn.png" alt="vi" width="20" className="mr-2" />,
-            command: () => changeLanguage('vi')
-        }
-    ];
 
     const toggleMenu = () => {
         setIsOpen(!isOpen);
@@ -64,11 +44,7 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
             </button>
 
             <div ref={topbarmenuRef} className={classNames('layout-topbar-menu', { 'layout-topbar-menu-mobile-active': layoutState.profileSidebarVisible })}>
-                <Menu model={languageOptions} popup ref={langMenu} />
-                <button type="button" className="p-link layout-topbar-button" onClick={(e) => langMenu.current.toggle(e)}>
-                    <i className="pi pi-globe"></i>
-                    <span>{t('Language')}</span>
-                </button>
+                <ChangeLangMenu buttonClassName='p-link layout-topbar-button'/>
                 <button type="button" className="p-link layout-topbar-button">
                     <i className="pi pi-calendar"></i>
                     <span>{t('Calendar')}</span>
