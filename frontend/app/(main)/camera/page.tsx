@@ -1,6 +1,7 @@
 'use client';
 import EntityPageTemplate from '@/layout/components/pages/EntityPageTemplate';
 import { useTranslation } from 'react-i18next';
+
 interface Camera {
     _id: string;
     camera_code: string;
@@ -15,7 +16,6 @@ interface Camera {
     created_at: string;
     updated_at: string;
 }
-
 
 const CameraPage = () => {
     const { t } = useTranslation();
