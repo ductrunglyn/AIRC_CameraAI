@@ -1,6 +1,7 @@
 numpy
 opencv-python
 dotenv
+fastapi
 
 cloudinary
 redis
@@ -11,7 +12,5 @@ pydantic
 ultralytics
 scikit-learn==1.5.1
 tensorflow
-
-
 
 #CUDA: pip install torch torchvision torchaudio --extra-index-url https://download.pytorch.org/whl/cu118
