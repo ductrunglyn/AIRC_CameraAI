@@ -488,7 +488,7 @@ def start_recording():
         return False
 
     print("🚀 Bắt đầu quay video...")
-    cap = cv2.VideoCapture(0)
+    cap = cv2.VideoCapture(URL_CAM)
 
     if not cap.isOpened():
         print("❌ Không thể mở camera")
