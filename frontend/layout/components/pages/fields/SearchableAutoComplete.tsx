@@ -20,7 +20,7 @@ interface SearchableAutoCompleteProps<T> {
 }
 
 export function SearchableAutoComplete<T>({ kw, value, localData, placeholder = '', debounceTime = 300, subtype = 'text', endpoint, onChange, onSelect = () => {}, onKeyDown = () => {}, searchStyle }: SearchableAutoCompleteProps<T>) {
-    const { results, setResults, loading, fetchSuggestions } = useSuggestions({
+    const { results, loading, getSuggestions } = useSuggestions({
         endpoint,
         searchKey: kw,
         labelKey: kw,
@@ -29,6 +29,7 @@ export function SearchableAutoComplete<T>({ kw, value, localData, placeholder = 
 
     const [query, setQuery] = useState<string>(value ?? '');
     const [isDirty, setIsDirty] = useState(false);
+    const [localResults, setLocalResults] = useState<any[]>([]);
     const [timer, setTimer] = useState<NodeJS.Timeout>();
 
     useEffect(() => {
@@ -50,7 +51,7 @@ export function SearchableAutoComplete<T>({ kw, value, localData, placeholder = 
         const keyword = event.query;
 
         if (!keyword.trim() || !isValidInput(keyword)) {
-            setResults([]);
+            setLocalResults([]);
             return;
         }
 
@@ -62,19 +63,19 @@ export function SearchableAutoComplete<T>({ kw, value, localData, placeholder = 
                         label: formatMatchPreview(String(item), keyword),
                         value: item
                     }));
-                setResults(filtered);
+                setLocalResults(filtered);
             }, debounceTime);
             setTimer(newTimer);
             return;
         }
 
         const newTimer = setTimeout(async () => {
-            let suggestions = await fetchSuggestions(keyword);
-            suggestions = suggestions?.map((item) => ({
-                label: formatMatchPreview(item.value, keyword),
+            let suggestions = await getSuggestions(keyword);
+            suggestions = (suggestions ?? []).map((item) => ({
+                label: formatMatchPreview(item.value as string, keyword),
                 value: item.value
             }));
-            setResults(suggestions);
+            setLocalResults(suggestions);
         }, debounceTime);
         setTimer(newTimer);
     };
@@ -83,7 +84,7 @@ export function SearchableAutoComplete<T>({ kw, value, localData, placeholder = 
         <div>
             <AutoComplete
                 value={query}
-                suggestions={results}
+                suggestions={localResults}
                 completeMethod={handleSearch}
                 onChange={(e) => {
                     setQuery(e.value);

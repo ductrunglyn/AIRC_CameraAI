@@ -40,3 +40,5 @@ package-lock.json
 
 # Ignore frontend DB sessions
 /db/sessions/
+
+/backup/

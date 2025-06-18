@@ -38,6 +38,18 @@ interface EntityPageTemplateProps<T extends { _id?: string }> {
 function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fields, endpoint, title, deleteIdentifier, foreignKeys}: EntityPageTemplateProps<T>){
     const { t } = useTranslation();
     const toast = useRef<any>(null);
+    const [currentPage, setCurrentPage] = useState<number>(1);
+    const [rowsPerPage, setRowsPerPage] = useState<number>(10);
+    const [searchKeywords, setSearchKeywords] = useState<Partial<T>>({});
+    const [searchInputs, setSearchInputs] = useState<Partial<T>>({});
+    const [isEditing, setIsEditing] = useState<boolean>(false);
+    const [formData, setFormData] = useState<Partial<T>>({});
+    const [sortField, setSortField] = useState<string | undefined>(undefined);
+    const [sortOrder, setSortOrder] = useState<1 | 0 | -1 | null | undefined>(undefined);
+    const [displayEditDialog, setDisplayEditDialog] = useState(false);
+    const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
+    const [toDelete, setToDelete] = useState<T | null>(null);
+
     if(!foreignKeys) foreignKeys = [];
     const crudOptions = {
         label: label,
@@ -56,46 +68,36 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
             delete: `${t('Failed to delete')} ${t(label)}`,
         },
         foreignKeys: foreignKeys || [],
+        page: currentPage,
+        limit: rowsPerPage,
+        keywords: searchKeywords
     };
     const {
         data,
         loading,
         totalRecords,
-        fetchData,
+        refetch,
         saveData,
-        deleteData
+        deleteData,
+        saving,
+        deleting,
     } = useCrud<T>(crudOptions);
 
-    const [currentPage, setCurrentPage] = useState<number>(0);
-    const [rowsPerPage, setRowsPerPage] = useState<number>(10);
-    const [isEditing, setIsEditing] = useState<boolean>(false);
-    const [formData, setFormData] = useState<Partial<T>>({});
-    const [searchKeywords, setSearchKeywords] = useState<Partial<T>>({});
-    const [sortField, setSortField] = useState<string | undefined>(undefined);
-    const [sortOrder, setSortOrder] = useState<1 | 0 | -1 | null | undefined>(undefined);
-    const [displayEditDialog, setDisplayEditDialog] = useState(false);
-    const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
-    const [toDelete, setToDelete] = useState<T | null>(null);
-
-    useEffect(() => {
-        fetchData(currentPage + 1, rowsPerPage);
-    }, [currentPage, rowsPerPage]);
-
     const onPageChange = (event: { page: number; rows: number }) => {
-        setCurrentPage(event.page);
+        setCurrentPage(event.page + 1);
         setRowsPerPage(event.rows);
     };
 
     const onSearch = () => {
-        setCurrentPage(0);
-        fetchData(1, rowsPerPage, searchKeywords);
+        setCurrentPage(1);
+        setSearchKeywords({ ...searchInputs });
     };
 
     const getAll = () => {
-        setCurrentPage(0);
-        fetchData(1, rowsPerPage, {});
         setSortField(undefined);
         setSortOrder(undefined);
+        setCurrentPage(1);
+        setSearchInputs({});
         setSearchKeywords({});
     };
 
@@ -129,7 +131,8 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
         const success = await saveData(formData);
         if (success) {
             hideEditDialog();
-            fetchData(currentPage + 1, rowsPerPage);
+            // fetchData(currentPage + 1, rowsPerPage);
+            // refetch();
         }
         setFormData({});
     }
@@ -138,7 +141,8 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
         const success = await deleteData(toDelete?._id || '');
         if (success) {
             hideDeleteDialog();
-            fetchData(currentPage + 1, rowsPerPage);
+            // fetchData(currentPage + 1, rowsPerPage);
+            // refetch();
         }
         setToDelete(null);
     };
@@ -148,7 +152,7 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
             <Toast ref={toast} />
             <h1 className="text-2xl font-bold mb-4">{t(title)}</h1>
             {/* Search Section Card */}
-            <SearchSection label={label} endpoint={endpoint} searchConfig={fields} localData={data} searchKeywords={searchKeywords} setSearchKeywords={setSearchKeywords} onSearch={onSearch} openEditDialog={openEditDialog} getAll={getAll} t={t} />
+            <SearchSection label={label} endpoint={endpoint} searchConfig={fields} localData={data} searchKeywords={searchInputs} setSearchKeywords={setSearchInputs} onSearch={onSearch} openEditDialog={openEditDialog} getAll={getAll} t={t} />
 
             {/* Data Table */}
             <EntityTable<T>
@@ -174,8 +178,8 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
                 t={t}
             />
             {/* Dialogs */}
-            <SaveDialog<T> label={label} saveConfig={fields} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={handleSave} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} />
-            <DelDialog<T> label={label} display={displayDeleteDialog} toDelete={toDelete} identifier={deleteIdentifier} onCancel={hideDeleteDialog} onDelete={handleDelete} t={t} />
+            <SaveDialog<T> label={label} saveConfig={fields} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={handleSave} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} saving={saving}/>
+            <DelDialog<T> label={label} display={displayDeleteDialog} toDelete={toDelete} identifier={deleteIdentifier} onCancel={hideDeleteDialog} onDelete={handleDelete} t={t} deleting={deleting}/>
         </div>
     );
 };

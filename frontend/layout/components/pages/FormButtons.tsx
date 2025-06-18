@@ -5,12 +5,13 @@ interface FormButtonsProps {
     onSave: () => void;
     onCancel: () => void;
     t?: (key: string) => string;
+    loading?: boolean;
 }
 
-export function FormButtons({ onSave, onCancel, t = (key) => key }: FormButtonsProps) {
+export function FormButtons({ onSave, onCancel, t = (key) => key, loading }: FormButtonsProps) {
     return (
         <div className="flex justify-content-end mt-3">
-            <Button label={t('Save')} icon="pi pi-check" onClick={onSave} className="p-button-success mr-2" />
+            <Button label={t('Save')} icon="pi pi-check" onClick={onSave} className="p-button-success mr-2" loading={loading}/>
             <Button label={t('Cancel')} icon="pi pi-times" onClick={onCancel} className="p-button-text" />
         </div>
     );
