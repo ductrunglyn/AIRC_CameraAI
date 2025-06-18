@@ -1,7 +1,6 @@
 import { AutoComplete } from 'primereact/autocomplete';
 import { useEffect, useState } from 'react';
-import { fetchDropdownMap } from '../../../utils/foreignKeyUtils';
-import { t } from 'i18next';
+import { useForeignKeyDropdown } from '../../../hooks/useForeignKeyDropdown';
 import { formatMatchPreview } from '../../../utils/highlightUtils';
 
 export function ForeignKeySelect({
@@ -11,7 +10,7 @@ export function ForeignKeySelect({
     endpoint,
     displayField,
     onKeyDown,
-    placeholder = t('Select...')
+    placeholder
 }: {
     value: string | undefined;
     onChange: (id: string | undefined) => void;
@@ -21,22 +20,20 @@ export function ForeignKeySelect({
     onKeyDown?: (e: React.KeyboardEvent) => void;
     placeholder?: string;
 }) {
-    const [options, setOptions] = useState<{ label: string; value: string }[]>([]);
+    const { data } = useForeignKeyDropdown(endpoint, displayField);
     const [filtered, setFiltered] = useState<{ label: string; value: string }[]>([]);
     const [input, setInput] = useState<string>(''); // raw user input
 
     useEffect(() => {
-        fetchDropdownMap(endpoint, displayField).then((map) => {
-            const optionList = Object.entries(map).map(([id, label]) => ({ value: id, label }));
-            setOptions(optionList);
-            const selected = optionList.find((o) => o.value === value);
+        if (data && data.options) {
+            const selected = data.options.find((o) => o.value === value);
             setInput(selected?.label || '');
-        });
-    }, [endpoint, displayField, value]);
+        }
+    }, [data, value]);
 
     const handleFilter = (e: { query: string }) => {
         const keyword = e.query.trim();
-        const filteredList = options
+        const filteredList = (data?.options || [])
             .filter((o) => o.label.toLowerCase().includes(keyword.toLowerCase()))
             .map((o) => ({
                 ...o,
@@ -46,7 +43,7 @@ export function ForeignKeySelect({
     };
 
     const validateInput = () => {
-        const match = options.find((o) => o.label === input);
+        const match = data?.options?.find((o) => o.label === input);
         if (match) {
             onChange(match.value);
         } else {

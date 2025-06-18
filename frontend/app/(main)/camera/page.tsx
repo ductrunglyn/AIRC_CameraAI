@@ -35,8 +35,6 @@ const CameraPage = () => {
         { field: 'resolution', header: 'Resolution', style: { minWidth: '7rem' } },
         { field: 'fps', header: 'FPS', style: { minWidth: '3rem' }, className: 'text-center', sortable: true },
         { field: 'status', header: 'Status', sortable: true, style: { minWidth: '5rem' } },
-        { field: 'created_at', header: 'Created At', sortable: true, style: { minWidth: '12rem' } },
-        { field: 'updated_at', header: 'Updated At', sortable: true, style: { minWidth: '12rem' } }
     ];
 
     const statusOptions = [

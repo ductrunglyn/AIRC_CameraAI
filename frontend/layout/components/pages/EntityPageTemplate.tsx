@@ -3,11 +3,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Toast } from 'primereact/toast';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { EntityTable } from '@/layout/components/pages/EntityTable';
 import { SearchSection, SaveDialog } from '@/layout/components/pages/FormData';
 import { DelDialog } from '@/layout/components/pages/DelDialog';
 import { useCrud } from '@/layout/hooks/useCrud';
+import { fetchForeignKeyDropdown } from '@/layout/hooks/useForeignKeyDropdown';
 
 // Import types
 import type { FieldConfig } from '@/layout/components/pages/FormData';
@@ -50,7 +52,6 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [toDelete, setToDelete] = useState<T | null>(null);
 
-    if(!foreignKeys) foreignKeys = [];
     const crudOptions = {
         label: label,
         endpoint: endpoint,
@@ -131,8 +132,6 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
         const success = await saveData(formData);
         if (success) {
             hideEditDialog();
-            // fetchData(currentPage + 1, rowsPerPage);
-            // refetch();
         }
         setFormData({});
     }
@@ -141,11 +140,22 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
         const success = await deleteData(toDelete?._id || '');
         if (success) {
             hideDeleteDialog();
-            // fetchData(currentPage + 1, rowsPerPage);
-            // refetch();
         }
         setToDelete(null);
     };
+
+    const queryClient = useQueryClient();
+    useEffect(() => {
+        // Prefetch foreign key dropdowns
+        if (!foreignKeys || foreignKeys.length === 0) return;
+        foreignKeys.forEach(({ endpoint, displayField }) => {
+            queryClient.prefetchQuery({
+                queryKey: [endpoint, displayField, 'dropdown'],
+                queryFn: () => fetchForeignKeyDropdown(endpoint, displayField),
+                staleTime: 10 * 60 * 1000,
+            });
+        });
+    }, [foreignKeys, queryClient]);
 
     return (
         <div className="main-layout">
