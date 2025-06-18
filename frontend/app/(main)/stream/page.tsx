@@ -14,6 +14,9 @@ export default function VideoFeed() {
     const [error, setError] = useState<string | null>(null);
     const [videoUrl, setVideoUrl] = useState<string>('');
     const videoRef = useRef<HTMLImageElement>(null);
+    const [isRecording, setIsRecording] = useState(false);
+    const [connectionStatus, setConnectionStatus] = useState<'connected' | 'disconnected' | null>(null);
+
     const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
     useEffect(() => {
@@ -53,11 +56,40 @@ export default function VideoFeed() {
         <div className="flex justify-between items-center p-3">
             <div className="flex align-items-center gap-2">
                 <i className="pi pi-video text-2xl text-primary" />
-                <h2 className="text-xl font-medium m-0">Camera An Ninh</h2>
+                <h2 className="text-xl font-medium m-0">Security Camera</h2>
             </div>
-            <div>{!error ? <Message severity="success" text="Đã kết nối" className="p-0" /> : <Message severity="error" text="Mất kết nối" className="p-0" />}</div>
+            <div>{!error ? <Message severity="success" text="Connected" className="p-0" /> : <Message severity="error" text="Disconnected" className="p-0" />}</div>
         </div>
     );
+
+    const handleStart = async () => {
+        try {
+          const res = await fetch('http://localhost:8000/start', { method: 'POST' });
+          const data = await res.json();
+          if (data.status === 'started') {
+            setIsRecording(true);
+            setConnectionStatus('connected');
+          } else {
+            setConnectionStatus('disconnected');
+          }
+        } catch (err) {
+          console.error('Error starting recording:', err);
+          setConnectionStatus('disconnected');
+        }
+      };
+    
+      const handleStop = async () => {
+        try {
+          const res = await fetch('http://localhost:8000/stop', { method: 'POST' });
+          const data = await res.json();
+          if (data.status === 'stopped') {
+            setIsRecording(false);
+            setConnectionStatus('disconnected');
+          }
+        } catch (err) {
+          console.error('Error stopping recording:', err);
+        }
+      };    
 
     return (
         <div className="p-5 md:p-8 max-w-7xl mx-auto">
@@ -66,7 +98,7 @@ export default function VideoFeed() {
                     {isLoading ? (
                         <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-4">
                             <ProgressSpinner strokeWidth="4" style={{ width: '50px', height: '50px' }} />
-                            <div className="font-medium text-primary">Đang kết nối...</div>
+                            <div className="font-medium text-primary">Connecting...</div>
                         </div>
                     ) : error ? (
                         <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-4 w-4/5 md:w-2/3">
@@ -83,10 +115,17 @@ export default function VideoFeed() {
 
                 <div className="flex flex-column md:flex-row md:justify-content-between align-items-center gap-3 mt-3">
                     <div className="flex align-items-center gap-2">
-                        <Badge value={!error ? 'ONLINE' : 'OFFLINE'} severity={!error ? 'success' : 'danger'} />
+                    <Badge
+                        value={connectionStatus === 'connected' ? 'ONLINE' : 'OFFLINE'}
+                        severity={connectionStatus === 'connected' ? 'success' : 'danger'}
+                    />
                         <span className="text-sm text-600">Status</span>
                     </div>
-                    <Button icon="pi pi-sync" label="Tải lại" className="p-button-outlined p-button-sm" onClick={retryLoadingImage} />
+                    <div className="flex align-items-center gap-2">
+                        <Button icon="pi pi-sync" label="Reload" className="p-button-outlined p-button-sm" onClick={retryLoadingImage} />
+                        <Button icon="pi pi-play" label="Start" className="p-button-outlined p-button-sm" onClick={handleStart} />
+                        <Button icon="pi pi-stop" label="Stop" className="p-button-outlined p-button-sm" onClick={handleStop} />
+                    </div>
                 </div>
             </Panel>
         </div>

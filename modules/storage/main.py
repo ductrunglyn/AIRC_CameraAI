@@ -50,6 +50,10 @@ os.makedirs(VIDEO_DIR, exist_ok=True)
 
 current_frame = None
 
+is_recording = False
+recording_thread = None
+video_queue = queue.Queue()
+
 # models = load_models()
 
 model_face_person, model_face_id, class_face_id, lstm_classifier, device = load_models()
@@ -396,7 +400,7 @@ def record_video(cap, video_queue, camera_id, duration):
     index = 0
 
     print("🔍 Đang tải mô hình nhận diện...")
-    while True:
+    while is_recording:
         print(f"🎥 Bắt đầu quay video {index}...")
         video_start_time_str = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         video_start_time = datetime.utcnow().replace(tzinfo=timezone.utc)
@@ -428,7 +432,7 @@ def record_video(cap, video_queue, camera_id, duration):
         data_person_infos = []
         person_list = {} 
         
-        while (
+        while is_recording and(
             datetime.utcnow().replace(tzinfo=timezone.utc) - video_start_time
         ).total_seconds() < duration:
 
@@ -477,22 +481,71 @@ def record_video(cap, video_queue, camera_id, duration):
 
         index += 1
 
+def start_recording():
+    global is_recording, recording_thread, video_queue
 
-def main():
+    if is_recording:
+        return False
+
     print("🚀 Bắt đầu quay video...")
     cap = cv2.VideoCapture(0)
 
     if not cap.isOpened():
         print("❌ Không thể mở camera")
-        return
+        return False
     else:
         print("✅ Đã mở camera")
 
-    video_queue = queue.Queue()
+    is_recording = True
 
+    # Bắt đầu thread upload
     upload_thread = threading.Thread(
         target=upload_video, args=(video_queue,), daemon=True
     )
     upload_thread.start()
 
-    record_video(cap, video_queue, "683e767d07439f5864c1159d", 10)
+    # Bắt đầu thread quay video
+    recording_thread = threading.Thread(
+        target=record_video,
+        args=(cap, video_queue, "683e767d07439f5864c1159d", 10),
+        daemon=True
+    )
+    recording_thread.start()
+    return True
+
+def stop_recording():
+    global is_recording, recording_thread
+
+    if not is_recording:
+        print("⚠️ No recording is currently running.")
+        return False
+
+    print("🛑 Stopping video recording...")
+    is_recording = False  # Signal the recording loop to stop
+
+    # Wait for the recording thread to finish (up to 5 seconds)
+    if recording_thread and recording_thread.is_alive():
+        recording_thread.join(timeout=5)
+
+    print("✅ Recording stopped.")
+    return True
+
+
+# def main():
+#     print("🚀 Bắt đầu quay video...")
+#     cap = cv2.VideoCapture(0)
+
+#     if not cap.isOpened():
+#         print("❌ Không thể mở camera")
+#         return
+#     else:
+#         print("✅ Đã mở camera")
+
+#     video_queue = queue.Queue()
+
+#     upload_thread = threading.Thread(
+#         target=upload_video, args=(video_queue,), daemon=True
+#     )
+#     upload_thread.start()
+
+#     record_video(cap, video_queue, "683e767d07439f5864c1159d", 10)
