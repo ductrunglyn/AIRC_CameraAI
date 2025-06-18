@@ -1,0 +1,67 @@
+import { Request, Response } from "express";
+import { PersonAppearanceService } from "../services/person-appearance.service";
+import { idSchema } from "../validation/objectid.validation";
+import NotFoundError from "../errors/not-found.error";
+import { CreatePersonAppearanceSchema } from "../validation/person-appearance.validation";
+
+export class PersonAppearanceController {
+    private readonly personAppearanceService: PersonAppearanceService;
+
+    constructor() {
+        this.personAppearanceService = new PersonAppearanceService();
+    }
+
+    listAllPersonAppearances = async (req: Request, res: Response) => {
+        const { video_id, person_id } = req.query ;
+        const filterParams = { video_id, person_id };
+        const page = parseInt(req.query.page as string) || 1;
+        const limit = parseInt(req.query.limit as string) || 10;
+
+        const { total, personAppearances } =
+            await this.personAppearanceService.listAllPersonAppearances(filterParams, page, limit);
+
+        res.status(200).json({
+            page,
+            limit,
+            total,
+            pages: Math.ceil(total / limit),
+            data: personAppearances,
+            success: true,
+        });
+    };
+
+    getPersonAppearanceById = async (req: Request, res: Response) => {
+        const { id } = idSchema.parse(req.params)
+
+        const personAppearance = await this.personAppearanceService.getPersonAppearanceById(id);
+
+        res.status(200).json({
+            data: personAppearance,
+            success: true,
+        });
+    };
+
+    createPersonAppearance = async (req: Request, res: Response): Promise<void> => {
+        const userId = req.userData ? req.userData.userId : null;
+        const personAppearanceData = CreatePersonAppearanceSchema.parse(req.body);
+        const personAppearance = await this.personAppearanceService.createPersonAppearance(userId, personAppearanceData);
+
+        res.status(200).json({
+            message: "Person appearance created successfully",
+            success: true,
+            data: personAppearance,
+        });
+    };
+
+    createManyAppearances = async (req: Request, res: Response) => {
+          const userId = req.userData ? req.userData.userId : null;
+          const dataArray = req.body;
+          const results = await this.personAppearanceService.createManyPersonAppearances(userId, dataArray);
+
+          res.status(200).json({
+            message: "Person appearance created successfully",
+            success: true,
+            data: results,
+        });
+    };
+}

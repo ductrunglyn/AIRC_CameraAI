@@ -1,0 +1,235 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { format, parse, isValid } from 'date-fns';
+import { InputText } from 'primereact/inputtext';
+import { InputTextarea } from 'primereact/inputtextarea';
+import { Dropdown } from 'primereact/dropdown';
+import { Calendar } from 'primereact/calendar';
+import { Dialog } from 'primereact/dialog';
+import { useSuggestions } from '../../hooks/useSuggestions';
+
+import { SearchButtons } from './SearchButtons';
+import { FormButtons } from './FormButtons';
+import { ForeignKeySelect } from './fields/ForeignKeySelect';
+import { HybridDateInput } from './fields/CalendarSearch';
+import { SearchableAutoComplete } from './fields/SearchableAutoComplete';
+
+// import "../../../styles/layout/layout.scss";
+
+interface FieldConfig<T> {
+    key: keyof T;
+    label: string;
+    type: 'text' | 'textarea' | 'dropdown' | 'calendar' | 'autocomplete' | string;
+    // For custom types like 'number', 'email', etc.
+    subtype?: string | undefined;
+    placeholder?: string;
+    readOnly?: boolean;
+    // Optional properties for search and save configurations
+    searchClassNames?: string[];
+    searchStyle?: React.CSSProperties;
+    saveClassNames?: string[];
+    saveStyle?: React.CSSProperties;
+    // For dropdown
+    options?: { label: string; value: any }[];
+    // For autocomplete
+    labelKey?: keyof T;
+    debounceTime?: number;
+    // For foreign key
+    endpoint?: string;
+    displayField?: string;
+    // For hybrid calendar
+    tooltip?: string;
+}
+
+interface SearchSectionProps<T> {
+    label: string;
+    endpoint?: string;
+    searchConfig: FieldConfig<T>[];
+    localData?: T[];
+    searchKeywords: Partial<T>;
+    setSearchKeywords: React.Dispatch<React.SetStateAction<Partial<T>>>;
+    onSearch: () => void;
+    openEditDialog: () => void;
+    getAll: () => void;
+    t?: (key: string) => string;
+}
+
+interface SaveDialogProps<T> {
+    label: string;
+    saveConfig: FieldConfig<T>[];
+    isEditing: boolean;
+    formData: Partial<T>;
+    setFormData: React.Dispatch<React.SetStateAction<Partial<T>>>;
+    saveFunction: () => void;
+    displayEditDialog: boolean;
+    hideEditDialog: () => void;
+    t?: (key: string) => string;
+    saving?: boolean;
+}
+
+function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeywords, setSearchKeywords, onSearch, openEditDialog, getAll, t = (key: string) => key }: SearchSectionProps<T>) {
+    const searchTriggerRef = useRef(false);
+    useEffect(() => {
+        if (searchTriggerRef.current === true) {
+            onSearch();
+            searchTriggerRef.current = false;
+        }
+    }, [searchKeywords]);
+
+    const handleEnterKey = (e: React.KeyboardEvent<HTMLInputElement | HTMLDivElement | HTMLTextAreaElement | any>) => {
+        if (e.key === 'Enter') {
+            onSearch();
+        }
+    };
+
+    return (
+        <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
+            <div className="grid p-fluid">
+                {searchConfig.map((config, index) => {
+                    const kw = config.key as keyof T;
+                    const value = searchKeywords[kw];
+                    const { results, loading, getSuggestions: fetchSuggestions  } = useSuggestions({
+                        endpoint: endpoint || String(label).toLowerCase(),
+                        searchKey: kw
+                    });
+                    return (
+                        <div className={config.searchClassNames?.join(' ')} key={index}>
+                            <label>
+                                {t(config.label)}
+                                {config.tooltip && <i className="pi pi-info-circle text-sm text-primary" title={t(config.tooltip)} style={{ cursor: 'help' }} />}
+                            </label>
+                            {config.type === 'dropdown' && (
+                                <Dropdown
+                                    onKeyDown={handleEnterKey}
+                                    value={value || ''}
+                                    options={config.options?.map((opt) => ({ label: t(opt.label), value: opt.value })) || []}
+                                    onChange={(e) => {
+                                        searchTriggerRef.current = true;
+                                        setSearchKeywords({ ...searchKeywords, [kw]: e.value });
+                                    }}
+                                    placeholder={t(config.placeholder || 'Select an option')}
+                                    style={config.searchStyle}
+                                />
+                            )}
+                            {config.type === 'calendar' && (
+                                <div>
+                                    <HybridDateInput
+                                        kw={String(kw)}
+                                        value={value}
+                                        config={{
+                                            placeholder: config.placeholder || t('Enter date'),
+                                            debounceTime: config.debounceTime || 300,
+                                            searchStyle: config.searchStyle
+                                        }}
+                                        fetchSuggestions={fetchSuggestions}
+                                        setSearchKeywords={(newKeywords) => {
+                                            // Update the parent state with selected value
+                                            setSearchKeywords((prev) => ({
+                                                ...prev,
+                                                ...newKeywords
+                                            }));
+                                        }}
+                                        onKeyDown={handleEnterKey}
+                                        onSelect={(e) => {
+                                            searchTriggerRef.current = true;
+                                        }}
+                                    />
+                                </div>
+                            )}
+                            {(config.type === 'text' || config.type === 'textarea' || config.type === 'autocomplete') && (
+                                <SearchableAutoComplete
+                                    kw={kw}
+                                    value={value ?? ''}
+                                    localData={localData?.map((item) => item[kw]) || []}
+                                    placeholder={config.placeholder}
+                                    debounceTime={config.debounceTime}
+                                    subtype={config.subtype as any}
+                                    endpoint={endpoint || String(label).toLowerCase()}
+                                    onChange={(val) => setSearchKeywords({ ...searchKeywords, [kw]: val })}
+                                    onSelect={() => {
+                                        searchTriggerRef.current = true;
+                                    }}
+                                    onKeyDown={handleEnterKey}
+                                    searchStyle={config.searchStyle}
+                                />
+                            )}
+                            {config.type === 'foreignkey' && (
+                                <ForeignKeySelect
+                                    value={String(value ?? '')}
+                                    onKeyDown={handleEnterKey}
+                                    onChange={(val) => setSearchKeywords({ ...searchKeywords, [kw]: val })}
+                                    onSelect={() => {
+                                        searchTriggerRef.current = true;
+                                    }}
+                                    endpoint={config.endpoint || `${String(kw).replace('_id', 's')}`}
+                                    displayField={config.displayField || `${String(kw).replace('_id', 'display')}`}
+                                />
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+            <SearchButtons label={label} openEditDialog={openEditDialog} getAll={getAll} onSearch={onSearch} t={t} />
+        </div>
+    );
+}
+
+function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, saveFunction, displayEditDialog, hideEditDialog, t = (key: string) => key, saving }: SaveDialogProps<T>) {
+    return (
+        <Dialog header={isEditing ? `${t(`Edit ${label}`)}` : `${t(`Add ${label}`)}`} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
+            <div className="grid p-fluid">
+                {saveConfig.map((config, index) => {
+                    const kw = config.key as keyof T;
+                    const value = formData[kw];
+                    return (
+                        <div className={config.saveClassNames?.join(' ')} key={index}>
+                            <label>{t(config.label)}</label>
+                            {config.type === 'text' && (
+                                <InputText
+                                    type={config.subtype || 'text'}
+                                    value={String(value ?? '')}
+                                    onChange={(e) => setFormData({ ...formData, [kw]: e.target.value === '' ? undefined : config.subtype === 'number' ? parseInt(e.target.value) : e.target.value })}
+                                    style={config.saveStyle}
+                                    readOnly={config.readOnly ?? String(kw).includes('code') ? isEditing : false}
+                                />
+                            )}
+                            {config.type === 'textarea' && <InputTextarea value={String(value ?? '')} onChange={(e) => setFormData({ ...formData, [kw]: e.target.value })} autoResize style={config.saveStyle} readOnly={config.readOnly} />}
+                            {config.type === 'dropdown' && (
+                                <Dropdown
+                                    value={value || ''}
+                                    options={config.options?.map((opt) => ({ label: t(opt.label), value: opt.value })) || []}
+                                    onChange={(e) => setFormData({ ...formData, [kw]: e.value })}
+                                    placeholder={t(config.placeholder || 'Select an option')}
+                                    style={config.saveStyle}
+                                    readOnly={config.readOnly}
+                                />
+                            )}
+                            {config.type === 'calendar' && (
+                                <Calendar
+                                    value={value ? parse(String(value ?? ''), 'dd/MM/yyyy', new Date()) : null}
+                                    onChange={(e) => setFormData({ ...formData, [kw]: e.value ? format(e.value as Date, 'dd/MM/yyyy') : '' })}
+                                    placeholder={t(config.placeholder || 'Select a date')}
+                                    dateFormat="dd/mm/yy"
+                                    showIcon
+                                    showButtonBar
+                                    style={config.saveStyle}
+                                />
+                            )}
+                            {config.type === 'foreignkey' && (
+                                <ForeignKeySelect
+                                    value={String(value ?? '')}
+                                    onChange={(val) => setFormData({ ...formData, [kw]: val })}
+                                    endpoint={config.endpoint || `${String(kw).replace('_id', 's')}`}
+                                    displayField={config.displayField || `${String(kw).replace('_id', 'display')}`}
+                                />
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+            <FormButtons onSave={saveFunction} onCancel={hideEditDialog} t={t} loading={saving}/>
+        </Dialog>
+    );
+}
+
+export { SearchSection, SaveDialog };
+export type { FieldConfig };

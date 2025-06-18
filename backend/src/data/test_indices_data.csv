@@ -1,0 +1,261 @@
+﻿Mã,Tên,Viết tắt,ĐVT,Phần Lẻ,BT Nam,BT Nữ
+PT(THỜI GIAN),TG Quick (Prothrombin Times),,Second,1,Chứng 13s,Chứng 13s
+PT(%),Tỷ lệ Prothrombin,,%,2,70 - 120,70 - 120
+FBG,Fbg,,s,2,,
+PT - INR,INR,,,2,(0.8-1.2),(0.8-1.2)
+APTT(THỜI GIAN),Cephalin-kaolin (APTT),,Second,2,26-40,26-40
+APTT(RATIO BỆNH/CHỨNG),Thơi gian Thrombin (TT),,Giây,2,(15-25),(15-25)
+PT R.,PT R.,,,2,,
+NT,DFbg,,,2,,
+FIBRINOGEN,Fibrinogen,,g/l,1,45384,45384
+FDP,Fbg C.,,,2,,
+Máu đồng thử lại,Máu đồng thử lại,,,1,,
+THỜI GIAN THROMBIN(TT),TT,,%,0,,
+AFP,AFP (Marker ung thư gan),,ng/ml,2,< 10,< 10
+ANTI HBE,Anti-HBe (Điện hóa phát quang),,COI,3,Âm tính,Âm tính
+NSE,NSE,,,2,Âm tính,Âm tính
+ANTI HBS,Anti HBS,,,2,,
+TNT,TNT,,,3,,
+ANTI HBSAG,Anti HbsAg,,,2,,
+CEA,"CEA (Ung thư dạ dày, đại trực tràng)",,ng/ml,2,< 5.0,< 5.0
+TOXO PLASMA IGM,Toxo plasma IgM,,,2,,
+CA724,CA 72-4 (Ung thư dạ dày)    ,,ng/ml,2,0.6 - 8.2,0.6 - 8.2
+CA199,CA199 (Marker ung thư tụy),,ng/ml,2,< 37,< 37
+TOXO PLASMA IGG,Toxo plasma IgG,,,2,,
+CA153,"CA 15-3 (Marker ung thư vú, phổi)",,ng/ml,2,,< 25
+HBEAB,HBeAg (Hóa phát quang ),,,2,Âm tính,Âm tính
+EV,HEV - IgM (Viêm gan E),,Index,1,< 1.2,< 1.2
+LH,LH,,mU/ml,2,1.7-8.6,
+CA1251,"CA125 (Ung thư buồng trứng, cổ tử cung)",,U/ml,2,,< 35
+PSA,PSA (Marker ung thư tiền liệt tuyến),,ng/ml,2,< 4.0,< 4.0
+CYFRA211,Cyfra 21-1 (Marker ung thư phổi),,ng/ml,2,< 3.3,< 3.3
+FSPA,fSPA,,,2,,
+TSH 0,TSH,,µU/mL ,2,0.27 - 4.2,0.27 - 4.2
+FT40,FT4,,pmol/L,2,12.0 - 22.0,12.0 - 22.0
+T30,TT3,,nmol/L,2,1.3 - 3.1,1.3 - 3.1
+FT31,FT3,,pmol/L,2,3.95 - 6.8   ,3.95 - 6.8   
+T4,T4,,nmol/L,2,66 - 181,66 - 181
+CPEPTID0,CPEPTID,,nmol/L,2,0.37-1.47,0.37-1.47
+E21,E2 1,,,2,,
+PROG1,Progesterol,,nmol/L,2,0.6-4.7,
+PRL1,PRL 1,,uIU/ml,2,60 - 380,60 - 600
+CORT,CORT 0,,nmol/L,2,8h: 220 - 660,23h: <= 80
+FSH0,FSH,,mU/ml,2,1.5-12.4,43952
+PAPP-A0,PAPP - A 0,,,3,,
+AFP1,AFP 1,,,2,,
+ASLO,ASLO,,,0,Âm tính,Âm tính
+RUBIGG0,RUBIGG 0,,,2,,
+RUBIGM0,RUBIGM 0,,,2,,
+HIVCOM0,HIVCOM 0,,,2,,
+F-BHCG0,F-BHCG 0,,,3,,
+A-TG0,TG,,ng/ml,2,0.63 - 68,0.63 - 68
+ATPO,A-TPO 0,,IU/mL,2,<= 34,<= 34
+HBSAB,HBsAb,,,0,,
+A-TSHR0,A-TSHR 0,,,2,,
+HCG-BETA1,Beta HCG,,U/L,2,0 - 5,0 - 5
+TEST HCV, HCV ( Viêm gan C ),,,0,Âm tính,Âm tính
+INSULIN,INSULIN,,,2,,
+SCC,SCC,,ng/mL,2,0.0 - 2.0,0.0 - 2.0
+HBSAG,HBsAg ( Hóa phát quang ),,,2,Âm tính,Âm tính
+ANTIHBSAG, HBsAb ( Hóa phát quang ),,,2,,
+ESTRADITIOL,Estradiol ( E2),,,2,46-607,
+GIẢI PHẪU BỆNH - XN UNG THƯ,Giải phẫu bệnh - XN ung thư,,,2,,
+HATOGLOBIN,Hatoglobin,,,2,,
+HÓA MÔ MIỄN DỊCH,Hóa mô miễn dịch,,,2,,
+HOMOCYSTEIN,Homocystein,,,2,,
+IGA,IgA,,,2,,
+IGE,IgE,,,2,,
+IGG,IgG,,,2,,
+IGM,IgM,,,2,,
+PAPSMIER (KIỂM SOÁT UNG THƯ SỚM CỔ TỬ CUNG),Papsmier (Kiểm soát ung thư sớm cổ tử cung),,,2,,
+PROLACTIN,Prolactin,,ng/dl,2,10990,10990
+RF,RF,,,1,,
+SINH THIẾT TỨC THÌ,Sinh thiết tức thì,,,2,,
+TESTOSTEROL,Testosterol,,ng/dL,2,9.9-27.8,0.52-2.4
+TRIPLE TEST,Triple Test,,,0,,
+TRAB (KHÁNG THỂ TUYẾN GIÁP),Trab (Kháng thể tuyến giáp),,,2,,
+TROPONINT,Troponin T,,,0,,
+FBHCG,fbHCG,,,3,,
+FERR,FERR,,,2,,
+PAPPA,PAPP-A,,,3,,
+IPCT,PCT,,,2,,
+PRO-BNP,Pro-BNP,,,2,,
+E725,AMH,,,2,,
+E726,Alkaline Phosphatase,,,2,,
+E727,Vitamin D,,,2,,
+E728,SARS COV 2 IgG,,U/ml,1,< 0.8,< 0.8
+E729,Syphilis,,COI,2,,
+E730,Anti CCP,,u/ml,1,,
+HBA1,HbA1,,%,0,95-98,95-98
+HBA2,HbA2,,%,0,0-3,0-3
+HBE,HbE,,%,0,0-0,0-0
+HBF,HbF,,%,0,0-1,0-1
+HBH,HbH,,%,0,0-1,0-1
+HBS ZONE2,HbS Zone2,,%,0,0-0,0-0
+HBD-PUNJAB,HbD-punjab,,%,0,0-0,0-0
+HB BART,Hb Bart,,%,0,0-0,0-0
+CALCI,Calci TP,,mmol/L,2,2.15 - 2.55,2.15 - 2.55
+NA+,Na+,,mmol/L,0,135 - 150,135 - 150
+K+,K+,,mmol/L,2,3.5 - 5,3.5 - 5
+CALCI ION HOA,Calci ion hoa,,mmol/l,2,,
+CA ION,Ca ion,,mmol/l,2,1.17 - 1.29,1.17 - 1.29
+BLD,BLD,,Ery/uL,2,Negative,Negative
+BIL,BIL,,umol/L,2,Negative,Negative
+URO,URO,,mg/dl,1,0.1-1,0.1-1
+KET,KET,,mmol/L,2,Negative,Negative
+GLU,GLU,,mmol/L,2,Negative,Negative
+PRO,PRO,,mg/dl,2,Negative,Negative
+NIT,NIT,,,2,Negative,Negative
+LEU,LEU,,Leu/uL,2,Negative,Negative
+PH,pH,,,1,5.0-8.0,5.0-8.0
+SG,SG,,,3,1.005-1.030,1.005-1.030
+VTC,VTC,,mg/dl,2,Negative,Negative
+UBG,UBG,,umol/L,2,,
+ERY,ERY,,,2,,
+NT000,Microalbumin niệu,,,1,,
+A1C,A1C,,,2,,
+FERITIN,Feritin,,,2,30 - 400,15 - 150
+HB,Hb,,,2,,
+ACP,ACP,,,2,,
+GLUC,Nghiem Phap,,,1,,
+HBSAG2,HBsAg (Viêm gan B),,,0,Âm tính,Âm tính
+GLUCOSE,Glucose (Đường máu),,mmol/L,1,3.9 - 6.4,3.9 - 6.4
+UREA,Ure (Chức năng thận),,mmol/L,1,1.7 - 8.3,1.7 - 8.3
+CREATININ,Creatinin (Chức năng thận),,µmol/L,0,62 - 120,50 - 100
+ACID URIC,Acid Uric (Bệnh Gout),,µmol/l,0,180 - 420,150 - 360
+BILIRUBIN T.P,Bilirubin T.P (Chức năng mật),,µmol/L,1,≤ 17,≤ 17
+BILIRUBINT.T,BilirubinT.T (Chức năng mật),,µmol/L,1,≤ 5.1,≤ 5.1
+CORTI,Cortisol,,nmol/L,1,AM : 171 - 536 ; PM : 64 -327,AM : 171 - 536 ; PM : 64 -327
+BILIRUBIN GT,Bilirubin GT (Chức năng mật),,µmol/L,1,≤ 12,≤ 12
+AM TINH THU NGHIEM,Am tinh thu nghiem,,,0,,
+CHOLESTEROL,Cholesterol (Mỡ máu),,mmol/L,2,3.20 - 5.20,3.20 - 5.20
+FE ( SAT HUYET THANH ),Fe ( Sắt huyết thanh ),,µmol/l,2,46692,46569
+TRIGLYCERID,Triglycerid (Mỡ máu),,mmol/L,2,0.4 - 2.3,0.4 - 2.3
+HDL - CHO,HDL-C (Mỡ máu có lợi),,mmo/L,2,0.9 - 5.0,0.9 - 5.0
+LDL-C,LDL-C (Mỡ máu có hại),,mmol/L,2,≤ 3.9,≤ 3.9
+ALT (GOT),GOT (Men gan),,U/L,0,≤ 37,≤ 37
+64,GPT (Men gan),,U/L,0,≤ 40,≤ 40
+GGT,GGT (Men gan),,U/L,0,18568,11871
+AMYLASE,Amylase (Chức năng tụy),,U/L,0,25 - 100,25 - 100
+ALBUMIN,Albumin,,g/L,0,34 - 48,34 - 48
+CRP,CRP- hs,,mg/ml,1,0-6,0-6
+CK,CK,,U/L,0,24 - 190,24 - 167
+CK-MB,CK-MB,,U/L,2,< 24,< 24
+% A1C,% HbA1C,,%,1,4.8-6.5,4.8-6.5
+HBA1C,%HbA1C,,%,1,4.8 - 6.2,4.8 - 6.2
+LDH,LDH,,U/L,0,0 - 480,0 - 480
+LDL - CHO,LDL - Cho,,mmol/L,1,< 3.4,< 3.4
+ALP,ALP,,U/l,0,240/37,270/37
+GLOBULIN,Globulin,,g/l,1,24 - 38,24 - 38
+A/G,A/G,,,1,1.3 - 1.8,1.3 - 1.8
+LIPID,LIPID,,,2,,
+CL-,Cl-,,mmol/L,0,95 - 101,95 - 101
+FE,FE,,,1,,
+THB,THb,,,2,,
+POTPO,Anti Photpholipit IgM,,U/ml,1,,=< 15
+BIL-I,BIL-I,,,0,,
+IRON,Iron,,,1,,
+MAGIE,Magie,,,2,,
+%HBA1,%HbA1,,%,2,45447,45447
+LTH,NHÓM MÁU Rh,,,2,,
+PROTEIN T.P,Protein T.P,,g/l,0,66 - 85,66 - 85
+A,HAV,,,0,Âm tính,Âm tính
+E,HEV,,,0,Âm tính,Âm tính
+BPH,PH,,,2,,
+SH065,LACT2,,mmol/L,2,,
+SH066,Micro Albumin,,,1,,
+SH067,Ethanol (Dinh Luong),,,1,,
+SH068,Album,,,1,,
+SH069,RWD3,,,1,,
+SH070,D-DIMER,,ug/ml,2,<0.5,<0.5
+SH071,Amoniac định lượng,,um/l,2,,
+SH072,Protein/Niệu,,mg/L,2,,
+SH073,Protein/Dịch não tủy,,mg/L,2,,
+SH074,Creatinnin (nieu),,mg/dl,1,10-120,10-120
+WBC,WBC (Bạch cầu),,G/l,2,45600,45600
+RBC,RBC (Hồng cầu),,T/l,2,4.0 - 5.4,3.8 - 5.1
+HGB,HGB ( Lượng Huyết sắc tố),,g/dL,0,12.0 - 16.0,11.0 - 15.0
+HCT,HCT ( Thể tích Khối hồng cầu),,%,1,40 - 50,35 - 45
+MCV,MCV (Thể tích trung bình hồng cầu),,fL,1,75 - 100,75 - 100
+MCH,MCH (Huyết sắc tố trung bình hồng cầu),,pg,1,25 - 35,25 - 35
+MCHC,MCHC (Nồng độ HGB trung bình hồng cầu),,g/dL,1,31 - 38,31 - 38
+PLT,PLT (Tiểu cầu),,G/L,0,130 - 450,130 - 450
+RDW-CV,RDWR (Dải phân bố kích thước hồng cầu),,%,1,43009,43009
+RDW-SD,RDWA (Độ phân bố kích thước hồng cầu),,fL,1,35 - 80,35 -  80
+PDW,PDW (Dải phân bố kích thước tiểu cầu),,%,1,42583,42583
+MPV,MPV (Thể tích trung bình tiểu cầu),,fL,1,45569,45569
+LPCR,LPCR (Tỉ lệ tế bào lớn tiểu cầu),,%,1,0.1 - 99.9,0.1 - 99.9
+PCT,PCT ( Thể tích khối tiểu cầu),,%,2,0.13 - 0.43,0.13 - 0.43
+LYMPH#,LYM (Số lượng bạch cầu Lympho),,G/L,2,0.5 - 5.0,0.5 - 5.0
+MID#,MID (Số lượng bạch cầu Mono),,G/L,2,0.05 - 1.0,0.05 - 1.0
+#GRA,GRAN (Số lượng bạch cầu trung tính),,G/L,2,1.5 - 7.5,1.5 - 7.5
+LYMPH%,LYM% (Tỉ lệ % bạch cầu Lympho),,%,1,20 - 55,20 - 55
+MID,MID% (Tỉ lệ % bạch cầu Mono),,%,1,45566,45566
+%GRA,GRAN % (Bạch cầu đa nhân),,%,1,45 - 75,45 - 75
+P-LCR,PLCR (Tỉ lệ tế bào lớn tiểu cầu),,%,2,13-43,13-43
+BASO#,BASO#,,,2,,
+BASO%,BASO%,,,1,,
+EO#,EO#,,,2,,
+EO,EO%,,,1,,
+MONO#,MONO#,,,2,,
+MONO%,MONO%,,,1,,
+NEUT#,NEUT#,,,2,,
+NEUT%,NEUT%,,,1,,
+IG%,Tỷ lệ IG,,%,2,0-0.5,0-0.5
+IG#,Số lượng IG,,G/L,2,0-1,0-1
+BẠCH CẦU,BẠCH CẦU,,Triệu/ml,0,<1,
+ĐPH,PH,,,0,7.2-8.0,
+ĐLG,ĐỘ LY GIẢI,,Phút,0,<30,
+MĐ,MẬT ĐỘ,,Triệu/ml,0,>20,
+TD,HÌNH DẠNG BÌNH THƯỜNG,,%,0,>30,
+TDĐ,THỂ TÍCH,,ml,0,>2,
+TLTTN,A-Tỉ lệ tiến tới nhanh,,%,0,>25,
+TLTTC,B-Tỉ lệ tiến tới chậm,,%,0,>50 Hoặc A+B,
+TLKTT,C-Tỉ lệ không tiến tới,,,0,,
+TLKDĐ,D-Tỉ lệ không di động,,,0,,
+TLS,E-Tỉ lệ sống,,%,0,>75,
+ANTI HCV (ĐỊNH LƯỢNG),Anti HCV ,,,2,,
+CHLAMYDIA,Chlamydia,,,2,,
+CÚM (A+B),Cúm (A+B),,,2,,
+HBV-DNA,HBV-DNA,,,0,,
+SOI DỊCH ÂM ĐẠO,Soi dịch âm đạo,,,2,,
+SOI TINH DỊCH (NAM KHOA),Soi tinh dịch (nam khoa),,,2,,
+SYPHILIS,Syphilis,,,2,,
+NHÓM MÁU RH,Nhóm máu RH,,,2,,
+TB,TB ( test ),,,2,Âm tính,Âm tính
+TINH DỊCH ĐỒ (NAM KHOA),Tinh dịch đồ (nam khoa),,,2,,
+XN PHÂN DƯ,XN phân dư,,,2,,
+TINH TRANG PHAN,Tình trạng phân,,,0,,
+VI KHUAN GRAM AM,Vi khuẩn Gram âm ( Gram-negative bacilli),,%,0,65-70,65-70
+HIV,HIV,,,1,Âm tính,Âm tính
+VI KHUAN GRAM DUONG,Vi khuẩn Gram dương ( Gram-positive bacteria),,%,0,30-35,30-35
+HBSAG ĐỊNH TÍNH,HBsAg (Viêm gan B),,,0,Âm tính,Âm tính
+CAN THUC AN,Cặn thức ăn,,,0,,
+CHATGAYNGHIEN,Chất gây nghiện (nước tiểu),,,0,Âm tính,Ẩm tính
+KÝ SINH TRÙNG SỐT RÉT TRONG HUYẾT THANH,K sinh trùng sốt rét trong huyết thanh,,,0,Âm tính,Âm tính
+TPHA,TPHA,,,0,ÂM TÍNH,ÂM TÍNH
+H.PYLORI,H.Pylori,,,0,ÂM TÍNH,ÂM TÍNH
+HAV,HAV,,,0,Âm tính,Âm tính
+KY SINH TRUNG ,"Trứng k sinh trùng đường ruột ( Giun, sán...)",,,0,Âm tính,Âm tính
+TEST HCG (THỬ THAI),Test HCG (Thử Thai),,,0,,Âm tính
+NHÓM MÁU ABO,Nhóm máu ABO,,,0,,
+SYPHYLIS,Syphylis ( Giang mai ),,,0,Âm tính,Âm tính
+HEV,HEV,,,0,Âm tính,Âm tính
+DON BAO BAO NANG,"Đơn bào và bào nang ( Amip, Giardia...)",,,0,Âm tính,Âm tính
+HẠT MỠ,Hạt mỡ,,,0,Âm tính,Âm tính
+VI NAM,Vi nấm,,,0,Âm tính,Âm tính
+HONG CAU,Hồng cầu,,,0,Âm tính,Âm tính
+BACH CAU,Bạch cầu,,,0,,
+MAUCHAY,Máu chảy,,Phút,0,45476,45476
+MAUDONG,Máu đông,,Phút,0,45570,45570
+TINH DỊCH ĐỒ,TINH DỊCH ĐỒ,,,3,,
+HAV TEST NHANH,HAV (Viêm gan A),,,1,Âm tính,Âm tính
+MÁU LẮNG,Máu lắng,,mm/h,0,"1h: 7 - 15 , 2h: 20 - 25","1h: 7 - 15 , 2h: 20 - 25"
+SOI TƯOI,VI NẤM,,,0,,ÂM TÍNH
+SOI TUOI,TRỰC KHẨN,,,0,,< (++)
+DAMD,BẠCH CẦU,,,0,,(+)< 20
+SOI TUOI., CẦU KHUẨN,,,0,,ÂM TÍNH
+SOI TƯƠI,HỒNG CẦU,,,0,,ÂM TÍNH
+"SOI TƯƠI ,",TB Clucell,,,0,,ÂM TÍNH
+SOI TUOI..,TẾ BÀO BIỂU MÔ,,,0,,<(++)
+SOI TUOI...,Trichomonas V.lis,,,0,,ÂM TÍNH

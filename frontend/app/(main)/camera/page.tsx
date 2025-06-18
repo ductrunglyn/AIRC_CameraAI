@@ -1,0 +1,78 @@
+'use client';
+import EntityPageTemplate from '@/layout/components/pages/EntityPageTemplate';
+import { useTranslation } from 'react-i18next';
+interface Camera {
+    _id: string;
+    camera_code: string;
+    camera_name: string;
+    ip_address: string;
+    port: number;
+    connection_string: string;
+    location_id: string;
+    resolution: string;
+    fps: number;
+    status: string;
+    created_at: string;
+    updated_at: string;
+}
+
+
+const CameraPage = () => {
+    const { t } = useTranslation();
+    
+    const LABEL = `${t('Camera')}`;
+    const TITLE = `${t('Camera Management')}`;
+    const ENDPOINT = 'cameras';
+    const DELETE_IDENTIFIER = 'camera_code';
+
+    const cols = [
+        { field: 'camera_code', header: 'Code', sortable: true, style: { minWidth: '5rem' } },
+        { field: 'camera_name', header: 'Name', sortable: true, style: { minWidth: '15rem' } },
+        { field: 'ip_address', header: 'IP Address', style: { minWidth: '5rem' } },
+        { field: 'port', header: 'Port', style: { minWidth: '5rem' } },
+        { field: 'connection_string', header: 'URL String', style: { minWidth: '10rem' } },
+        { field: 'location_display', header: 'Location', style: { minWidth: '12rem' } },
+        { field: 'resolution', header: 'Resolution', style: { minWidth: '7rem' } },
+        { field: 'fps', header: 'FPS', style: { minWidth: '3rem' }, className: 'text-center', sortable: true },
+        { field: 'status', header: 'Status', sortable: true, style: { minWidth: '5rem' } },
+        { field: 'created_at', header: 'Created At', sortable: true, style: { minWidth: '12rem' } },
+        { field: 'updated_at', header: 'Updated At', sortable: true, style: { minWidth: '12rem' } }
+    ];
+
+    const statusOptions = [
+        { label: `${t('Active')}`, value: 'Active' },
+        { label: `${t('Offline')}`, value: 'Offline' },
+        { label: `${t('Maintenance')}`, value: 'Maintenance' },
+        { label: `${t('Error')}`, value: 'Error' }
+    ];
+    const fields = [
+        { key: 'camera_code' as keyof Camera, label: 'Camera Code', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
+        { key: 'camera_name' as keyof Camera, label: 'Camera Name', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
+        { key: 'ip_address' as keyof Camera, label: 'IP Address', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
+        { key: 'port' as keyof Camera, label: 'Port', type: 'text', subtype: 'number', searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
+        { key: 'connection_string' as keyof Camera, label: 'URL String', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
+        { key: 'resolution' as keyof Camera, label: 'Resolution', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
+        { key: 'fps' as keyof Camera, label: 'FPS', type: 'text', subtype: 'number', searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
+        { key: 'status' as keyof Camera, label: 'Status', type: 'dropdown', options: statusOptions, searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
+        { key: 'location_id' as keyof Camera, label: 'Location', type: 'foreignkey', searchClassNames: ['col-12'], saveClassNames: ['col-4'], endpoint: 'locations', displayField: 'location_display' }
+    ];
+    return (
+        <EntityPageTemplate<Camera>
+            label={LABEL}
+            title={TITLE}
+            cols={cols}
+            fields={fields}
+            endpoint={ENDPOINT}
+            deleteIdentifier={DELETE_IDENTIFIER}
+            foreignKeys={[
+                {
+                    key: 'location_id',
+                    endpoint: 'locations',
+                    displayField: 'location_display'
+                }
+            ]}
+        />
+    );
+};
+
+export default CameraPage;

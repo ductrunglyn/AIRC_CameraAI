@@ -1,0 +1,159 @@
+import { z } from "zod";
+import { CameraRepository } from "../repositories/camera.repository";
+import { CreateCameraSchema } from "../validation/camera.validation";
+import ConflictError from "../errors/conflict.error";
+import NotFoundError from "../errors/not-found.error";
+import BadGatewayError from "../errors/bad-gateway.error";
+import BadRequestError from "../errors/bad-request.error";
+import { CameraStatus } from "../enums/camera.enum";
+import { connect, Types } from "mongoose";
+
+export class CameraService {
+  private readonly cameraRepository: CameraRepository;
+
+  constructor() {
+    this.cameraRepository = new CameraRepository();
+  }
+
+  getAllCameras = async (filterParams: any, page: number, limit: number) => {
+    const filter: any = {};
+
+    if (filterParams.camera_code) {
+      filter.camera_code = { $regex: filterParams.camera_code, $options: "i" };
+    }
+
+    if (filterParams.camera_name) {
+      filter.camera_name = { $regex: filterParams.camera_name, $options: "i" };
+    }
+
+    if (filterParams.ip_address) {
+      filter.ip_address = { $regex: filterParams.ip_address, $options: "i" };
+    }
+
+    if (filterParams.port) {
+      filter.port = filterParams.port;
+    }
+
+    if (filterParams.connection_string) {
+      filter.connection_string = { $regex: filterParams.connection_string, $options: "i" };
+    }
+
+    if (filterParams.resolution) {
+      filter.resolution = { $regex: filterParams.resolution, $options: "i" };
+    }
+
+    if (filterParams.fps) {
+      filter.fps = filterParams.fps;
+    }
+
+    if (filterParams.location_id) {
+      filter.location_id = new Types.ObjectId(filterParams.location_id);
+    }
+
+    if (filterParams.status) {
+      filter.status = filterParams.status;
+    }
+
+    const total = await this.cameraRepository.count(filter);
+    const cameras = await this.cameraRepository.findAll(filter, page, limit).populate("location_id", "location_code location_name");
+
+    const camerasWithLocation = cameras.map(camera => {
+      const cam = camera.toObject ? camera.toObject() : camera;
+    
+      let location_display = null;
+      let location_code = null;
+      let location_name = null;
+    
+      if (
+        cam.location_id &&
+        typeof cam.location_id === 'object' &&
+        'location_code' in cam.location_id &&
+        'location_name' in cam.location_id
+      ) {
+        location_code = cam.location_id.location_code;
+        location_name = cam.location_id.location_name;
+        location_display = `${location_code} - ${location_name}`;
+      } else { location_display = "Location does not exist or has been deleted."; }
+    
+      return {
+        ...cam,
+        location_id: cam.location_id && cam.location_id._id ? cam.location_id._id : cam.location_id,
+        location_display
+      };
+    });
+    
+    return { total, cameras: camerasWithLocation };
+  };
+
+  getCameraById = async (id: string) => {
+    const camera = await this.cameraRepository.findById(id);
+    if (!camera) {
+      throw new NotFoundError("Camera not found");
+    }
+    return camera;
+  };
+  
+  getCameraDropdown = async () => {
+    const cameras = await this.cameraRepository.findAll({}, 1, 1000);
+    return cameras.map(camera => ({
+      _id: camera._id,
+      camera_display: `${camera.camera_code} - ${camera.camera_name}`
+    }));
+  };
+
+  createCamera = async (userId: any, cameraData: z.infer<typeof CreateCameraSchema>) => {
+    const { camera_code, ip_address, connection_string, location_id } = cameraData;
+
+    const existingCameraCode = await this.cameraRepository.findCameraByCode(camera_code);
+    if (existingCameraCode) {
+      throw new ConflictError("Camera code already exists");
+    }
+
+    const existingIpAddress = await this.cameraRepository.findCameraByIpAddress(ip_address);
+    if (existingIpAddress) {
+      throw new ConflictError("IP address already exists");
+    }
+
+    const existingConnectionString = await this.cameraRepository.findCameraByConnectionString(connection_string);
+    if (existingConnectionString) {
+      throw new ConflictError("Connection string already exists");
+    }
+    
+    return await this.cameraRepository.create({
+      ...cameraData,
+      location_id: new Types.ObjectId(location_id),
+      created_by: userId,
+    });
+  };
+
+  updateCamera = async (userId: any, id: string, cameraData: any) => {
+    if (cameraData.ip_address) {
+      const existingIpAddress = await this.cameraRepository.findCameraByIpAddress(cameraData.ip_address);
+      if (existingIpAddress && !existingIpAddress._id.equals(id)) {
+        throw new ConflictError("IP address already exists");
+      }
+    }
+
+    if (cameraData.connection_string) {
+      const existingConnectionString = await this.cameraRepository.findCameraByConnectionString(cameraData.connection_string);
+      if (existingConnectionString && !existingConnectionString._id.equals(id)) {
+        throw new ConflictError("Connection string already exists");
+      }
+    }
+
+    return await this.cameraRepository.updateById(id, {
+      ...cameraData,
+      updatedBy: userId,
+    });
+  };
+
+  deleteCamera = async (id: string) => {
+    const camera = await this.cameraRepository.findById(id);
+    
+    if (!camera) {
+      throw new NotFoundError("Camera not found");
+    }
+
+    return await this.cameraRepository.deleteById(id);
+  };
+}
