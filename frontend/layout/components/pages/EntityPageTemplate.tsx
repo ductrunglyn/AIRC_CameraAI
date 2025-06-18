@@ -29,7 +29,7 @@ interface EntityPageTemplateProps<T extends { _id?: string }> {
     fields: FieldConfig<T>[];
     endpoint: string;
     title: string;
-    deleteIdentifier: keyof T;
+    deleteIdentifier?: keyof T;
     foreignKeys?: {
         key: string;
         endpoint: string;

@@ -37,9 +37,10 @@ const AppMenu = () => {
                 { label: `${t('Personnel Management')}`, icon: 'pi pi-w pi-users', to: '/person_managements' },
                 // { label: `${t('Devices Management')}`, icon: 'pi pi-fw pi-camera', to: '/device_managements/list_device' },
                 { label: `${t('Cameras Management')}`, icon: 'pi pi-fw pi-camera', to: '/camera' },
+                { label: `${t('Location List')}`, icon: 'pi pi-fw pi-map-marker', to: '/location' },
                 { label: `${t('Behavior List')}`, icon: 'pi pi-fw pi-eye', to: '/behavior' },
                 { label: `${t('Severity Levels')}`, icon: 'pi pi-fw pi-exclamation-triangle', to: '/severity' },
-                { label: `${t('Location List')}`, icon: 'pi pi-fw pi-map-marker', to: '/location' },
+                { label: `${t('Abnormal Settings')}`, icon: 'pi pi-fw pi-sliders-h', to: '/abnormal_settings' },
                 { label: `${t('Position List')}`, icon: 'pi pi-fw pi-id-card', to: '/position' },
                 { label: `${t('Video List')}`, icon: 'pi pi-fw pi-play', to: '/video_lastest' }
 
