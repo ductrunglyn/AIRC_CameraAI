@@ -87,7 +87,7 @@ function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeyw
                 {searchConfig.map((config, index) => {
                     const kw = config.key as keyof T;
                     const value = searchKeywords[kw];
-                    const { results, setResults, fetchSuggestions } = useSuggestions({
+                    const { results, loading, getSuggestions: fetchSuggestions  } = useSuggestions({
                         endpoint: endpoint || String(label).toLowerCase(),
                         searchKey: kw
                     });

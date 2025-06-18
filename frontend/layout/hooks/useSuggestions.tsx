@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, useRef } from 'react';
 import axios from 'axios';
 
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -13,24 +14,20 @@ interface useSuggestionsOptions<T> {
 }
 
 export function useSuggestions<T>({ endpoint, searchKey, labelKey, valueKey = '_id' as keyof T }: useSuggestionsOptions<T>) {
-    const [results, setResults] = useState<{ label: string; value: any }[] | undefined>([]);
-    const [loading, setLoading] = useState<boolean>(false);
-
-    const fetchSuggestions = async (query: string) => {
-        if (!query) {
-            setResults([]);
-            return;
-        }
+    const queryClient = useQueryClient();
+    const lastQueryRef = useRef('');
+    const fetchSuggestions = async ({ queryKey }: { queryKey: any[] }) => {
+        const [_endpoint, _searchKey, _q] = queryKey;
+        if (!_q) return [];
         try {
-            setLoading(true);
-            let url = `${NEXT_PUBLIC_API_BASE_URL}/${endpoint}?`;
-            if (searchKey) {
-                url += `${encodeURIComponent(searchKey as string)}=${encodeURIComponent(query)}`;
+            let url = `${NEXT_PUBLIC_API_BASE_URL}/${_endpoint}?`;
+            if (_searchKey) {
+                url += `${encodeURIComponent(_searchKey as string)}=${encodeURIComponent(_q)}`;
             }
             const response = await axios.get(url);
             const data: T[] = response.data.data || [];
             const seen = new Set();
-            const formattedResults = data
+            return data
                 .map((item) => ({
                     label: item[labelKey || searchKey] as string,
                     value: item[valueKey] ?? item[searchKey]
@@ -40,18 +37,33 @@ export function useSuggestions<T>({ endpoint, searchKey, labelKey, valueKey = '_
                     seen.add(entry.value);
                     return true;
                 });
-            if (response.data.success) {
-                setResults(formattedResults);
-            }
-            return formattedResults;
         } catch (err) {
-            console.error(`Suggestion fetch failed for ${endpoint}.${searchKey as string}`, err);
-            setResults([]);
-            return results;
-        } finally {
-            setLoading(false);
+            console.error(`Suggestion fetch failed for ${_endpoint}.${_searchKey as string}`, err);
+            return [];
         }
     };
 
-    return { results, setResults, loading, fetchSuggestions };
+    const {
+        data: results = [],
+        isFetching: loading,
+        error,
+        refetch
+    } = useQuery({
+        queryKey: [endpoint, searchKey, ''],
+        queryFn: fetchSuggestions,
+        enabled: false,
+        staleTime: 5 * 60 * 1000
+    });
+
+    const getSuggestions = async (q: string) => {
+        lastQueryRef.current = q;
+        const res = await queryClient.fetchQuery({
+            queryKey: [endpoint, searchKey, q],
+            queryFn: fetchSuggestions,
+            staleTime: 5 * 60 * 1000,
+        });
+        return res;
+    };
+
+    return { results, loading, error, getSuggestions };
 }

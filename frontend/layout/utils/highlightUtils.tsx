@@ -14,33 +14,36 @@ export function formatMatchPreview(text: string, keyword: string): string {
         return words.slice(0, 5).join(' ') + (words.length > 5 ? ' ...' : '');
     }
 
-    // Convert character index to word index
-    let matchWordIndex = -1;
+    // Find the word index where match starts and ends
+    let matchWordStart = -1;
+    let matchWordEnd = -1;
     let charCount = 0;
     for (let i = 0; i < words.length; i++) {
-        charCount += words[i].length + 1; // +1 for space
-        if (charCount > matchStart) {
-            matchWordIndex = i;
+        if (matchWordStart === -1 && charCount + words[i].length > matchStart) {
+            matchWordStart = i;
+        }
+        if (matchWordEnd === -1 && charCount + words[i].length >= matchStart + keyword.length) {
+            matchWordEnd = i;
             break;
         }
+        charCount += words[i].length + 1; // +1 for space
     }
+    if (matchWordEnd === -1) matchWordEnd = words.length - 1;
 
-    const firstWords = words.slice(0, 5).join(' ');
-    const before = words.slice(Math.max(0, matchWordIndex - 3), matchWordIndex).join(' ');
+    // Compute context
+    const beforeIdx = Math.max(0, matchWordStart - 3);
+    const afterIdx = Math.min(words.length, matchWordEnd + 4); // 3 words after match
+
+    // Highlight the matched phrase
     const matchRegex = new RegExp(safeKeyword, 'i');
-    const highlightedText = joined.replace(matchRegex, '<strong>$&</strong>');
-    const wordsWithHighlight = highlightedText.trim().split(/\s+/);
+    const contextWords = words.slice(beforeIdx, afterIdx);
+    const contextJoined = contextWords.join(' ');
+    const contextHighlighted = contextJoined.replace(matchRegex, '<strong>$&</strong>');
 
-    const keywordWordCount = keyword.trim().split(/\s+/).length;
+    // Add ellipsis if context doesn't start at 0 or end at last word
+    const prefix = beforeIdx > 0 ? '... ' : '';
+    const suffix = afterIdx < words.length ? ' ...' : '';
 
-    const after = wordsWithHighlight.slice(matchWordIndex + 1, matchWordIndex + keywordWordCount + 4).join(' ');
-    const highlightedMatch = wordsWithHighlight[matchWordIndex]; // this now includes <strong> if match is within
-    const context = `${before} ${highlightedMatch} ${after}`.trim();
-
-    const showTrailingDots = matchWordIndex + 3 < words.length;
-
-    const result =
-        matchWordIndex < 5 ? firstWords.replace(matchRegex, '<strong>$&</strong>') + (words.length <= 8 ? words.slice(5, 8).join(' ') : ` ${words.slice(5, 8).join(' ')} ...`) : `${firstWords} ... ${context}${showTrailingDots ? ' ...' : ''}`;
-
-    return result;
+    return `${prefix}${contextHighlighted}${suffix}`;
 }
+
