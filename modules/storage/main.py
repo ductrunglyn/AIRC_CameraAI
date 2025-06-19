@@ -530,6 +530,23 @@ def stop_recording():
     print("✅ Recording stopped.")
     return True
 
+def check_connection_url(url):
+    try:
+        cap = cv2.VideoCapture(url)
+        if not cap.isOpened():
+            return {"status": "error", "message": "Cannot open stream"}
+
+        ret, frame = cap.read()
+        cap.release()
+
+        if not ret:
+            return {"status": "error", "message": "Cannot read frame from stream"}
+        
+        return {"status": "success", "message": "Connection successful"}
+    
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
 
 # def main():
 #     print("🚀 Bắt đầu quay video...")

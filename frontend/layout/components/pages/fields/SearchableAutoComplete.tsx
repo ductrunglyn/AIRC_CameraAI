@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { AutoComplete } from 'primereact/autocomplete';
 import { useSuggestions } from '../../../hooks/useSuggestions'; // Adjust the import path as needed
 import { formatMatchPreview } from '../../../utils/highlightUtils';
@@ -20,7 +20,7 @@ interface SearchableAutoCompleteProps<T> {
 }
 
 export function SearchableAutoComplete<T>({ kw, value, localData, placeholder = '', debounceTime = 300, subtype = 'text', endpoint, onChange, onSelect = () => {}, onKeyDown = () => {}, searchStyle }: SearchableAutoCompleteProps<T>) {
-    const { results, loading, getSuggestions } = useSuggestions({
+    const { getSuggestions } = useSuggestions({
         endpoint,
         searchKey: kw,
         labelKey: kw,
@@ -57,7 +57,8 @@ export function SearchableAutoComplete<T>({ kw, value, localData, placeholder = 
 
         if (subtype === 'number' && localData) {
             const newTimer = setTimeout(async () => {
-                const filtered = localData
+                const uniqueData = Array.from(new Set(localData.filter((v) => !!v)));
+                const filtered = uniqueData
                     .filter((item) => String(item).includes(keyword))
                     .map((item) => ({
                         label: formatMatchPreview(String(item), keyword),

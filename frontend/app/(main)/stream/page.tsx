@@ -64,7 +64,7 @@ export default function VideoFeed() {
 
     const handleStart = async () => {
         try {
-          const res = await fetch('http://localhost:8000/start', { method: 'POST' });
+          const res = await fetch(`${NEXT_PUBLIC_API_BASE_URL}/cameras/start`, { method: 'POST' });
           const data = await res.json();
           if (data.status === 'started') {
             setIsRecording(true);
@@ -80,7 +80,7 @@ export default function VideoFeed() {
     
       const handleStop = async () => {
         try {
-          const res = await fetch('http://localhost:8000/stop', { method: 'POST' });
+          const res = await fetch(`${NEXT_PUBLIC_API_BASE_URL}/cameras/stop`, { method: 'POST' });
           const data = await res.json();
           if (data.status === 'stopped') {
             setIsRecording(false);

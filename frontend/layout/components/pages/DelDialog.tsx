@@ -6,7 +6,7 @@ interface DelDialogProps<T> {
     label: string;
     display: boolean;
     toDelete: T | null;
-    identifier: keyof T;
+    identifier?: keyof T;
     onCancel: () => void;
     onDelete: () => void;
     t?: (key: string) => string;
@@ -31,7 +31,7 @@ export function DelDialog<T>({ label, display, toDelete, identifier, onCancel, o
             <div className="flex align-items-center justify-content-center">
                 <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem', color: 'var(--yellow-700)' }} />
                 <span>
-                    {t('Are you sure you want to delete')} {!toDelete || toDelete[identifier] === undefined ? `${t(`this ${label}`)}` : `${t(label)} ${toDelete[identifier]}`}?
+                    {t('Are you sure you want to delete')} {!toDelete || identifier === undefined || toDelete[identifier] === undefined ? `${t(`this ${label}`)}` : `${t(label)} ${toDelete[identifier]}`}?
                 </span>
             </div>
         </Dialog>

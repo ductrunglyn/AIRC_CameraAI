@@ -1,6 +1,7 @@
 'use client';
 import EntityPageTemplate from '@/layout/components/pages/EntityPageTemplate';
 import { useTranslation } from 'react-i18next';
+
 interface Camera {
     _id: string;
     camera_code: string;
@@ -15,7 +16,6 @@ interface Camera {
     created_at: string;
     updated_at: string;
 }
-
 
 const CameraPage = () => {
     const { t } = useTranslation();
@@ -35,8 +35,6 @@ const CameraPage = () => {
         { field: 'resolution', header: 'Resolution', style: { minWidth: '7rem' } },
         { field: 'fps', header: 'FPS', style: { minWidth: '3rem' }, className: 'text-center', sortable: true },
         { field: 'status', header: 'Status', sortable: true, style: { minWidth: '5rem' } },
-        { field: 'created_at', header: 'Created At', sortable: true, style: { minWidth: '12rem' } },
-        { field: 'updated_at', header: 'Updated At', sortable: true, style: { minWidth: '12rem' } }
     ];
 
     const statusOptions = [

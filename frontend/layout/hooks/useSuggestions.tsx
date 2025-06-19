@@ -33,8 +33,8 @@ export function useSuggestions<T>({ endpoint, searchKey, labelKey, valueKey = '_
                     value: item[valueKey] ?? item[searchKey]
                 }))
                 .filter((entry) => {
-                    if (seen.has(entry.value)) return false;
-                    seen.add(entry.value);
+                    if (seen.has(entry.label)) return false;
+                    seen.add(entry.label);
                     return true;
                 });
         } catch (err) {

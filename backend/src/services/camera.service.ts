@@ -156,4 +156,19 @@ export class CameraService {
 
     return await this.cameraRepository.deleteById(id);
   };
+
+  startCamera = async () => {
+    const res = await fetch('http://127.0.0.1:8000/start', { method: 'POST' });
+    return await res.json();
+  };
+  
+  stopCamera = async () => {
+    const res = await fetch('http://127.0.0.1:8000/stop', { method: 'POST' });
+    return await res.json();
+  };
+
+  checkConnection = async (url: string) => {
+    const res = await fetch(`http://127.0.0.1:8000/check_connection?url=${url}`, { method: 'GET' });
+    return await res.json();
+  };
 }

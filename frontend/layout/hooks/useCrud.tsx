@@ -1,9 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import { useToast } from './useToast';
-import { fetchDropdownMap, clearDropdownCache } from '../utils/foreignKeyUtils';
 import { Toast } from 'primereact/toast';
 
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -46,7 +44,6 @@ interface useCrudOptions {
 export function useCrud<T extends Record<string, any>>({ label, endpoint, toastRef = { current: null }, successMessage = {}, errorMessage = {}, foreignKeys, page, limit, keywords = {} }: useCrudOptions) {
     const { t } = useTranslation();
     const { showSuccess, showError } = useToast({ toastRef, t });
-    const dropdownCacheRef = useRef<Record<string, Record<string, string>>>({});
     const queryClient = useQueryClient();
 
     // --- Fetch List Function, including foreign key enrichment ---
@@ -69,24 +66,18 @@ export function useCrud<T extends Record<string, any>>({ label, endpoint, toastR
 
         // Foreign key enrichment (if needed)
         if (foreignKeys && foreignKeys.length > 0) {
-            // Pre-fetch dropdowns and cache in dropdownCacheRef
-            await Promise.all(
-                foreignKeys.map(async ({ endpoint, displayField }) => {
-                    const cacheKey = `${endpoint}::${displayField}`;
-                    if (!dropdownCacheRef.current[cacheKey]) {
-                        const map = await fetchDropdownMap(endpoint, displayField);
-                        dropdownCacheRef.current[cacheKey] = map;
-                    }
-                })
-            );
             enrichedData = enrichedData.map((item) => {
                 const clone = { ...item };
                 for (const { key, endpoint, displayField } of foreignKeys) {
-                    const cacheKey = `${endpoint}::${displayField}`;
-                    const map = dropdownCacheRef.current[cacheKey];
+                    const cacheKey = [endpoint, displayField, 'dropdown'];
+                    // Get the dropdown data from React Query cache
+                    const dropdownData = queryClient.getQueryData(cacheKey) as { map: Record<string, string> } | undefined;
                     const id = item[key];
-                    if (map && id && map[id]) {
-                        (clone as Record<string, any>)[`${key}_display`] = map[id];
+                    if (dropdownData && id && dropdownData.map[id]) {
+                        (clone as Record<string, any>)[`${key}_display`] = dropdownData.map[id];
+                    } else if (id) {
+                        // Optional: fallback to showing raw ID if not found
+                        (clone as Record<string, any>)[`${key}_display`] = id;
                     }
                 }
                 return clone;
@@ -122,7 +113,7 @@ export function useCrud<T extends Record<string, any>>({ label, endpoint, toastR
             queryClient.invalidateQueries({ queryKey: [endpoint] });
             // Clear foreign key cache if needed
             foreignKeys?.forEach(({ endpoint, displayField }) => {
-                clearDropdownCache(endpoint, displayField);
+                queryClient.invalidateQueries({ queryKey: [endpoint, displayField, 'dropdown'] });
             });
         },
         onError: (error: any, variables) => {
@@ -142,7 +133,7 @@ export function useCrud<T extends Record<string, any>>({ label, endpoint, toastR
             showSuccess(successMessage.delete ?? t('Delete successful'));
             queryClient.invalidateQueries({ queryKey: [endpoint] });
             foreignKeys?.forEach(({ endpoint, displayField }) => {
-                clearDropdownCache(endpoint, displayField);
+                queryClient.invalidateQueries({ queryKey: [endpoint, displayField, 'dropdown'] });
             });
         },
         onError: (error: any) => {

@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { format, parse, isValid } from 'date-fns';
+import React, { useEffect, useRef } from 'react';
+import { parseISO, format, parse, isValid } from 'date-fns';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { Dropdown } from 'primereact/dropdown';
@@ -12,8 +12,6 @@ import { FormButtons } from './FormButtons';
 import { ForeignKeySelect } from './fields/ForeignKeySelect';
 import { HybridDateInput } from './fields/CalendarSearch';
 import { SearchableAutoComplete } from './fields/SearchableAutoComplete';
-
-// import "../../../styles/layout/layout.scss";
 
 interface FieldConfig<T> {
     key: keyof T;
@@ -87,10 +85,6 @@ function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeyw
                 {searchConfig.map((config, index) => {
                     const kw = config.key as keyof T;
                     const value = searchKeywords[kw];
-                    const { results, loading, getSuggestions: fetchSuggestions  } = useSuggestions({
-                        endpoint: endpoint || String(label).toLowerCase(),
-                        searchKey: kw
-                    });
                     return (
                         <div className={config.searchClassNames?.join(' ')} key={index}>
                             <label>
@@ -110,36 +104,43 @@ function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeyw
                                     style={config.searchStyle}
                                 />
                             )}
-                            {config.type === 'calendar' && (
-                                <div>
-                                    <HybridDateInput
-                                        kw={String(kw)}
-                                        value={value}
-                                        config={{
-                                            placeholder: config.placeholder || t('Enter date'),
-                                            debounceTime: config.debounceTime || 300,
-                                            searchStyle: config.searchStyle
-                                        }}
-                                        fetchSuggestions={fetchSuggestions}
-                                        setSearchKeywords={(newKeywords) => {
-                                            // Update the parent state with selected value
-                                            setSearchKeywords((prev) => ({
-                                                ...prev,
-                                                ...newKeywords
-                                            }));
-                                        }}
-                                        onKeyDown={handleEnterKey}
-                                        onSelect={(e) => {
-                                            searchTriggerRef.current = true;
-                                        }}
-                                    />
-                                </div>
-                            )}
+                            {config.type === 'calendar' &&
+                                (() => {
+                                    const { getSuggestions: fetchSuggestions } = useSuggestions({
+                                        endpoint: endpoint || String(label).toLowerCase(),
+                                        searchKey: kw
+                                    });
+                                    return (
+                                        <div>
+                                            <HybridDateInput
+                                                kw={String(kw)}
+                                                value={value}
+                                                config={{
+                                                    placeholder: config.placeholder || t('Enter date'),
+                                                    debounceTime: config.debounceTime || 300,
+                                                    searchStyle: config.searchStyle
+                                                }}
+                                                fetchSuggestions={fetchSuggestions}
+                                                setSearchKeywords={(newKeywords) => {
+                                                    // Update the parent state with selected value
+                                                    setSearchKeywords((prev) => ({
+                                                        ...prev,
+                                                        ...newKeywords
+                                                    }));
+                                                }}
+                                                onKeyDown={handleEnterKey}
+                                                onSelect={(e) => {
+                                                    searchTriggerRef.current = true;
+                                                }}
+                                            />
+                                        </div>
+                                    );
+                                })()}
                             {(config.type === 'text' || config.type === 'textarea' || config.type === 'autocomplete') && (
                                 <SearchableAutoComplete
                                     kw={kw}
                                     value={value ?? ''}
-                                    localData={localData?.map((item) => item[kw]) || []}
+                                    localData={config.subtype === 'number' ? localData?.map((item) => item[kw]) || [] : undefined}
                                     placeholder={config.placeholder}
                                     debounceTime={config.debounceTime}
                                     subtype={config.subtype as any}
@@ -162,6 +163,7 @@ function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeyw
                                     }}
                                     endpoint={config.endpoint || `${String(kw).replace('_id', 's')}`}
                                     displayField={config.displayField || `${String(kw).replace('_id', 'display')}`}
+                                    placeholder={config.placeholder || t('Select an option')}
                                 />
                             )}
                         </div>
@@ -174,6 +176,20 @@ function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeyw
 }
 
 function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, saveFunction, displayEditDialog, hideEditDialog, t = (key: string) => key, saving }: SaveDialogProps<T>) {
+    const parseFlexibleDate = (input: string): Date | null => {
+        if (!input) return null;
+        // Try ISO string first
+        let d = parseISO(input);
+        if (isValid(d)) return d;
+        // Fallback: try 'yyyy-MM-dd'
+        d = parse(input, 'yyyy-MM-dd', new Date());
+        if (isValid(d)) return d;
+        // Fallback: try 'dd/MM/yyyy'
+        d = parse(input, 'dd/MM/yyyy', new Date());
+        if (isValid(d)) return d;
+        return null;
+    };
+
     return (
         <Dialog header={isEditing ? `${t(`Edit ${label}`)}` : `${t(`Add ${label}`)}`} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
             <div className="grid p-fluid">
@@ -205,8 +221,8 @@ function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, sa
                             )}
                             {config.type === 'calendar' && (
                                 <Calendar
-                                    value={value ? parse(String(value ?? ''), 'dd/MM/yyyy', new Date()) : null}
-                                    onChange={(e) => setFormData({ ...formData, [kw]: e.value ? format(e.value as Date, 'dd/MM/yyyy') : '' })}
+                                    value={parseFlexibleDate(value ? String(value) : '')}
+                                    onChange={(e) => setFormData({ ...formData, [kw]: e.value ? format(e.value as Date, 'yyyy-MM-dd') : '' })}
                                     placeholder={t(config.placeholder || 'Select a date')}
                                     dateFormat="dd/mm/yy"
                                     showIcon
@@ -226,7 +242,7 @@ function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, sa
                     );
                 })}
             </div>
-            <FormButtons onSave={saveFunction} onCancel={hideEditDialog} t={t} loading={saving}/>
+            <FormButtons onSave={saveFunction} onCancel={hideEditDialog} t={t} loading={saving} />
         </Dialog>
     );
 }

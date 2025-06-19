@@ -33,6 +33,12 @@ cameraRouter.get(
 );
 
 cameraRouter.get(
+    "/check-connection",
+    [],
+    asyncHandler(cameraController.checkConnection)
+);
+
+cameraRouter.get(
     "/:id",
     [
         // authMiddleware,
@@ -52,6 +58,22 @@ cameraRouter.post(
     ],
     asyncHandler(cameraController.createCamera)
 );
+
+cameraRouter.post(
+    "/start",
+    [],
+    asyncHandler(cameraController.startCamera)
+);
+
+cameraRouter.post(
+    "/stop",
+    [],
+    asyncHandler(cameraController.stopCamera)
+);
+
+
+
+
 
 // cameraRouter.post(
 //     "/test-connection",
