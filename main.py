@@ -8,7 +8,7 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from modules.storage.main import start_recording, stop_recording
+from modules.storage.main import start_recording, stop_recording, check_connection_url
 
 app = FastAPI()
 
@@ -17,6 +17,7 @@ app.add_middleware(
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
+    allow_credentials=True,
 )
 
 @app.post("/start")
@@ -28,3 +29,7 @@ def start():
 def stop():
     stop_recording()
     return {"status": "stopped"}
+
+@app.get("/check_connection")
+def check_connection(url: str):
+    return check_connection_url(url) 

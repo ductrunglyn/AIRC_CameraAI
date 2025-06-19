@@ -167,6 +167,56 @@ export class CameraController {
             success: true,
         });
     };
+
+    startCamera = async (req: Request, res: Response): Promise<void> => {
+        const camera = await this.cameraService.startCamera();
+
+        res.status(200).json({
+            message: "Camera started successfully",
+            success: true,
+            data: camera,
+        });
+    }
+
+    stopCamera = async (req: Request, res: Response): Promise<void> => {
+        const camera = await this.cameraService.stopCamera();
+
+        res.status(200).json({
+            message: "Camera stopped successfully",
+            success: true,
+            data: camera,
+        });
+    }
+
+    checkConnection = async (req: Request, res: Response): Promise<void> => {
+        const url = req.query.url as string;
+
+    // 1. Kiểm tra query param
+    if (!url) {
+        res.status(400).json({
+            success: false,
+            message: "Missing 'url' query parameter",
+        });
+        return;
+    }
+
+    try {
+        // 2. Gọi đến service
+        const camera = await this.cameraService.checkConnection(url);
+
+        res.status(200).json({
+            message: "Camera checked successfully",
+            success: true,
+            data: camera,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Failed to check camera connection",
+        });
+    }
+    }
+
     // testConnection = async (req: Request, res: Response): Promise<void> => {
     //     const cameraData = CreateCameraSchema.parse(req.body);
     //     const userId = req.userData.userId;
