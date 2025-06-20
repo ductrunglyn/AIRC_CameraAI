@@ -17,9 +17,11 @@ interface Camera {
     updated_at: string;
 }
 
+const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
 const CameraPage = () => {
     const { t } = useTranslation();
-    
+
     const LABEL = `${t('Camera')}`;
     const TITLE = `${t('Camera Management')}`;
     const ENDPOINT = 'cameras';
@@ -34,7 +36,7 @@ const CameraPage = () => {
         { field: 'location_display', header: 'Location', style: { minWidth: '12rem' } },
         { field: 'resolution', header: 'Resolution', style: { minWidth: '7rem' } },
         { field: 'fps', header: 'FPS', style: { minWidth: '3rem' }, className: 'text-center', sortable: true },
-        { field: 'status', header: 'Status', sortable: true, style: { minWidth: '5rem' } },
+        { field: 'status', header: 'Status', sortable: true, style: { minWidth: '5rem' } }
     ];
 
     const statusOptions = [
@@ -48,7 +50,22 @@ const CameraPage = () => {
         { key: 'camera_name' as keyof Camera, label: 'Camera Name', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
         { key: 'ip_address' as keyof Camera, label: 'IP Address', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
         { key: 'port' as keyof Camera, label: 'Port', type: 'text', subtype: 'number', searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
-        { key: 'connection_string' as keyof Camera, label: 'URL String', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
+        {
+            key: 'connection_string' as keyof Camera,
+            label: 'URL String',
+            type: 'text',
+            searchClassNames: ['col-6'],
+            saveClassNames: ['col-4'],
+            customCheckFunc: async (value: string) => {
+                try {
+                    const res = await fetch(`${NEXT_PUBLIC_API_BASE_URL}/cameras/check-connection?url=${encodeURIComponent(value)}`);
+                    const result = await res.json();
+                    return result.success === true;
+                } catch {
+                    return false;
+                }
+            }
+        },
         { key: 'resolution' as keyof Camera, label: 'Resolution', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
         { key: 'fps' as keyof Camera, label: 'FPS', type: 'text', subtype: 'number', searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
         { key: 'status' as keyof Camera, label: 'Status', type: 'dropdown', options: statusOptions, searchClassNames: ['col-6'], saveClassNames: ['col-4'] },
