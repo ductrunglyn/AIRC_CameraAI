@@ -1,10 +1,11 @@
-import React, { useEffect, useRef } from 'react';
-import { parseISO, format, parse, isValid } from 'date-fns';
+import React, { useEffect, useState, useRef, use } from 'react';
+import { parseISO, format, parse, isValid, set } from 'date-fns';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { Dropdown } from 'primereact/dropdown';
 import { Calendar } from 'primereact/calendar';
 import { Dialog } from 'primereact/dialog';
+import { Button } from 'primereact/button';
 import { useSuggestions } from '../../hooks/useSuggestions';
 
 import { SearchButtons } from './SearchButtons';
@@ -36,6 +37,9 @@ interface FieldConfig<T> {
     displayField?: string;
     // For hybrid calendar
     tooltip?: string;
+    // Custom Check
+    checked?: boolean | undefined;
+    customCheckFunc?: (value: any) => Promise<boolean> | boolean;
 }
 
 interface SearchSectionProps<T> {
@@ -176,6 +180,19 @@ function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeyw
 }
 
 function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, saveFunction, displayEditDialog, hideEditDialog, t = (key: string) => key, saving }: SaveDialogProps<T>) {
+    const [checkStatusMap, setCheckStatusMap] = useState<Record<string, boolean | undefined>>({});
+    const [checksFailed, setChecksFailed] = useState(false);
+    useEffect(() => {
+        // Initialize checkStatusMap with undefined for each field
+        const initialStatus: Record<string, boolean | undefined> = {};
+        saveConfig.forEach((config) => {
+            if (config.customCheckFunc) {
+                initialStatus[String(config.key)] = false; // Start with undefined for custom checks
+            }
+        });
+        setCheckStatusMap(initialStatus);
+    }, [saveConfig]);
+
     const parseFlexibleDate = (input: string): Date | null => {
         if (!input) return null;
         // Try ISO string first
@@ -191,7 +208,7 @@ function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, sa
     };
 
     return (
-        <Dialog header={isEditing ? `${t(`Edit ${label}`)}` : `${t(`Add ${label}`)}`} visible={displayEditDialog} style={{ width: '40vw' }} onHide={hideEditDialog}>
+        <Dialog header={isEditing ? `${t(`Edit ${label}`)}` : `${t(`Add ${label}`)}`} visible={displayEditDialog} style={{ width: '50vw' }} onHide={hideEditDialog}>
             <div className="grid p-fluid">
                 {saveConfig.map((config, index) => {
                     const kw = config.key as keyof T;
@@ -199,50 +216,74 @@ function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, sa
                     return (
                         <div className={config.saveClassNames?.join(' ')} key={index}>
                             <label>{t(config.label)}</label>
-                            {config.type === 'text' && (
-                                <InputText
-                                    type={config.subtype || 'text'}
-                                    value={String(value ?? '')}
-                                    onChange={(e) => setFormData({ ...formData, [kw]: e.target.value === '' ? undefined : config.subtype === 'number' ? parseInt(e.target.value) : e.target.value })}
-                                    style={config.saveStyle}
-                                    readOnly={config.readOnly ?? String(kw).includes('code') ? isEditing : false}
-                                />
-                            )}
-                            {config.type === 'textarea' && <InputTextarea value={String(value ?? '')} onChange={(e) => setFormData({ ...formData, [kw]: e.target.value })} autoResize style={config.saveStyle} readOnly={config.readOnly} />}
-                            {config.type === 'dropdown' && (
-                                <Dropdown
-                                    value={value || ''}
-                                    options={config.options?.map((opt) => ({ label: t(opt.label), value: opt.value })) || []}
-                                    onChange={(e) => setFormData({ ...formData, [kw]: e.value })}
-                                    placeholder={t(config.placeholder || 'Select an option')}
-                                    style={config.saveStyle}
-                                    readOnly={config.readOnly}
-                                />
-                            )}
-                            {config.type === 'calendar' && (
-                                <Calendar
-                                    value={parseFlexibleDate(value ? String(value) : '')}
-                                    onChange={(e) => setFormData({ ...formData, [kw]: e.value ? format(e.value as Date, 'yyyy-MM-dd') : '' })}
-                                    placeholder={t(config.placeholder || 'Select a date')}
-                                    dateFormat="dd/mm/yy"
-                                    showIcon
-                                    showButtonBar
-                                    style={config.saveStyle}
-                                />
-                            )}
-                            {config.type === 'foreignkey' && (
-                                <ForeignKeySelect
-                                    value={String(value ?? '')}
-                                    onChange={(val) => setFormData({ ...formData, [kw]: val })}
-                                    endpoint={config.endpoint || `${String(kw).replace('_id', 's')}`}
-                                    displayField={config.displayField || `${String(kw).replace('_id', 'display')}`}
-                                />
-                            )}
+                            <div className="flex align-items-start gap-2">
+                                <div style={{ flex: 'auto' }}>
+                                    {config.type === 'text' && (
+                                        <InputText
+                                            type={config.subtype || 'text'}
+                                            value={String(value ?? '')}
+                                            onChange={(e) => setFormData({ ...formData, [kw]: e.target.value === '' ? undefined : config.subtype === 'number' ? parseInt(e.target.value) : e.target.value })}
+                                            style={config.saveStyle}
+                                            readOnly={config.readOnly ?? String(kw).includes('code') ? isEditing : false}
+                                        />
+                                    )}
+                                    {config.type === 'textarea' && <InputTextarea value={String(value ?? '')} onChange={(e) => setFormData({ ...formData, [kw]: e.target.value })} autoResize style={config.saveStyle} readOnly={config.readOnly} />}
+                                    {config.type === 'dropdown' && (
+                                        <Dropdown
+                                            value={value || ''}
+                                            options={config.options?.map((opt) => ({ label: t(opt.label), value: opt.value })) || []}
+                                            onChange={(e) => setFormData({ ...formData, [kw]: e.value })}
+                                            placeholder={t(config.placeholder || 'Select an option')}
+                                            style={config.saveStyle}
+                                            readOnly={config.readOnly}
+                                        />
+                                    )}
+                                    {config.type === 'calendar' && (
+                                        <Calendar
+                                            value={parseFlexibleDate(value ? String(value) : '')}
+                                            onChange={(e) => setFormData({ ...formData, [kw]: e.value ? format(e.value as Date, 'yyyy-MM-dd') : '' })}
+                                            placeholder={t(config.placeholder || 'Select a date')}
+                                            dateFormat="dd/mm/yy"
+                                            showIcon
+                                            showButtonBar
+                                            style={config.saveStyle}
+                                        />
+                                    )}
+                                    {config.type === 'foreignkey' && (
+                                        <ForeignKeySelect
+                                            value={String(value ?? '')}
+                                            onChange={(val) => setFormData({ ...formData, [kw]: val })}
+                                            endpoint={config.endpoint || `${String(kw).replace('_id', 's')}`}
+                                            displayField={config.displayField || `${String(kw).replace('_id', 'display')}`}
+                                        />
+                                    )}
+                                </div>
+                                {config.customCheckFunc &&
+                                    (() => {
+                                        const fieldKey = String(kw);
+                                        const status = checkStatusMap[String(kw)];
+                                        return (
+                                            <Button
+                                                label={t('Check')}
+                                                icon="pi pi-check"
+                                                className="p-button-sm"
+                                                style={{ height: '100%', maxWidth: '30%' }}
+                                                type="button"
+                                                onClick={async () => {
+                                                    const passed = await config.customCheckFunc?.(value);
+                                                    setCheckStatusMap((prev) => ({ ...prev, [fieldKey]: passed }));
+                                                    setChecksFailed(saveConfig.some((config) => config.customCheckFunc && checkStatusMap[String(config.key)] === false));
+                                                }}
+                                                severity={status === false ? 'danger' : status === true ? 'success' : 'secondary'}
+                                            />
+                                        );
+                                    })()}
+                            </div>
                         </div>
                     );
                 })}
             </div>
-            <FormButtons onSave={saveFunction} onCancel={hideEditDialog} t={t} loading={saving} />
+            <FormButtons onSave={saveFunction} onCancel={hideEditDialog} t={t} loading={saving} disabled={checksFailed} />
         </Dialog>
     );
 }
