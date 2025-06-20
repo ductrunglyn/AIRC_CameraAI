@@ -18,8 +18,8 @@ const AbnormalSettingsPage = () => {
     const LABEL = `${t('Abnormal Setting')}`;
     const TITLE = `${t('Abnormal Settings')}`;
     const ENDPOINT = 'abnormal_settings';
-    // const DELETE_IDENTIFIER = 'description';
-
+    const DELETE_IDENTIFIER = 'behavior_display' as keyof AbnormalSetting;
+ 
     const cols = [
         { field: 'location_display', header: 'Location', style: { minWidth: '10rem' } },
         { field: 'behavior_display', header: 'Behavior', style: { minWidth: '10rem' } },
@@ -41,7 +41,7 @@ const AbnormalSettingsPage = () => {
             cols={cols}
             fields={fields}
             endpoint={ENDPOINT}
-            // deleteIdentifier={DELETE_IDENTIFIER}
+            deleteIdentifier={DELETE_IDENTIFIER}
             foreignKeys={[
                 { key: 'location_id', endpoint: 'locations', displayField: 'location_display' },
                 { key: 'behavior_id', endpoint: 'behaviors', displayField: 'behavior_display' },
