@@ -2,6 +2,7 @@ numpy
 opencv-python
 dotenv
 fastapi
+uvicorn
 
 cloudinary
 redis
