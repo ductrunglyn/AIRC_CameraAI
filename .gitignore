@@ -10,6 +10,8 @@ Models/
 *.yaml
 *.ckpt
 *.0
+.vscode/
+.idea/
 
 # Created by https://www.toptal.com/developers/gitignore/api/visualstudio
 # Edit at https://www.toptal.com/developers/gitignore?templates=visualstudio
