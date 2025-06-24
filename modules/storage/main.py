@@ -24,7 +24,6 @@ import cloudinary.uploader
 from dotenv import load_dotenv
 from ..multi_task import config
 
-from .save_metadata import create_video, update_video
 from ..multi_task.multi_task_model_v3 import multy_task_model, load_models
 
 # Load biến môi trường
