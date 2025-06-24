@@ -50,6 +50,8 @@ os.makedirs(VIDEO_DIR, exist_ok=True)
 current_frame = None
 
 is_recording = False
+camera_id = None
+connection_string = None
 recording_thread = None
 video_queue = queue.Queue()
 
@@ -480,20 +482,33 @@ def record_video(cap, video_queue, camera_id, duration):
 
         index += 1
 
-def start_recording():
+def start_recording(camera_id, connection_string):
     global is_recording, recording_thread, video_queue
 
+    print(camera_id, connection_string)
+
     if is_recording:
+        print("⚠️ A video recording is already in progress.")
+        return False
+    
+    if not camera_id or not connection_string:
+        print("❌ Missing camera information: 'camera_id' or 'connection_string'.")
         return False
 
-    print("🚀 Bắt đầu quay video...")
-    cap = cv2.VideoCapture(0)
+    print("🚀 Starting video recording...")
+
+    try:
+        connection_value = int(connection_string)
+    except ValueError:
+        connection_value = connection_string
+
+    cap = cv2.VideoCapture(connection_value)
 
     if not cap.isOpened():
-        print("❌ Không thể mở camera")
+        print("❌ Failed to open the camera source.")
         return False
     else:
-        print("✅ Đã mở camera")
+        print("✅ Camera opened successfully.")
 
     is_recording = True
 
@@ -506,7 +521,7 @@ def start_recording():
     # Bắt đầu thread quay video
     recording_thread = threading.Thread(
         target=record_video,
-        args=(cap, video_queue, "683e767d07439f5864c1159d", 10),
+        args=(cap, video_queue, camera_id, 10),
         daemon=True
     )
     recording_thread.start()
@@ -545,23 +560,3 @@ def check_connection_url(url):
     
     except Exception as e:
         return {"status": "error", "message": str(e)}
-
-
-# def main():
-#     print("🚀 Bắt đầu quay video...")
-#     cap = cv2.VideoCapture(0)
-
-#     if not cap.isOpened():
-#         print("❌ Không thể mở camera")
-#         return
-#     else:
-#         print("✅ Đã mở camera")
-
-#     video_queue = queue.Queue()
-
-#     upload_thread = threading.Thread(
-#         target=upload_video, args=(video_queue,), daemon=True
-#     )
-#     upload_thread.start()
-
-#     record_video(cap, video_queue, "683e767d07439f5864c1159d", 10)
