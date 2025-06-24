@@ -5,5 +5,9 @@ mediapipe==0.10.21
 redis==6.2.0
 cloudinary==1.44.1
 ultralytics==8.3.158
+tensorflow==2.15.0
+scikit-learn==1.5.1
+torch==2.7.1
+pytorch_lightning==2.4.0
 
 #CUDA: pip install torch torchvision torchaudio --extra-index-url https://download.pytorch.org/whl/cu118

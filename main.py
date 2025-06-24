@@ -8,7 +8,6 @@
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-# from pydantic import BaseModel
 from requests import request
 from modules.storage.main import start_recording, stop_recording, check_connection_url
 
