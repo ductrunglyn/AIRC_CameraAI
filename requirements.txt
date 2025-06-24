@@ -1,16 +1,9 @@
-numpy
-opencv-python
-dotenv
-fastapi
-
-cloudinary
-redis
-
-pymongo
-pydantic
-
-ultralytics
-scikit-learn==1.5.1
-tensorflow
+uvicorn==0.34.3
+fastapi==0.115.13
+opencv-python==4.11.0.86
+mediapipe==0.10.21
+redis==6.2.0
+cloudinary==1.44.1
+ultralytics==8.3.158
 
 #CUDA: pip install torch torchvision torchaudio --extra-index-url https://download.pytorch.org/whl/cu118
