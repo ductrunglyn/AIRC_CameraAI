@@ -1,8 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Menu } from 'primereact/menu';
 import React, { useRef } from 'react';
-import { available_languages } from '@/config/lang.config';
-import '@/styles/layout/layout.scss';
 
 interface ChangeLangMenuProps {
     style?: React.CSSProperties;
@@ -19,15 +17,22 @@ export default function ChangeLangMenu({ style, wrapperClassName, buttonClassNam
         localStorage.setItem('appLanguage', lng);
     };
 
-    const languageOptions = available_languages.map((lang) => ({
-        label: lang.name,
-        icon: <img src={`https://flagcdn.com/w20/${lang.flag}.png`} srcSet={`https://flagcdn.com/w40/${lang.flag}.png 2x`} alt={lang.code} width="20" className="mr-2" />,
-        command: () => changeLanguage(lang.code)
-    }));
+    const languageOptions = [
+        {
+            label: 'English',
+            icon: <img src="layout/images/flags/en.png" alt="en" width="20" className="mr-2" />,
+            command: () => changeLanguage('en')
+        },
+        {
+            label: 'Tiếng Việt',
+            icon: <img src="layout/images/flags/vn.png" alt="vi" width="20" className="mr-2" />,
+            command: () => changeLanguage('vi')
+        }
+    ];
 
     return (
         <span style={style} className={wrapperClassName}>
-            <Menu model={languageOptions} popup ref={langMenu} className="language-menu-scroll"/>
+            <Menu model={languageOptions} popup ref={langMenu} />
             <button type="button" className={buttonClassName} onClick={(e) => langMenu.current.toggle(e)}>
                 <i className="pi pi-globe"></i>
                 <span>{t('Language')}</span>

@@ -10,10 +10,6 @@ Models/
 *.yaml
 *.ckpt
 *.0
-.idea/
-.vscode/
-env.config.json
-
 
 # Created by https://www.toptal.com/developers/gitignore/api/visualstudio
 # Edit at https://www.toptal.com/developers/gitignore?templates=visualstudio
@@ -422,5 +418,3 @@ FodyWeavers.xsd
 */package-lock.json
 
 *_copy/
-
-db/sessions/

@@ -97,8 +97,7 @@ export class CameraService {
     const cameras = await this.cameraRepository.findAll({}, 1, 1000);
     return cameras.map(camera => ({
       _id: camera._id,
-      camera_display: `${camera.camera_code} - ${camera.camera_name}`,
-      connection_string: camera.connection_string
+      camera_display: `${camera.camera_code} - ${camera.camera_name}`
     }));
   };
 
@@ -158,18 +157,8 @@ export class CameraService {
     return await this.cameraRepository.deleteById(id);
   };
 
-  startCamera = async (camera_id: string, connection_string: string) => {
-    const res = await fetch('http://127.0.0.1:8000/start', {
-      method: 'POST',
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        camera_id: camera_id,
-        connection_string: connection_string
-      })
-    });
-  
+  startCamera = async () => {
+    const res = await fetch('http://127.0.0.1:8000/start', { method: 'POST' });
     return await res.json();
   };
   

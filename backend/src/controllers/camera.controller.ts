@@ -169,7 +169,7 @@ export class CameraController {
     };
 
     startCamera = async (req: Request, res: Response): Promise<void> => {
-        const camera = await this.cameraService.startCamera(req.body.camera_id, req.body.connection_string);
+        const camera = await this.cameraService.startCamera();
 
         res.status(200).json({
             message: "Camera started successfully",

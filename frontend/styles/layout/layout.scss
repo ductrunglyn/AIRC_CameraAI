@@ -13,15 +13,3 @@
 .center-datatable-header .p-column-header-content {
   justify-content: center !important;
 }
-
-.language-menu-scroll .p-menu {
-  max-height: 350px;     /* Adjust height as you like */
-  overflow-y: auto;
-  min-width: 200px;      /* Optional: keep menu wide enough for flags + names */
-}
-
-/* If PrimeReact uses a different class, try targeting: */
-.p-menu {
-  max-height: 350px;
-  overflow-y: auto;
-}

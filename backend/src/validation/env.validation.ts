@@ -14,7 +14,7 @@ export const EnvSchema = z.object({
     }),
 
     // Database configuration
-    MONGO_DB_URL: z.string({ required_error: "MONGO_DB_URL is required" }),
+    MONGO_DB_URI: z.string({ required_error: "MONGO_DB_URI is required" }),
 
     // JWT configuration
     JWT: z.string({ required_error: "JWT secret is required" }),

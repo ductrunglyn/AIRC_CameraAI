@@ -14,7 +14,7 @@ async function translateLibre(text: string, from?: string, lang?: string): Promi
             API_URL,
             {
                 q: text,
-                source: from || 'auto',
+                source: 'auto',
                 target: lang || 'vi',
                 format: 'text'
             },
@@ -29,40 +29,39 @@ async function translateLibre(text: string, from?: string, lang?: string): Promi
     }
 }
 
-async function add_missing_translation() {
+async function run() {
     const en: Record<string, string> = JSON.parse(fs.readFileSync(EN_PATH, 'utf-8'));
     const vi: Record<string, string> = fs.existsSync(VI_PATH) ? JSON.parse(fs.readFileSync(VI_PATH, 'utf-8')) : {};
 
     const output = { ...vi };
     const untranslated = Object.entries(en).filter(([key, _]) => !vi[key] || vi[key].trim() === '');
 
-    console.log(`Found ${untranslated.length} untranslated strings.`);
+    console.log(`🔍 Found ${untranslated.length} untranslated strings.`);
 
     for (const [key, _] of untranslated) {
         const translated = await translateLibre(key, 'en', 'vi');
         output[key] = translated;
-        console.log(`"${key}" → "${translated}"`);
+        console.log(`🌐 "${key}" → "${translated}"`);
         await delay(300); // Rate limit
     }
 
     fs.writeFileSync(VI_PATH, JSON.stringify(output, null, 2), 'utf-8');
-    console.log('Vietnamese translation file updated.');
+    console.log('✅ Vietnamese translation file updated.');
 
     const en_output = { ...en };
     const en_untranslated = Object.entries(en).filter(([key, _]) => !en[key] || en[key].trim() === '');
 
-    console.log(`Found ${en_untranslated.length} EN untranslated strings.`);
+    console.log(`🔍 Found ${en_untranslated.length} EN untranslated strings.`);
 
     for (const [key, _] of en_untranslated) {
         const translated = await translateLibre(key, 'vi', 'en');
         en_output[key] = translated;
-        console.log(`"${key}" → "${translated}"`);
+        console.log(`🌐 "${key}" → "${translated}"`);
         await delay(300); // Rate limit
     }
 
     fs.writeFileSync(EN_PATH, JSON.stringify(en_output, null, 2), 'utf-8');
-    console.log('EN translation file updated.');
+    console.log('✅ EN translation file updated.');
 }
 
-add_missing_translation();
-
+run();
