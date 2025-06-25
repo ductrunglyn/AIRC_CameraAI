@@ -217,13 +217,20 @@ def multy_task_model(img, model_face_person, model_face_id, class_face_id,
 
 # Hàm load models
 def load_models():
-    model_face_person = YOLO(config.YOLO_FACE_PERSON_MODEL)
-    model_face_person.model.to('cuda' if torch.cuda.is_available() else 'cpu')
+    if torch.cuda.is_available():
+        device_str = 'cuda:0'
+        print("✅ CUDA available. Using GPU.")
+    else:
+        device_str = 'cpu'
+        print("⚠️ CUDA not available. Using CPU.")
+
+    model_face_person = YOLO(config.YOLO_FACE_PERSON_MODEL).to(device_str)
 
     with open(config.FACEID_AIRC_MODEL, 'rb') as file:
         model_face_id, class_face_id = pickle.load(file)
 
-    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    device = torch.device(device_str)
+
     lstm_classifier = ActionClassificationLSTM.load_from_checkpoint(
         config.MODEL_ACTION, map_location=device)
     lstm_classifier.to(device).eval()
