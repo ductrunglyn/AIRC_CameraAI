@@ -423,3 +423,5 @@ FodyWeavers.xsd
 */package-lock.json
 
 *_copy/
+
+db/sessions/
