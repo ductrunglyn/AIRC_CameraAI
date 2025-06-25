@@ -14,18 +14,6 @@ const TARGETS = {
   python: path.resolve(WORKING_DIR, 'modules/.env')
 };
 
-function getLocalIPAddress() {
-  const interfaces = os.networkInterfaces();
-  for (const name in interfaces) {
-    for (const iface of interfaces[name]) {
-      if (iface.family === 'IPv4' && !iface.internal) {
-        return iface.address;
-      }
-    }
-  }
-  return '127.0.0.1';
-}
-
 function confirm(message) {
   return new Promise((resolve) => {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -92,12 +80,11 @@ async function main() {
   frontend.PORT = await prompt('Enter frontend PORT', frontend.PORT || '3000');
   backend.PORT = await prompt('Enter backend PORT', backend.PORT || '8080');
 
-  // Lấy IP và xác nhận có muốn dùng không
-  const detectedIP = getLocalIPAddress();
+  // Yêu cầu người dùng nhập IP hoặc dùng localhost
   let selectedIP = 'localhost';
-  const useDetectedIP = await confirm(`🌐 Detected IP: ${detectedIP}. Use this instead of localhost?`);
-  if (useDetectedIP) {
-    selectedIP = detectedIP;
+  const shouldEnterIP = await confirm('Do you want to enter a custom IP instead of localhost?');
+  if (shouldEnterIP) {
+    selectedIP = await prompt('Enter custom IP', 'localhost');
   }
 
   // Cập nhật các URL theo IP và PORT mới
