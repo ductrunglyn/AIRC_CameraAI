@@ -20,10 +20,13 @@ from collections import defaultdict
 import redis
 import cloudinary
 import cloudinary.uploader
-
+from dotenv import load_dotenv
 from ..multi_task import config
 
 from ..multi_task.multi_task_model_v3 import multy_task_model, load_models
+
+env_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../.env'))
+load_dotenv(dotenv_path=env_path)
 
 # Base URL của API Backend
 NEXT_PUBLIC_API_BASE_URL = os.getenv("NEXT_PUBLIC_API_BASE_URL")

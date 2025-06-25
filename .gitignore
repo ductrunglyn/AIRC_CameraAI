@@ -12,6 +12,7 @@ Models/
 *.0
 .idea/
 .vscode/
+env.config.json
 
 
 # Created by https://www.toptal.com/developers/gitignore/api/visualstudio

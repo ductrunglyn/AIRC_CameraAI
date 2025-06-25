@@ -13,7 +13,7 @@ export const validateEnv = () => {
         return {
             port: +envVars.PORT,
             env: envVars.NODE_ENV,
-            MONGO_DB_URI: envVars.MONGO_DB_URI,
+            MONGO_DB_URL: envVars.MONGO_DB_URL,
             jwtconfig: {
                 accessSecret: envVars.JWT,
                 accessExpiration: envVars.JWT_EXPIRATION,
