@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import os
 import pickle
 import sys
@@ -86,6 +87,25 @@ def multy_task_model(img, model_face_person, model_face_id, class_face_id,
                 face_boxes.append((x1, y1, x2, y2))
             elif label == 'person':
                 person_boxes.append((x1, y1, x2, y2))
+    
+    # 1.5 Map face to person box
+    def box_center(box):
+        x1, y1, x2, y2 = box
+        return (x1 + x2) // 2, (y1 + y2) // 2
+
+    face_to_person_idx = [-1] * len(face_boxes)
+    person_centers = [box_center(box) for box in person_boxes]
+
+    for i, face_box in enumerate(face_boxes):
+        f_cx, f_cy = box_center(face_box)
+        min_dist = float('inf')
+        matched_idx = -1
+        for j, p_center in enumerate(person_centers):
+            dist = ((f_cx - p_center[0])**2 + (f_cy - p_center[1])**2) ** 0.5
+            if dist < min_dist:
+                min_dist = dist
+                matched_idx = j
+        face_to_person_idx[i] = matched_idx
 
     # 2. Face recognition
     name_f_e_list = []
@@ -111,22 +131,89 @@ def multy_task_model(img, model_face_person, model_face_id, class_face_id,
                 feats = kpts[:, :2].flatten().tolist()
                 action = predict_action(lstm_classifier, buffer_window, feats, device, LABELS) or 'NoAction'
             name_action_list.append(action)
+    
+    # 3.5. Map face -> person theo IOU
+    def compute_iou(boxA, boxB):
+        # boxA, boxB = (x1, y1, x2, y2)
+        xA = max(boxA[0], boxB[0])
+        yA = max(boxA[1], boxB[1])
+        xB = min(boxA[2], boxB[2])
+        yB = min(boxA[3], boxB[3])
+
+        interWidth = max(0, xB - xA)
+        interHeight = max(0, yB - yA)
+        interArea = interWidth * interHeight
+
+        boxAArea = (boxA[2] - boxA[0]) * (boxA[3] - boxA[1])
+        boxBArea = (boxB[2] - boxB[0]) * (boxB[3] - boxB[1])
+
+        unionArea = boxAArea + boxBArea - interArea
+
+        if unionArea == 0:
+            return 0.0
+
+        iou = interArea / unionArea
+        return iou
+
+    face_to_person_idx = []
+    for face_box in face_boxes:
+        best_iou = 0
+        matched_idx = -1
+        for idx, person_box in enumerate(person_boxes):
+            iou = compute_iou(face_box, person_box)
+            if iou > best_iou:
+                best_iou = iou
+                matched_idx = idx
+        face_to_person_idx.append(matched_idx)
+
+    # 3.6. Gộp thông tin người: face, action, person
+    person_infos = []
+
+    for i, (person_box, action) in enumerate(zip(person_boxes, name_action_list)):
+        matched_faces = [f_idx for f_idx, p_idx in enumerate(face_to_person_idx) if p_idx == i]
+
+        if matched_faces:
+            face_idx = matched_faces[0]
+            name = name_f_e_list[face_idx]
+            face_box = face_boxes[face_idx]
+        else:
+            name = 'Unknown'
+            face_box = None
+
+        person_infos.append({
+            "person_box": person_box,
+            "name": name,
+            "face_box": face_box,
+            "action": action,
+            "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        })
 
     # 4. Tạo annotations
-    # Face boxes + names
-    for (box, name) in zip(face_boxes, name_f_e_list):
-        x1, y1, x2, y2 = box
-        annotations.append((x1, y1, x2, y2, f'Face: {name}', (0, 255, 0)))
-    # Person boxes + actions
-    for (box, action) in zip(person_boxes, name_action_list):
-        x1, y1, x2, y2 = box
-        annotations.append((x1, y1, x2, y2, f'Action: {action}', (255, 0, 0)))
+    
+    # # Face boxes + names
+    # for (box, name) in zip(face_boxes, name_f_e_list):
+    #     x1, y1, x2, y2 = box
+    #     annotations.append((x1, y1, x2, y2, f'Face: {name}', (0, 255, 0)))
+    # # Person boxes + actions
+    # for (box, action) in zip(person_boxes, name_action_list):
+    #     x1, y1, x2, y2 = box
+    #     annotations.append((x1, y1, x2, y2, f'Action: {action}', (255, 0, 0)))
+
+    annotations = []
+    for info in person_infos:
+        x1, y1, x2, y2 = info["person_box"]
+        label = f"{info['name']} - {info['action']}"
+        annotations.append((x1, y1, x2, y2, label, (255, 0, 0)))
+
+        if info["face_box"]:
+            fx1, fy1, fx2, fy2 = info["face_box"]
+            annotations.append((fx1, fy1, fx2, fy2, f"Face: {info['name']}", (0, 255, 0)))
 
     # 5. Vẽ tất cả annotations cùng lúc, tránh trồng nhãn
     for (x1, y1, x2, y2, lbl, col) in annotations:
         draw_box_with_label(img, x1, y1, x2, y2, lbl, col)
 
-    return img, name_f_e_list, face_boxes, name_action_list, person_boxes
+    return img, name_f_e_list, face_boxes, name_action_list, person_boxes, person_infos
 
 # Hàm load models
 def load_models():
