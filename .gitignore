@@ -12,6 +12,8 @@ Models/
 *.0
 .idea/
 .vscode/
+env.config.json
+**/.env.bak
 
 
 # Created by https://www.toptal.com/developers/gitignore/api/visualstudio
@@ -421,3 +423,5 @@ FodyWeavers.xsd
 */package-lock.json
 
 *_copy/
+
+db/sessions/
