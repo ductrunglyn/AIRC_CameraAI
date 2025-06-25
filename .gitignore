@@ -420,3 +420,11 @@ FodyWeavers.xsd
 */package-lock.json
 
 *_copy/
+
+.idea/
+.venv/
+.vscode/
+.github/
+.bashrc
+.nvmrc
+.python-version
