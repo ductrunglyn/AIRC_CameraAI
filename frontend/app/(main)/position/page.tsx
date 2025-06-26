@@ -1,5 +1,6 @@
+'use client';
 import EntityPageTemplate from "@/layout/components/pages/EntityPageTemplate";
-
+import { useTranslation } from 'react-i18next';
 interface Position {
     _id: string;
     position_code: string;
@@ -14,18 +15,19 @@ const TITLE = 'Positions';
 const ENDPOINT = 'positions';
 const DELETE_IDENTIFIER = 'position_code';
 
-const cols = [
-    { field: 'position_code', header: 'Code', sortable: true, style: { minWidth: '5rem' }},
-    { field: 'position_name', header: 'Name', sortable: true, style: { minWidth: '10rem' } },
-    { field: 'description', header: 'Description', style: { minWidth: '30rem' } }
-];
-const fields = [
-    { key: 'position_code' as keyof Position, label: 'Position Code', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-6']},
-    { key: 'position_name' as keyof Position, label: 'Position Name', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-6'] },
-    { key: 'description' as keyof Position, label: 'Description', type: 'textarea', searchClassNames: ['col-12'], saveClassNames: ['col-12'] }
-];
 
 const PositionPage = () => {
+    const { t } = useTranslation();
+    const cols = [
+        { field: 'position_code', header: `${t('Code')}`, sortable: true, style: { minWidth: '5rem' }},
+        { field: 'position_name', header: `${t('Name')}`, sortable: true, style: { minWidth: '10rem' } },
+        { field: 'description', header: `${t('Description')}`, style: { minWidth: '30rem' } }
+    ];
+    const fields = [
+        { key: 'position_code' as keyof Position, label: `${t('Position Code')}`, type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-6']},
+        { key: 'position_name' as keyof Position, label: `${t('Position Name')}`, type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-6'] },
+        { key: 'description' as keyof Position, label: `${t('Description')}`, type: 'textarea', searchClassNames: ['col-12'], saveClassNames: ['col-12'] }
+    ];
     return (
         <EntityPageTemplate<Position>
             label={LABEL}
