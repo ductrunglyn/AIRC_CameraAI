@@ -7,13 +7,8 @@ export class AbnormalSettingRepository extends BaseRepository<IAbnormalSetting> 
         super(AbnormalSettingModel);
     }
 
-    findAbnormalSettingBySeverityIdAndBehaviorId(severity_id: string, behavior_id: string) {
-        return AbnormalSettingModel.findOne({ severity_id, behavior_id });
+    findAbnormalSettingByLocationIdAndBehaviorId(location_id: string, behavior_id: string) {
+        return AbnormalSettingModel.findOne({ location_id, behavior_id });
     }
-
-    findAbnormalSettingBySeverityId(severity_id: string) {
-        return AbnormalSettingModel.find({ severity_id });
-    }
-    
     
 }
