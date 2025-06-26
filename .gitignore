@@ -425,3 +425,8 @@ FodyWeavers.xsd
 *_copy/
 
 db/sessions/
+
+.venv/
+.bashrc
+.nvmrc
+.python-version

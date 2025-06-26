@@ -17,7 +17,7 @@ const AbnormalSettingsPage = () => {
 
     const LABEL = `${t('Abnormal Setting')}`;
     const TITLE = `${t('Abnormal Settings')}`;
-    const ENDPOINT = 'abnormal_settings';
+    const ENDPOINT = 'abnormal-settings';
     // const DELETE_IDENTIFIER = 'description';
 
     const cols = [
