@@ -55,7 +55,8 @@ async function add_missing_translation() {
     console.log(`Found ${en_untranslated.length} EN untranslated strings.`);
 
     for (const [key, _] of en_untranslated) {
-        const translated = await translateLibre(key, 'vi', 'en');
+        // const translated = await translateLibre(key, 'vi', 'en');
+        const translated = key;
         en_output[key] = translated;
         console.log(`"${key}" → "${translated}"`);
         await delay(300); // Rate limit
