@@ -48,3 +48,5 @@ export const available_languages: { code: string, name: string, flag: string }[]
   { code: 'zh', name: '中文 (简体)', flag: 'cn' },      // China (Simplified)
   { code: 'zt', name: '中文 (繁體)', flag: 'tw' }       // Taiwan (Traditional)
 ];
+
+// console.log('Available languages:', available_languages.map(lang => `'${lang.code}'`).join(', '));
