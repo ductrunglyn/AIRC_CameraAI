@@ -45,6 +45,6 @@ rootRouter.use("/people", personRouter);
 rootRouter.use("/videos", videoRouter);
 rootRouter.use("/positions", positionRouter);
 rootRouter.use("/person-appearances", personAppearanceRouter);
-rootRouter.use("/abnormal_settings", abnormalSettingRouter);
+rootRouter.use("/abnormal-settings", abnormalSettingRouter);
 
 export default rootRouter;
