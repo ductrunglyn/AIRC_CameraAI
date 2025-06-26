@@ -8,7 +8,6 @@ const AbnormalSettingSchema = new Schema<IAbnormalSetting>(
         behavior_id: { type: Schema.Types.ObjectId, ref: "Behavior", required: true },
         severity_id: { type: Schema.Types.ObjectId, ref: "Severity", required: true },
         description: { type: String, default: "" },
-        is_active: { type: Boolean, required: true },
         created_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
         updated_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
     },
