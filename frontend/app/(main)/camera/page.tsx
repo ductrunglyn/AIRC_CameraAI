@@ -60,7 +60,7 @@ const CameraPage = () => {
                 try {
                     const res = await fetch(`${NEXT_PUBLIC_API_BASE_URL}/cameras/check-connection?url=${encodeURIComponent(value)}`);
                     const result = await res.json();
-                    return result.success === true;
+                    return result.data.status !== "error";
                 } catch {
                     return false;
                 }
