@@ -21,7 +21,7 @@ interface CameraDropdownItem {
     connection_string: string;
 }
 
-export default function VideoFeed() {
+export function VideoFeed() {
     const { t } = useTranslation();
     const queryClient = useQueryClient();
 
@@ -45,22 +45,6 @@ export default function VideoFeed() {
             return res.data.data;
         }
     });
-
-    // useEffect(() => {
-    //     // Set video URL with timestamp to prevent caching
-    //     setVideoUrl(`${API_BASE_URL}/cameras/stream`);
-
-    //     // Add a timer to check for loading status
-    //     const loadingTimer = setTimeout(() => {
-    //         if (isLoading) {
-    //             setIsLoading(false);
-    //         }
-    //     }, 5000);
-
-    //     return () => {
-    //         clearTimeout(loadingTimer);
-    //     };
-    // }, []);
 
     // Xử lý lỗi tải hình ảnh
     const handleImageError = () => {
@@ -88,37 +72,6 @@ export default function VideoFeed() {
             <div>{!error ? <Message severity="success" text="Connected" className="p-0" /> : <Message severity="error" text="Disconnected" className="p-0" />}</div>
         </div>
     );
-
-    // const handleStart = async () => {
-    //     try {
-    //         const res = await fetch(`${NEXT_PUBLIC_API_BASE_URL}/cameras/start`, { method: 'POST' });
-    //         const data = await res.json();
-    //         if (data.status === 'started') {
-    //             setIsRecording(true);
-    //             setConnectionStatus('connected');
-    //         } else {
-    //             setConnectionStatus('disconnected');
-    //         }
-    //     } catch (err) {
-    //         console.error('Error starting recording:', err);
-    //         setConnectionStatus('disconnected');
-    //     }
-    // };
-
-    // const handleStop = async () => {
-    //     try {
-    //         const res = await fetch(`${NEXT_PUBLIC_API_BASE_URL}/cameras/stop`, { method: 'POST' });
-    //         const data = await res.json();
-    //         if (data.status === 'stopped') {
-    //             setIsRecording(false);
-    //             setConnectionStatus('disconnected');
-    //         }
-    //     } catch (err) {
-    //         console.error('Error stopping recording:', err);
-    //     }
-    // };
-
-    // Fetch camera dropdown data
 
     // Mutations for start/stop camera
     const startCameraMutation = useMutation({
