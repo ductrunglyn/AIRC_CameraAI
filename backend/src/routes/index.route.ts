@@ -15,6 +15,7 @@ import behaviorRouter from "./behavior.route";
 import severityRouter from "./severity.route";
 import positionRouter from "./position.route";
 import personAppearanceRouter from "./person-appearance.route";
+import abnormalSettingRouter from "./abnormal-setting.route";
 const rootRouter: Router = Router();
 
 // Root route
@@ -44,5 +45,6 @@ rootRouter.use("/people", personRouter);
 rootRouter.use("/videos", videoRouter);
 rootRouter.use("/positions", positionRouter);
 rootRouter.use("/person-appearances", personAppearanceRouter);
+rootRouter.use("/abnormal-settings", abnormalSettingRouter);
 
 export default rootRouter;
