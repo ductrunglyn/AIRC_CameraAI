@@ -33,14 +33,15 @@ export function useDynamicTranslation(text: string, targetLang: string, sourceLa
         }
 
         // 4. Fetch from LibreTranslate
-        fetch(LIBRE_TRANSLATE_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ q: text, source: sourceLang, target: targetLang, format: 'text' })
+        axios.post(LIBRE_TRANSLATE_URL, {
+            q: text,
+            source: sourceLang,
+            target: targetLang,
+            format: 'text'
         })
-            .then(res => res.json())
-            .then(data => {
+            .then((res) => {
                 if (!active) return;
+                const data = res.data;
                 if (data.translatedText) {
                     setTranslated(data.translatedText);
                     runtimeCache[cacheKey] = data.translatedText;
@@ -53,7 +54,9 @@ export function useDynamicTranslation(text: string, targetLang: string, sourceLa
             });
 
         // Cleanup in case component unmounts
-        return () => { active = false; };
+        return () => {
+            active = false;
+        };
     }, [text, targetLang, sourceLang]);
 
     return translated;

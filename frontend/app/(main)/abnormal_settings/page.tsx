@@ -21,17 +21,17 @@ const AbnormalSettingsPage = () => {
     // const DELETE_IDENTIFIER = 'description';
 
     const cols = [
-        { field: 'location_display', header: 'Location', style: { minWidth: '10rem' } },
-        { field: 'behavior_display', header: 'Behavior', style: { minWidth: '10rem' } },
-        { field: 'severity_display', header: 'Severity', style: { minWidth: '10rem' } },
-        { field: 'description', header: 'Description', style: { minWidth: '20rem' } }
+        { field: 'location_display', header: `${t('Location')}`, style: { minWidth: '10rem' } },
+        { field: 'behavior_display', header: `${t('Behavior')}`, style: { minWidth: '10rem' } },
+        { field: 'severity_display', header: `${t('Severity')}`, style: { minWidth: '10rem' } },
+        { field: 'description', header: `${t('Description')}`, style: { minWidth: '20rem' } }
     ];
 
     const fields = [
-        { key: 'location_id' as keyof AbnormalSetting, label: 'Location', type: 'foreignkey', searchClassNames: ['col-4'], saveClassNames: ['col-12'], endpoint: 'locations', displayField: 'location_display' },
-        { key: 'behavior_id' as keyof AbnormalSetting, label: 'Behavior', type: 'foreignkey', searchClassNames: ['col-4'], saveClassNames: ['col-12'], endpoint: 'behaviors', displayField: 'behavior_display' },
-        { key: 'severity_id' as keyof AbnormalSetting, label: 'Severity', type: 'foreignkey', searchClassNames: ['col-4'], saveClassNames: ['col-12'], endpoint: 'severities', displayField: 'severity_display' },
-        { key: 'description' as keyof AbnormalSetting, label: 'Description', type: 'text', searchClassNames: ['col-12'], saveClassNames: ['col-12'] }
+        { key: 'location_id' as keyof AbnormalSetting, label: `${t('Location')}`, type: 'foreignkey', searchClassNames: ['col-4'], saveClassNames: ['col-12'], endpoint: 'locations', displayField: 'location_display' },
+        { key: 'behavior_id' as keyof AbnormalSetting, label: `${t('Behavior')}`, type: 'foreignkey', searchClassNames: ['col-4'], saveClassNames: ['col-12'], endpoint: 'behaviors', displayField: 'behavior_display' },
+        { key: 'severity_id' as keyof AbnormalSetting, label: `${t('Severity')}`, type: 'foreignkey', searchClassNames: ['col-4'], saveClassNames: ['col-12'], endpoint: 'severities', displayField: 'severity_display' },
+        { key: 'description' as keyof AbnormalSetting, label: `${t('Description')}`, type: 'text', searchClassNames: ['col-12'], saveClassNames: ['col-12'] }
     ];
 
     return (

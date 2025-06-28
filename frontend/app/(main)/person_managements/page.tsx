@@ -24,20 +24,20 @@ const TITLE = 'Personnel Management';
 const endpoint = 'people';
 const DELETE_IDENTIFIER = 'person_code';
 
-const cols = [
-    { field: 'person_code', header: 'Code', sortable: true, style: { minWidth: '5rem' } },
-    { field: 'full_name', header: 'Name', sortable: true, style: { minWidth: '14rem' } },
-    { field: 'gender', header: 'Gender', sortable: true, style: { minWidth: '5rem' } },
-    { field: 'birth_date', header: 'Birth Date', sortable: true, style: { minWidth: '10rem' }, body: (rowData: Person) => format(new Date(rowData.birth_date), 'dd/MM/yyyy') },
-    { field: 'email', header: 'Email', style: { minWidth: '14rem' } },
-    { field: 'phone_number', header: 'Phone Number', style: { minWidth: '10rem' } },
-    { field: 'address', header: 'Address', style: { minWidth: '14rem' } },
-    { field: 'position_display', header: 'Position', style: { minWidth: '10rem' } },
-    { field: 'latest_image_version', header: 'Image Version', sortable: true, style: { minWidth: '5rem' }, className: 'text-center' }
-];
 
 const PersonManagements = () => {
     const { t } = useTranslation();
+    const cols = [
+        { field: 'person_code', header: `${t('Code')}`, sortable: true, style: { minWidth: '5rem' } },
+        { field: 'full_name', header: `${t('Name')}`, sortable: true, style: { minWidth: '14rem' } },
+        { field: 'gender', header: `${t('Gender')}`, sortable: true, style: { minWidth: '5rem' } },
+        { field: 'birth_date', header: `${t('Birth Date')}`, sortable: true, style: { minWidth: '10rem' }, body: (rowData: Person) => format(new Date(rowData.birth_date), 'dd/MM/yyyy') },
+        { field: 'email', header: `${t('Email')}`, style: { minWidth: '14rem' } },
+        { field: 'phone_number', header: `${t('Phone Number')}`, style: { minWidth: '10rem' } },
+        { field: 'address', header: `${t('Address')}`, style: { minWidth: '14rem' } },
+        { field: 'position_display', header: `${t('Position')}`, style: { minWidth: '10rem' } },
+        { field: 'latest_image_version', header: `${t('Image Version')}`, sortable: true, style: { minWidth: '5rem' }, className: 'text-center' }
+    ];
     const genderOptions = [
         { label: `${t('Male')}`, value: 'Male' },
         { label: `${t('Female')}`, value: 'Female' },
@@ -45,11 +45,11 @@ const PersonManagements = () => {
     ];
 
     const fields = [
-        { key: 'person_code' as keyof Person, label: 'Person Code', type: 'text', searchClassNames: ['col-4'], saveClassNames: ['col-6'] },
-        { key: 'gender' as keyof Person, label: 'Gender', type: 'dropdown', options: genderOptions, searchClassNames: ['col-4'], saveClassNames: ['col-6'] },
+        { key: 'person_code' as keyof Person, label: `${t('Person Code')}`, type: 'text', searchClassNames: ['col-4'], saveClassNames: ['col-6'] },
+        { key: 'gender' as keyof Person, label: `${t('Gender')}`, type: 'dropdown', options: genderOptions, searchClassNames: ['col-4'], saveClassNames: ['col-6'] },
         {
             key: 'birth_date' as keyof Person,
-            label: 'Birth Date',
+            label: `${t('Birth Date')}`,
             type: 'calendar',
             searchClassNames: ['col-4'],
             saveClassNames: ['col-12'],
@@ -59,12 +59,12 @@ const PersonManagements = () => {
     MM/yyyy, 
     yyyy`
         },
-        { key: 'full_name' as keyof Person, label: 'Full Name', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
-        { key: 'email' as keyof Person, label: 'Email', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
-        { key: 'phone_number' as keyof Person, label: 'Phone Number', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
-        { key: 'address' as keyof Person, label: 'Address', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
-        { key: 'position_id' as keyof Person, label: 'Position', type: 'foreignkey', searchClassNames: ['col-9'], saveClassNames: ['col-12'], endpoint: 'positions', displayField: 'position_display' },
-        { key: 'latest_image_version' as keyof Person, label: 'Image Version', type: 'text', subtype: 'number', searchClassNames: ['col-3'], saveClassNames: ['col-12'] }
+        { key: 'full_name' as keyof Person, label: `${t('Full Name')}`, type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
+        { key: 'email' as keyof Person, label: `${t('Email')}`, type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
+        { key: 'phone_number' as keyof Person, label: `${t('Phone Number')}`, type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
+        { key: 'address' as keyof Person, label: `${t('Address')}`, type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
+        { key: 'position_id' as keyof Person, label: `${t('Position')}`, type: 'foreignkey', searchClassNames: ['col-9'], saveClassNames: ['col-12'], endpoint: 'positions', displayField: 'position_display' },
+        { key: 'latest_image_version' as keyof Person, label: `${t('Image Version')}`, type: 'text', subtype: 'number', searchClassNames: ['col-3'], saveClassNames: ['col-12'] }
     ];
 
     return (

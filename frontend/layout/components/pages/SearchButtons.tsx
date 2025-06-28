@@ -13,7 +13,7 @@ export function SearchButtons({ label, openEditDialog, getAll, onSearch, t = (ke
     return (
         <div className="flex justify-content-end mt-3">
             <Button
-                label={t(`Add ${label}`)}
+                label={`${t('Add')} ${t(label)}`}
                 icon="pi pi-plus"
                 onClick={() => {
                     openEditDialog();
