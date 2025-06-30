@@ -16,7 +16,6 @@ export default function ChangeLangMenu({ style, wrapperClassName, buttonClassNam
 
     const changeLanguage = (lng: string) => {
         i18n.changeLanguage(lng);
-        localStorage.setItem('appLanguage', lng);
     };
 
     const languageOptions = available_languages.map((lang) => ({
