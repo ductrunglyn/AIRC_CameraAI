@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Menu } from 'primereact/menu';
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { available_languages } from '@/config/lang.config';
 import '@/styles/layout/layout.scss';
 
@@ -13,15 +13,28 @@ interface ChangeLangMenuProps {
 export default function ChangeLangMenu({ style, wrapperClassName, buttonClassName }: ChangeLangMenuProps) {
     const { t, i18n } = useTranslation();
     const langMenu = useRef<any>(null);
+    const currentLanguage = i18n.language;
 
     const changeLanguage = (lng: string) => {
         i18n.changeLanguage(lng);
     };
 
-    const languageOptions = available_languages.map((lang) => ({
+    const sorted_languages = useMemo(() => {
+        const annotated = available_languages.map((lang) => ({
+            ...lang,
+            isCurrent: lang.code === currentLanguage
+        }));
+        return [
+            ...annotated.filter(lang => lang.isCurrent),
+            ...annotated.filter(lang => !lang.isCurrent)
+        ]
+    }, [currentLanguage]);
+
+    const languageOptions = sorted_languages.map((lang) => ({
         label: lang.name,
         icon: <img src={`https://flagcdn.com/w20/${lang.flag}.png`} srcSet={`https://flagcdn.com/w40/${lang.flag}.png 2x`} alt={lang.code} width="20" className="mr-2" />,
-        command: () => changeLanguage(lang.code)
+        command: () => changeLanguage(lang.code),
+        className: lang.isCurrent ? 'current-language' : ''
     }));
 
     return (
