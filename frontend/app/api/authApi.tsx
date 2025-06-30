@@ -9,7 +9,9 @@ const clearClientStorage = () => {
     ['accessToken', 'refreshToken', 'permissions', 'grantAll'].forEach((cookie) => deleteCookie(cookie));
 
     // Xóa LocalStorage & SessionStorage
-    localStorage.clear();
+    // localStorage.clear(); 
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('user');
     sessionStorage.clear();
 };
 
