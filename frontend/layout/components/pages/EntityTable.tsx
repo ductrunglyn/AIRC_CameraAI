@@ -64,8 +64,8 @@ export function EntityTable<T>({ data, loading, columns, totalRecords, emptyMess
                 {columns.map((col) => (
                     <Column field={col.field} header={t(col.header)} sortable={col.sortable} style={col.style} className={col.className} body={col.body ? col.body : undefined} />
                 ))}
-                <Column field="created_at" header={t('Created At')} sortable style={{ width: '13rem' }} body={(rowData: T) => formatDateTime((rowData as any).created_at)} />
-                <Column field="updated_at" header={t('Updated At')} sortable style={{ width: '13rem' }} body={(rowData: T) => formatDateTime((rowData as any).updated_at)} />
+                <Column field="created_at" header={t('Created At')} sortable style={{ width: '8rem' }} body={(rowData: T) => formatDateTime((rowData as any).created_at)} />
+                <Column field="updated_at" header={t('Updated At')} sortable style={{ width: '8rem' }} body={(rowData: T) => formatDateTime((rowData as any).updated_at)} />
                 <Column header={t('Actions')} body={(rowData: T) => <ActionButtons onEdit={() => onEdit && onEdit(rowData)} onDelete={() => onDelete && onDelete(rowData)} />} style={{ minWidth: '8rem' }} headerClassName="center-datatable-header" />
             </DataTable>
             <DTPaginator first={currentPage * rowsPerPage} rows={rowsPerPage} totalRecords={totalRecords} onPageChange={onPageChange} label={label} plural={plural} t={t} />
