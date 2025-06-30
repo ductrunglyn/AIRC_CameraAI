@@ -274,7 +274,7 @@ export default function GuestPage() {
     const navbarEndTemplate = () => {
         return (
             <div className="flex align-items-center gap-2">
-                <Button icon="pi pi-flag" onClick={() => console.log('LANG', i18n.language)} className="p-button-rounded p-button-text" />
+                {/* <Button icon="pi pi-flag" onClick={() => console.log('LANG', i18n.language)} className="p-button-rounded p-button-text" /> */}
                 <ChangeLangMenu buttonClassName="p-link text-600 flex align-items-center gap-2" />
                 <div className="flex align-items-center md:hidden">
                     <Button icon="pi pi-bars" onClick={() => setVisibleSidebar(true)} className="p-button-rounded p-button-text" />
