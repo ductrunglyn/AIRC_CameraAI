@@ -9,7 +9,9 @@ const clearClientStorage = () => {
     ['accessToken', 'refreshToken', 'permissions', 'grantAll'].forEach((cookie) => deleteCookie(cookie));
 
     // Xóa LocalStorage & SessionStorage
-    localStorage.clear();
+    // localStorage.clear(); 
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('user');
     sessionStorage.clear();
 };
 
@@ -38,7 +40,7 @@ export const logout = async () => {
         const response = await AuthService.logout();
         const result = await response.data;
 
-        if (response.ok && result.success) {
+        if (result.success) {
             console.log('✅ Logout successful:', result.message);
         } else {
             console.error('❌ Logout failed:', result.message);

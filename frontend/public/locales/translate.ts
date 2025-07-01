@@ -1,4 +1,7 @@
 const fs = require('fs');
+const fs_extra = require('fs-extra');
+const { Document: DocxDocument, Packer, Paragraph, TextRun } = require('docx');
+
 const axios = require('axios');
 const path = require('path');
 const { available_languages } = require('../../config/lang.config.js');
@@ -65,7 +68,7 @@ async function add_missing_translation() {
     fs.writeFileSync(EN_PATH, JSON.stringify(en_output, null, 2), 'utf-8');
     console.log('EN translation file updated.');
 
-    available_languages.forEach(async (lang: {code: string, name: string, flag: string}) => {
+    available_languages.forEach(async (lang: { code: string; name: string; flag: string }) => {
         if (lang.code === 'en' || lang.code === 'vi') return; // Skip EN and VI
         const langDir = path.resolve(__dirname, `${lang.code}`);
         const langFile = path.join(langDir, 'translation.json');
@@ -86,9 +89,82 @@ async function add_missing_translation() {
             await delay(300); // Rate limit
         }
 
+        const en_untranslated = Object.entries(en).filter(([key, _]) => !langData[key] || langData[key].trim() === '');
+        for (const [key, _] of en_untranslated) {
+            const translated = await translateLibre(key, 'en', lang.code);
+            langData[key] = translated;
+            console.log(`"${key}" → "${translated}"`);
+            await delay(300); // Rate limit
+        }
+
         fs.writeFileSync(langFile, JSON.stringify(langData, null, 2), 'utf-8');
         console.log(`Updated ${langFile}`);
     });
 }
 
-add_missing_translation();
+async function exportKeysToDocx(outputPath: string) {
+    const en: Record<string, string> = JSON.parse(fs.readFileSync(EN_PATH, 'utf-8'));
+    const doc = new DocxDocument({
+        sections: [
+            {
+                children: Object.keys(en).map(
+                    (key) =>
+                        new Paragraph({
+                            children: [new TextRun(key)]
+                        })
+                )
+            }
+        ]
+    });
+
+    const buffer = await Packer.toBuffer(doc);
+    fs_extra.writeFileSync(outputPath, buffer);
+    console.log(`✅ Exported keys to ${outputPath}`);
+}
+
+async function importTranslationsFromDocx(translationPath: string, targetLangCode: string) {
+    const docxParser = await import('mammoth'); // docx to plain text
+    const translation = await docxParser.extractRawText({ path: translationPath });
+    const translationLines = translation.value
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+    const en: Record<string, string> = JSON.parse(fs.readFileSync(EN_PATH, 'utf-8'));
+    const en_keys = Object.keys(en);
+    if (translationLines.length !== en_keys.length) {
+        console.warn(`⚠️ Mismatch: ${translationLines.length} translations vs ${en_keys.length} keys`);
+        console.warn(`❗ Import translations for ${targetLangCode} failed.`);
+        return;
+    }
+
+    const translationMap: Record<string, string> = {};
+    en_keys.forEach((key, index) => {
+        translationMap[key] = translationLines[index] || '';
+    });
+    const langDir = path.join(__dirname, targetLangCode);
+    const langFile = path.join(langDir, 'translation.json');
+    if (!fs.existsSync(langDir)) fs.mkdirSync(langDir, { recursive: true });
+    fs.writeFileSync(langFile, JSON.stringify(translationMap, null, 2), 'utf-8');
+    console.log(`✅ Imported translations to ${langFile}`);
+}
+
+async function importAvailableTranslations() {
+    available_languages.forEach(async (lang: { code: string; name: string; flag: string }) => {
+        if (lang.code === 'en' || lang.code === 'vi') return; // Skip EN and VI
+        const translationPath = path.join(__dirname, `translated_docx/${lang.code}.docx`);
+        if (!fs.existsSync(translationPath)) {
+            console.warn(`❗ Translation file not found for ${lang.code}: ${translationPath}`);
+            return;
+        }
+        try {
+            await importTranslationsFromDocx(translationPath, lang.code);
+        } catch (err) {
+            console.error(`❗ Error importing translations for ${lang.code}:`, (err as Error).message);
+        }
+    });
+}
+
+// add_missing_translation(); // Add missing translations using LibreTranslate API
+// exportKeysToDocx(path.join(__dirname, 'translation_keys.docx')) // Export translation keys to DOCX file, then translate using GG Translate or other services
+// importTranslationsFromDocx(path.join(__dirname, 'translated_docx/az.docx'), 'az'); // Import translations from DOCX
+importAvailableTranslations(); // Import translations from available languages

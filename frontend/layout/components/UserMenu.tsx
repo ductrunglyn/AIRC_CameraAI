@@ -3,11 +3,16 @@ import { logout } from '@/app/api/authApi';
 import { useUserContext } from '../context/usercontext';
 import { useTranslation } from 'react-i18next';
 
-const UserMenu = () => {
+interface UserMenuProps {
+    setIsLoggingOut: React.Dispatch<React.SetStateAction<boolean>>;
+}
+
+const UserMenu = ({ setIsLoggingOut }: UserMenuProps) => {
     const { t } = useTranslation();
     const { user } = useUserContext();
 
     const handleLogout = async () => {
+        setIsLoggingOut(true);
         try {
             // Gọi API logout
             await logout();

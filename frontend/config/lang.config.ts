@@ -1,52 +1,52 @@
-export const available_languages: { code: string, name: string, flag: string }[] = [
-  { code: 'en', name: 'English', flag: 'gb' },       // UK flag (for English)
-  { code: 'ar', name: 'العربية', flag: 'sa' },        // Saudi Arabia
-  { code: 'az', name: 'Azərbaycan dili', flag: 'az' },
-  { code: 'bg', name: 'Български', flag: 'bg' },
-  { code: 'bn', name: 'বাংলা', flag: 'bd' },          // Bangladesh
-  { code: 'ca', name: 'Català', flag: 'es' },         // Spain (or use Catalonia flag if custom)
-  { code: 'cs', name: 'Čeština', flag: 'cz' },
-  { code: 'da', name: 'Dansk', flag: 'dk' },
-  { code: 'de', name: 'Deutsch', flag: 'de' },
-  { code: 'el', name: 'Ελληνικά', flag: 'gr' },
-  { code: 'eo', name: 'Esperanto', flag: 'un' },      // No country—use custom or "un" (UN flag as placeholder)
-  { code: 'es', name: 'Español', flag: 'es' },
-  { code: 'et', name: 'Eesti', flag: 'ee' },
-  { code: 'eu', name: 'Euskara', flag: 'es' },        // Basque—Spain (or Basque flag if custom)
-  { code: 'fa', name: 'فارسی', flag: 'ir' },
-  { code: 'fi', name: 'Suomi', flag: 'fi' },
-  { code: 'fr', name: 'Français', flag: 'fr' },
-  { code: 'ga', name: 'Gaeilge', flag: 'ie' },        // Ireland
-  { code: 'gl', name: 'Galego', flag: 'es' },         // Galicia—Spain
-  { code: 'he', name: 'עברית', flag: 'il' },
-  { code: 'hi', name: 'हिन्दी', flag: 'in' },
-  { code: 'hu', name: 'Magyar', flag: 'hu' },
-  { code: 'id', name: 'Bahasa Indonesia', flag: 'id' },
-  { code: 'it', name: 'Italiano', flag: 'it' },
-  { code: 'ja', name: '日本語', flag: 'jp' },
-  { code: 'ko', name: '한국어', flag: 'kr' },
-  { code: 'lt', name: 'Lietuvių', flag: 'lt' },
-  { code: 'lv', name: 'Latviešu', flag: 'lv' },
-  { code: 'ms', name: 'Bahasa Melayu', flag: 'my' },  // Malaysia
-  { code: 'nb', name: 'Norsk Bokmål', flag: 'no' },   // Norway
-  { code: 'nl', name: 'Nederlands', flag: 'nl' },
-  { code: 'pl', name: 'Polski', flag: 'pl' },
-  { code: 'pb', name: 'Português (BR)', flag: 'br' }, // Brazil
-  { code: 'pt', name: 'Português', flag: 'pt' },      // Portugal
-  { code: 'ro', name: 'Română', flag: 'ro' },
-  { code: 'ru', name: 'Русский', flag: 'ru' },
-  { code: 'sk', name: 'Slovenčina', flag: 'sk' },
-  { code: 'sl', name: 'Slovenščina', flag: 'si' },
-  { code: 'sq', name: 'Shqip', flag: 'al' },          // Albania
-  { code: 'sv', name: 'Svenska', flag: 'se' },
-  { code: 'th', name: 'ภาษาไทย', flag: 'th' },
-  { code: 'tl', name: 'Tagalog', flag: 'ph' },        // Philippines
-  { code: 'tr', name: 'Türkçe', flag: 'tr' },
-  { code: 'uk', name: 'Українська', flag: 'ua' },
-  { code: 'ur', name: 'اردو', flag: 'pk' },           // Pakistan
-  { code: 'vi', name: 'Tiếng Việt', flag: 'vn' },
-  { code: 'zh', name: '中文 (简体)', flag: 'cn' },      // China (Simplified)
-  { code: 'zt', name: '中文 (繁體)', flag: 'tw' }       // Taiwan (Traditional)
+export const available_languages: { code: string, name: string, flag: string, en_name: string }[] = [
+  { code: 'en', name: 'English', flag: 'gb', en_name: 'English' },
+  { code: 'vi', name: 'Tiếng Việt', flag: 'vn', en_name: 'Vietnamese' },
+  { code: 'ar', name: 'العربية', flag: 'sa', en_name: 'Arabic' },
+  { code: 'az', name: 'Azərbaycan dili', flag: 'az', en_name: 'Azerbaijani' },
+  { code: 'bg', name: 'Български', flag: 'bg', en_name: 'Bulgarian' },
+  { code: 'bn', name: 'বাংলা', flag: 'bd', en_name: 'Bengali' },
+  { code: 'ca', name: 'Català', flag: 'es', en_name: 'Catalan' },
+  { code: 'cs', name: 'Čeština', flag: 'cz', en_name: 'Czech' },
+  { code: 'da', name: 'Dansk', flag: 'dk', en_name: 'Danish' },
+  { code: 'de', name: 'Deutsch', flag: 'de', en_name: 'German' },
+  { code: 'el', name: 'Ελληνικά', flag: 'gr', en_name: 'Greek' },
+  { code: 'eo', name: 'Esperanto', flag: 'un', en_name: 'Esperanto' },
+  { code: 'es', name: 'Español', flag: 'es', en_name: 'Spanish' },
+  { code: 'et', name: 'Eesti', flag: 'ee', en_name: 'Estonian' },
+  { code: 'eu', name: 'Euskara', flag: 'es', en_name: 'Basque' },
+  { code: 'fa', name: 'فارسی', flag: 'ir', en_name: 'Persian (Farsi)' },
+  { code: 'fi', name: 'Suomi', flag: 'fi', en_name: 'Finnish' },
+  { code: 'fr', name: 'Français', flag: 'fr', en_name: 'French' },
+  { code: 'ga', name: 'Gaeilge', flag: 'ie', en_name: 'Irish' },
+  { code: 'gl', name: 'Galego', flag: 'es', en_name: 'Galician' },
+  { code: 'he', name: 'עברית', flag: 'il', en_name: 'Hebrew' },
+  { code: 'hi', name: 'हिन्दी', flag: 'in', en_name: 'Hindi' },
+  { code: 'hu', name: 'Magyar', flag: 'hu', en_name: 'Hungarian' },
+  { code: 'id', name: 'Bahasa Indonesia', flag: 'id', en_name: 'Indonesian' },
+  { code: 'it', name: 'Italiano', flag: 'it', en_name: 'Italian' },
+  { code: 'ja', name: '日本語', flag: 'jp', en_name: 'Japanese' },
+  { code: 'ko', name: '한국어', flag: 'kr', en_name: 'Korean' },
+  { code: 'lt', name: 'Lietuvių', flag: 'lt', en_name: 'Lithuanian' },
+  { code: 'lv', name: 'Latviešu', flag: 'lv', en_name: 'Latvian' },
+  { code: 'ms', name: 'Bahasa Melayu', flag: 'my', en_name: 'Malay' },
+  { code: 'nb', name: 'Norsk Bokmål', flag: 'no', en_name: 'Norwegian Bokmål' },
+  { code: 'nl', name: 'Nederlands', flag: 'nl', en_name: 'Dutch' },
+  { code: 'pl', name: 'Polski', flag: 'pl', en_name: 'Polish' },
+  { code: 'pb', name: 'Português (BR)', flag: 'br', en_name: 'Portuguese (Brazilian)' },
+  { code: 'pt', name: 'Português', flag: 'pt', en_name: 'Portuguese' },
+  { code: 'ro', name: 'Română', flag: 'ro', en_name: 'Romanian' },
+  { code: 'ru', name: 'Русский', flag: 'ru', en_name: 'Russian' },
+  { code: 'sk', name: 'Slovenčina', flag: 'sk', en_name: 'Slovak' },
+  { code: 'sl', name: 'Slovenščina', flag: 'si', en_name: 'Slovenian' },
+  { code: 'sq', name: 'Shqip', flag: 'al', en_name: 'Albanian' },
+  { code: 'sv', name: 'Svenska', flag: 'se', en_name: 'Swedish' },
+  { code: 'th', name: 'ภาษาไทย', flag: 'th', en_name: 'Thai' },
+  { code: 'tl', name: 'Tagalog', flag: 'ph', en_name: 'Tagalog' },
+  { code: 'tr', name: 'Türkçe', flag: 'tr', en_name: 'Turkish' },
+  { code: 'uk', name: 'Українська', flag: 'ua', en_name: 'Ukrainian' },
+  { code: 'ur', name: 'اردو', flag: 'pk', en_name: 'Urdu' },
+  { code: 'zh', name: '中文 (简体)', flag: 'cn', en_name: 'Chinese (Simplified)' },
+  { code: 'zt', name: '中文 (繁體)', flag: 'tw', en_name: 'Chinese (Traditional)' }
 ];
 
 // console.log('Available languages:', available_languages.map(lang => `'${lang.code}'`).join(', '));

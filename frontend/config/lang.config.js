@@ -1,5 +1,6 @@
 const available_languages = [
     { code: 'en', name: 'English', flag: 'gb' }, // UK flag (for English)
+    { code: 'vi', name: 'Tiếng Việt', flag: 'vn' },
     { code: 'ar', name: 'العربية', flag: 'sa' }, // Saudi Arabia
     { code: 'az', name: 'Azərbaycan dili', flag: 'az' },
     { code: 'bg', name: 'Български', flag: 'bg' },
@@ -44,7 +45,6 @@ const available_languages = [
     { code: 'tr', name: 'Türkçe', flag: 'tr' },
     { code: 'uk', name: 'Українська', flag: 'ua' },
     { code: 'ur', name: 'اردو', flag: 'pk' }, // Pakistan
-    { code: 'vi', name: 'Tiếng Việt', flag: 'vn' },
     { code: 'zh', name: '中文 (简体)', flag: 'cn' }, // China (Simplified)
     { code: 'zt', name: '中文 (繁體)', flag: 'tw' } // Taiwan (Traditional)
 ];

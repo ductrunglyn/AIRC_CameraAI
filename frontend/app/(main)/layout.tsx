@@ -1,3 +1,5 @@
+// frontend/app/(main)/layout.tsx
+// This file is used to set up the main layout for the application, including metadata and layout
 import { Metadata } from 'next';
 import React, { Suspense } from 'react';
 import Layout from '../../layout/layout';
