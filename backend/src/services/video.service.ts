@@ -39,6 +39,10 @@ export class VideoService {
       if (filterParams.start_time && filterParams.end_time) {
         filter.start_time = { $lte: filterParams.end_time };
         filter.end_time = { $gte: filterParams.start_time };
+      } else if (filterParams.start_time) {
+        filter.end_time = { $gte: filterParams.start_time };
+      } else if (filterParams.end_time) {
+        filter.start_time = { $lte: filterParams.end_time };
       }
 
       if (filterParams.camera_id) {
