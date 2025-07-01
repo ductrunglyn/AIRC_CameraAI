@@ -20,6 +20,16 @@ personRouter.get(
 );
 
 personRouter.get(
+    "/dropdown",
+    [
+        // authMiddleware,
+        // accessHistoryMiddleware,
+        // permissionMiddleware([Permissions.LIST_ALL_DEVICES]),
+    ],
+    asyncHandler(personController.getPersonDropdown)
+);
+
+personRouter.get(
     "/:id",
     [
         // authMiddleware,

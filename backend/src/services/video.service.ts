@@ -24,24 +24,29 @@ export class VideoService {
       const filter: any = {};
 
       if (filterParams.video_code) {
-          filter["video_code"] = filterParams.video_code;
+        filter["video_code"] = filterParams.video_code;
       }
 
       if (filterParams.video_url) {
-          filter["video_url"] = filterParams.video_url;
+        filter["video_url"] = filterParams.video_url;
+      }
+
+      if (filterParams.person_ids) {
+        const personIds = filterParams.person_ids.split(",").map((id: string) => new Types.ObjectId(id.trim()));
+        filter["person_ids"] = { $all: personIds };
       }
 
       if (filterParams.start_time && filterParams.end_time) {
-        filter.start_time = { $gte: filterParams.start_time };
-        filter.end_time = { $lte: filterParams.end_time };
-    }
+        filter.start_time = { $lte: filterParams.end_time };
+        filter.end_time = { $gte: filterParams.start_time };
+      }
 
       if (filterParams.camera_id) {
-          filter["camera.camera_id"] = filterParams.camera_id;
+        filter["camera.camera_id"] = filterParams.camera_id;
       }
 
       if (filterParams.location_id) {
-          filter["camera.location_id"] = filterParams.location_id;
+        filter["camera.location.location_id"] = filterParams.location_id;
       }
 
       const total = await this.videoRepository.count(filter);
