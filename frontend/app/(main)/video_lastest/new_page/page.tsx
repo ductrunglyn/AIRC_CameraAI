@@ -29,9 +29,8 @@ import 'primereact/resources/themes/lara-light-indigo/theme.css';
 import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
-import '../../../styles/layout/layout.scss';
-
-const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+import '../../../../styles/layout/layout.scss';
+import { ref } from 'process';
 
 // Define labels for behaviors
 const LABELS_ACTION = {
@@ -83,7 +82,7 @@ interface Camera {
     camera_display: string;
 }
 
-interface VideoData {
+interface Video {
     _id: string;
     video_code: string;
     video_url: string | null;
@@ -100,24 +99,27 @@ interface ApiResponse {
     limit: number;
     total: number;
     pages: number;
-    data: VideoData[];
+    data: Video[];
     success: boolean;
 }
 
+const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
 const VideoManagement = () => {
-    const [videos, setVideos] = useState<VideoData[]>([]);
-    const [searchKeywords, setSearchKeywords] = useState<Partial<VideoData>>({});
+    const { t } = useTranslation();
+    const [videos, setVideos] = useState<Video[]>([]);
+    const [searchKeywords, setSearchKeywords] = useState<Partial<Video>>({});
     const [personMap, setPersonMap] = useState<Record<string, Person>>({});
-    const [loading, setLoading] = useState<boolean>(true);
-    const [totalRecords, setTotalRecords] = useState<number>(0);
+    // const [loading, setLoading] = useState<boolean>(true);
+    // const [totalRecords, setTotalRecords] = useState<number>(0);
     const [currentPage, setCurrentPage] = useState<number>(0);
     const [rowsPerPage, setRowsPerPage] = useState<number>(10);
-    const [selectedVideo, setSelectedVideo] = useState<VideoData | null>(null);
+    const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
     const [displayVideoDialog, setDisplayVideoDialog] = useState<boolean>(false);
     const [displayVideoPlayerDialog, setDisplayVideoPlayerDialog] = useState<boolean>(false);
     const toast = useRef<any>(null);
     const [isEditing, setIsEditing] = useState<boolean>(false);
-    const [editedVideo, setEditedVideo] = useState<VideoData | null>(null);
+    const [editedVideo, setEditedVideo] = useState<Video | null>(null);
     const [availablePeople, setAvailablePeople] = useState<Person[]>([]);
     const [selectedPeople, setSelectedPeople] = useState<Person[]>([]);
     const [availableCameras, setAvailableCameras] = useState<Camera[]>([]);
@@ -130,19 +132,43 @@ const VideoManagement = () => {
     const [selectedBehaviors, setSelectedBehaviors] = useState<string[]>([]);
     const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
-    const [videoToDelete, setVideoToDelete] = useState<VideoData | null>(null);
+    const [videoToDelete, setVideoToDelete] = useState<Video | null>(null);
     const [videoCodeSuggestions, setVideoCodeSuggestions] = useState<string[]>([]);
-    const { t } = useTranslation();
 
-    const fields = [
-        { key: 'camera.camera_display', label: t('Camera'), type: 'text' },
-        { key: 'camera.location.location_display', label: t('Location'), type: 'text' }
-        // { key: 'start_time', label: t('Start Time'), type: 'text' },
-        // { key: 'end_time', label: t('End Time'), type : 'text' },
-        // { key: 'duration', label: t('Duration') },
-        // { key: 'people', label: t('People') },
-        // { key: 'status', label: t('Status') },
-    ];
+    const LABEL = `${t('Video')}`;
+    const TITLE = `${t('Video Management System')}`;
+    const ENDPOINT = 'videos';
+    const DELETE_IDENTIFIER = 'video_code';
+    // const foreignKeys = [
+    //     {
+    //         key: 'person_ids',
+    //         endpoint: 'people',
+    //         displayField: 'person_display'
+    //     }
+    // ];
+
+    const crudOptions = {
+        label: LABEL,
+        endpoint: ENDPOINT,
+        toastRef: toast,
+        successMessage: {
+            read: `${t(`${LABEL}s`)} ${t('fetched successfully')}`,
+            create: `${LABEL} ${t('added successfully')}`,
+            update: `${LABEL} ${t('updated successfully')}`,
+            delete: `${LABEL} ${t('deleted successfully')}`
+        },
+        errorMessage: {
+            read: `${t('Failed to fetch')} ${t(`${LABEL}s`)}`,
+            create: `${t('Failed to add')} ${t(LABEL)}`,
+            update: `${t('Failed to update')} ${t(LABEL)}`,
+            delete: `${t('Failed to delete')} ${t(LABEL)}`
+        },
+        foreignKeys: [],
+        page: currentPage,
+        limit: rowsPerPage,
+        keywords: searchKeywords
+    };
+    const { data, loading, totalRecords, refetch, saveData, deleteData, saving, deleting } = useCrud<Video>(crudOptions);
 
     // Prepare behaviors for dropdown
     const behaviorOptions = Object.values(LABELS_ACTION).map((label) => ({
@@ -151,44 +177,44 @@ const VideoManagement = () => {
     }));
 
     useEffect(() => {
-        fetchVideos(currentPage + 1, rowsPerPage);
+        refetch();
     }, [currentPage, rowsPerPage]);
 
     useEffect(() => {
         fetchPeople();
     }, []);
 
-    const fetchVideos = async (page: number, limit: number, keywords?: Partial<VideoData>) => {
-        try {
-            setLoading(true);
-            let url = `${NEXT_PUBLIC_API_BASE_URL}/videos?page=${page}&limit=${limit}`;
-            if (keywords) {
-                Object.entries(keywords).forEach(([key, value]) => {
-                    if (value !== undefined && value !== '') {
-                        url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
-                    }
-                });
-            }
-            const response = await axios.get<ApiResponse>(url);
+    // const fetchVideos = async (page: number, limit: number, keywords?: Partial<Video>) => {
+    //     try {
+    //         setLoading(true);
+    //         let url = `${NEXT_PUBLIC_API_BASE_URL}/videos?page=${page}&limit=${limit}`;
+    //         if (keywords) {
+    //             Object.entries(keywords).forEach(([key, value]) => {
+    //                 if (value !== undefined && value !== '') {
+    //                     url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
+    //                 }
+    //             });
+    //         }
+    //         const response = await axios.get<ApiResponse>(url);
 
-            if (response.data.success) {
-                setVideos(response.data.data);
-                setTotalRecords(response.data.total);
-            } else {
-                throw new Error('Cannot fetch videos');
-            }
-        } catch (error) {
-            toast.current.show({
-                severity: 'error',
-                summary: t('Error'),
-                detail: t('Cannot fetch videos'),
-                life: 3000
-            });
-            console.error('Error while fetching videos:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
+    //         if (response.data.success) {
+    //             setVideos(response.data.data);
+    //             setTotalRecords(response.data.total);
+    //         } else {
+    //             throw new Error('Cannot fetch videos');
+    //         }
+    //     } catch (error) {
+    //         toast.current.show({
+    //             severity: 'error',
+    //             summary: t('Error'),
+    //             detail: t('Cannot fetch videos'),
+    //             life: 3000
+    //         });
+    //         console.error('Error while fetching videos:', error);
+    //     } finally {
+    //         setLoading(false);
+    //     }
+    // };
 
     const onPageChange = (event: { page: number; rows: number }) => {
         setCurrentPage(event.page);
@@ -203,7 +229,7 @@ const VideoManagement = () => {
         }
     };
 
-    const durationTemplate = (rowData: VideoData) => {
+    const durationTemplate = (rowData: Video) => {
         if (!rowData.start_time || !rowData.end_time) {
             return <span>{t('N/A')}</span>;
         }
@@ -219,7 +245,7 @@ const VideoManagement = () => {
         return <span>{seconds} sec(s)</span>;
     };
 
-    const statusTemplate = (rowData: VideoData) => {
+    const statusTemplate = (rowData: Video) => {
         if (rowData.video_url) {
             return <Tag severity="success" value={t('Available')} />;
         } else {
@@ -227,7 +253,7 @@ const VideoManagement = () => {
         }
     };
 
-    const peopleTemplate = (rowData: VideoData) => {
+    const peopleTemplate = (rowData: Video) => {
         if (!rowData.person_ids || rowData.person_ids.length === 0) {
             return <span>{t('No people found')}</span>;
         }
@@ -244,7 +270,7 @@ const VideoManagement = () => {
         );
     };
 
-    const actionTemplate = (rowData: VideoData) => {
+    const actionTemplate = (rowData: Video) => {
         return (
             <div className="flex justify-content-center">
                 <Button icon="pi pi-video" rounded text disabled={!rowData.video_url} onClick={() => openVideoPlayerDialog(rowData)} tooltip={t('Watch')} />
@@ -309,7 +335,7 @@ const VideoManagement = () => {
         }
     };
 
-    const openVideoDialog = async (video: VideoData) => {
+    const openVideoDialog = async (video: Video) => {
         setSelectedVideo(video);
         setEditedVideo({ ...video });
         setSelectedPeople(video.person_ids?.map((id) => personMap[id]).filter(Boolean));
@@ -335,7 +361,7 @@ const VideoManagement = () => {
         setDisplayVideoDialog(false);
     };
 
-    const openVideoPlayerDialog = (video: VideoData) => {
+    const openVideoPlayerDialog = (video: Video) => {
         setSelectedVideo(video);
         setDisplayVideoPlayerDialog(true);
     };
@@ -373,7 +399,7 @@ const VideoManagement = () => {
                     life: 3000
                 });
                 setIsEditing(false);
-                fetchVideos(currentPage + 1, rowsPerPage);
+                refetch();
             }
         } catch (error) {
             console.error('Error updating video:', error);
@@ -611,7 +637,7 @@ const VideoManagement = () => {
                     detail: t('Video deleted successfully'),
                     life: 3000
                 });
-                fetchVideos(currentPage + 1, rowsPerPage);
+                refetch();
             } else {
                 throw new Error('Cannot delete video');
             }
@@ -676,6 +702,27 @@ const VideoManagement = () => {
     //     setSearchKeywords({});
     // };
 
+    const cols = [
+        { field: 'video_code', header: t('Video Code'), style: { minWidth: '5rem' } },
+        { field: 'camera.location.location_display', header: 'Location', style: { minWidth: '10rem' } },
+        { field: 'camera.camera_display', header: 'Camera', style: { minWidth: '10rem' } },
+        { field: 'start_time', header: 'Start Time', sortable: true, style: { minWidth: '10rem' }, body: (rowData: Video) => format(new Date(rowData.start_time), 'dd/MM/yyyy HH:mm:ss') },
+        // { field: 'end_time', header: 'End Time', sortable: true, style: { minWidth: '10rem' }, body: (rowData: Video) => format(new Date(rowData.end_time), 'dd/MM/yyyy HH:mm:ss') },
+        { header: 'Duration', sortable: true, style: { minWidth: '10rem' }, body: durationTemplate },
+        { header: 'Appearances', style: { minWidth: '10rem' }, body: peopleTemplate },
+        { header: 'Status', style: { minWidth: '10rem' }, body: statusTemplate }
+    ];
+
+    const fields = [
+        { key: 'camera.camera_display', label: t('Camera'), type: 'text' },
+        { key: 'camera.location.location_display', label: t('Location'), type: 'text' }
+        // { key: 'start_time', label: t('Start Time'), type: 'text' },
+        // { key: 'end_time', label: t('End Time'), type : 'text' },
+        // { key: 'duration', label: t('Duration') },
+        // { key: 'people', label: t('People') },
+        // { key: 'status', label: t('Status') },
+    ];
+
     return (
         <div className="main-layout">
             <Toast ref={toast} />
@@ -698,7 +745,7 @@ const VideoManagement = () => {
                             onSelect={(e) => {
                                 const nextKeywords = { ...searchKeywords, video_code: e.value };
                                 setSearchKeywords(nextKeywords);
-                                fetchVideos(1, rowsPerPage, nextKeywords);
+                                refetch();
                             }}
                             placeholder={t('Search by Video Code')}
                         />
@@ -710,16 +757,17 @@ const VideoManagement = () => {
                             icon="pi pi-filter-slash"
                             onClick={() => {
                                 setSearchKeywords({});
-                                fetchVideos(1, rowsPerPage, {});
+                                refetch();
+                                // fetchVideos(1, rowsPerPage, {});
                             }}
                         />
-                        <Button label={t('Search')} className="p-button-success mr-2 px-4 py-1" icon="pi pi-search" onClick={() => fetchVideos(1, rowsPerPage, searchKeywords)} />
+                        <Button label={t('Search')} className="p-button-success mr-2 px-4 py-1" icon="pi pi-search" onClick={() => refetch()} />
                     </div>
                 </div>
             </div>
 
             <div className="card">
-                <DataTable value={videos} loading={loading} responsiveLayout="scroll" emptyMessage={t('No videos found')} className="p-datatable-sm" showGridlines stripedRows>
+                <DataTable value={data} loading={loading} responsiveLayout="scroll" emptyMessage={t('No videos found')} className="p-datatable-sm" showGridlines stripedRows>
                     {/* <Column field="_id" header={t('ID')} /> */}
                     <Column field="video_code" header={t('Code')} />
                     <Column field="camera.camera_display" header={t('Camera')} style={{ minWidth: '7rem' }} />
@@ -730,8 +778,8 @@ const VideoManagement = () => {
                     <Column header={t('Duration')} body={durationTemplate} style={{ width: '120px' }} />
                     <Column header={t('Appearances')} body={peopleTemplate} style={{ minWidth: '200px' }} />
                     <Column header={t('Status')} body={statusTemplate} style={{ width: '120px', textAlign: 'center' }} />
-                    <Column field="created_at" header={t('Created At')} style={{ width: '12rem' }} body={(rowData: VideoData) => formatDateTime((rowData as any).created_at)} />
-                    <Column field="updated_at" header={t('Updated At')} style={{ width: '12rem' }} body={(rowData: VideoData) => formatDateTime((rowData as any).updated_at)} />
+                    <Column field="created_at" header={t('Created At')} style={{ width: '12rem' }} body={(rowData: Video) => formatDateTime((rowData as any).created_at)} />
+                    <Column field="updated_at" header={t('Updated At')} style={{ width: '12rem' }} body={(rowData: Video) => formatDateTime((rowData as any).updated_at)} />
                     <Column header={t('Actions')} body={actionTemplate} style={{ width: '150px', textAlign: 'center' }} />
                 </DataTable>
 
