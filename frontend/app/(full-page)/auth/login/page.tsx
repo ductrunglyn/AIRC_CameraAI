@@ -21,7 +21,14 @@ import { useUserContext } from '../../../../layout/context/usercontext';
 import GenericButton from '@/layout/components/GenericButton';
 import { login } from '@/app/api/authApi';
 
+// i18next
+import { useTranslation } from 'react-i18next';
+
+// Client-only component
+import ClientOnly from '@/layout/components/ClientOnly';
+
 const LoginPage = () => {
+    const { t } = useTranslation();
     const [formData, setFormData] = useState({});
     const [checked, setChecked] = useState(false);
     const { user, setUser } = useUserContext();
@@ -34,11 +41,11 @@ const LoginPage = () => {
         let errors: any = {};
 
         if (!data.username) {
-            errors.username = 'Tên người dùng là bắt buộc.';
+            errors.username = t('Username is required');
         }
 
         if (!data.password) {
-            errors.password = 'Mật khẩu là bắt buộc.';
+            errors.password = t('Password is required');
         }
 
         return errors;
@@ -63,73 +70,75 @@ const LoginPage = () => {
     };
 
     return (
-        <div className={containerClassName}>
-            <Toast ref={toast} />
-            <div className="flex flex-column align-items-center justify-content-center">
-                <div
-                    style={{
-                        borderRadius: '56px',
-                        padding: '0.3rem',
-                        background: 'linear-gradient(180deg, var(--primary-color) 10%, rgba(33, 150, 243, 0) 30%)'
-                    }}
-                >
-                    <div className="w-full surface-card py-8 px-5 sm:px-8" style={{ borderRadius: '53px' }}>
-                        <div className="text-center mb-5">
-                            <img src={user?.detail_user?.avatar ?? '/layout/images/SClogo.jpg'} alt="logo" className="mb-3" style={{ height: '80px', width: '80px', borderRadius: '50%' }} />
-                            <div className="text-900 text-3xl font-medium mb-3">Welcome!</div>
-                            <span className="text-600 font-medium">Vui lòng đăng nhập để tiếp tục</span>
-                        </div>
-                        <Form
-                            onSubmit={onSubmit}
-                            initialValues={{ username: '', password: '' }}
-                            validate={validate}
-                            render={({ handleSubmit }) => (
-                                <form onSubmit={handleSubmit} className="flex flex-column gap-5">
-                                    <div>
-                                        <Field
-                                            name="username"
-                                            render={({ input, meta }) => (
-                                                <>
-                                                    <label htmlFor="username" className={classNames('block text-900 text-xl font-medium mb-2', { 'p-error': isFormFieldValid(meta) })}>
-                                                        Tên người dùng
-                                                    </label>
-                                                    <InputText id="username" {...input} autoFocus className={classNames('w-full md:w-30rem mb-5', { 'p-invalid': isFormFieldValid(meta) })} />
-                                                    {getFormErrorMessage(meta)}
-                                                </>
-                                            )}
-                                        />
+        <ClientOnly>
+            <div className={containerClassName}>
+                <Toast ref={toast} />
+                <div className="flex flex-column align-items-center justify-content-center">
+                    <div
+                        style={{
+                            borderRadius: '56px',
+                            padding: '0.3rem',
+                            background: 'linear-gradient(180deg, var(--primary-color) 10%, rgba(33, 150, 243, 0) 30%)'
+                        }}
+                    >
+                        <div className="w-full surface-card py-8 px-5 sm:px-8" style={{ borderRadius: '53px' }}>
+                            <div className="text-center mb-5">
+                                <img src={user?.detail_user?.avatar ?? '/layout/images/SClogo.jpg'} alt="logo" className="mb-3" style={{ height: '80px', width: '80px', borderRadius: '50%' }} />
+                                <div className="text-900 text-3xl font-medium mb-3">{`${t('Welcome')}!`}</div>
+                                <span className="text-600 font-medium">{t('Please login to continue')}</span>
+                            </div>
+                            <Form
+                                onSubmit={onSubmit}
+                                initialValues={{ username: '', password: '' }}
+                                validate={validate}
+                                render={({ handleSubmit }) => (
+                                    <form onSubmit={handleSubmit} className="flex flex-column gap-5">
+                                        <div>
+                                            <Field
+                                                name="username"
+                                                render={({ input, meta }) => (
+                                                    <>
+                                                        <label htmlFor="username" className={classNames('block text-900 text-xl font-medium mb-2', { 'p-error': isFormFieldValid(meta) })}>
+                                                            {t('Username')}
+                                                        </label>
+                                                        <InputText id="username" {...input} autoFocus className={classNames('w-full md:w-30rem mb-5', { 'p-invalid': isFormFieldValid(meta) })} />
+                                                        {getFormErrorMessage(meta)}
+                                                    </>
+                                                )}
+                                            />
 
-                                        <Field
-                                            name="password"
-                                            render={({ input, meta }) => (
-                                                <>
-                                                    <label htmlFor="password" className={classNames('block text-900 font-medium text-xl mb-2', { 'p-error': isFormFieldValid(meta) })}>
-                                                        Mật khẩu
-                                                    </label>
-                                                    <Password id="password" {...input} toggleMask className={classNames('w-full mb-5', { 'p-invalid': isFormFieldValid(meta) })} inputClassName="w-full p-3 md:w-30rem" feedback={false} />
-                                                    {getFormErrorMessage(meta)}
-                                                </>
-                                            )}
-                                        />
+                                            <Field
+                                                name="password"
+                                                render={({ input, meta }) => (
+                                                    <>
+                                                        <label htmlFor="password" className={classNames('block text-900 font-medium text-xl mb-2', { 'p-error': isFormFieldValid(meta) })}>
+                                                            {t('Password')}
+                                                        </label>
+                                                        <Password id="password" {...input} toggleMask className={classNames('w-full mb-5', { 'p-invalid': isFormFieldValid(meta) })} inputClassName="w-full p-3 md:w-30rem" feedback={false} />
+                                                        {getFormErrorMessage(meta)}
+                                                    </>
+                                                )}
+                                            />
 
-                                        <div className="flex align-items-center justify-content-between mb-5 gap-5">
-                                            <div className="flex align-items-center">
-                                                <Checkbox inputId="rememberme1" checked={checked} onChange={(e) => setChecked(e.checked ?? false)} className="mr-2"></Checkbox>
-                                                <label htmlFor="rememberme1">Ghi nhớ</label>
+                                            <div className="flex align-items-center justify-content-between mb-5 gap-5">
+                                                <div className="flex align-items-center">
+                                                    <Checkbox inputId="rememberme1" checked={checked} onChange={(e) => setChecked(e.checked ?? false)} className="mr-2"></Checkbox>
+                                                    <label htmlFor="rememberme1">{t('Remember Password')}</label>
+                                                </div>
+                                                <a className="font-medium no-underline ml-2 text-right cursor-pointer" style={{ color: 'var(--primary-color)' }}>
+                                                    {t('Forgot Password?')}
+                                                </a>
                                             </div>
-                                            <a className="font-medium no-underline ml-2 text-right cursor-pointer" style={{ color: 'var(--primary-color)' }}>
-                                                Quên mật khẩu?
-                                            </a>
+                                            <GenericButton type="submit" label={t('Login')} className="w-full p-3 text-xl" />
                                         </div>
-                                        <GenericButton type="submit" label="Đăng nhập" className="w-full p-3 text-xl" />
-                                    </div>
-                                </form>
-                            )}
-                        />
+                                    </form>
+                                )}
+                            />
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </ClientOnly>
     );
 };
 
