@@ -1,3 +1,4 @@
+// File: frontend/app/%28main%29/camera/page.tsx
 'use client';
 import EntityPageTemplate from '@/layout/components/pages/EntityPageTemplate';
 import { useTranslation } from 'react-i18next';

@@ -1,3 +1,4 @@
+// File: frontend/app/%28main%29/video_lastest/page.tsx
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
 import { DataTable } from 'primereact/datatable';
@@ -21,8 +22,6 @@ import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
 import '../../../styles/layout/layout.scss';
-
-import { SearchSection } from '../../../layout/components/pages/FormData';
 
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
