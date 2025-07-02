@@ -132,6 +132,14 @@ export class PersonService {
     return person;
   };
 
+  getPersonDropdown = async () => {
+    const persons = await this.personRepository.findAll({}, 1, 1000000);
+    return persons.map(person => ({
+      _id: person._id,
+      person_display: `${person.person_code} - ${person.full_name}`,
+    }));
+  };
+
   createPerson = async (userId: any, personData: z.infer<typeof CreatePersonSchema>) => {
     const { person_code, birth_date, position_id, email, phone_number } = personData;
 

@@ -43,6 +43,15 @@ export class PersonController {
             success: true,
         });
     };
+
+    getPersonDropdown = async (req: Request, res: Response): Promise<void> => {
+        const persons = await this.personService.getPersonDropdown();
+
+        res.status(200).json({
+            data: persons,
+            success: true,
+        });
+    };
     
     createPerson = async (req: Request, res: Response): Promise<void> => {
         const userId = req.userData ? req.userData.userId : null;
