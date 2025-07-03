@@ -43,7 +43,7 @@ const AppMenu = () => {
                 { label: `${t('Abnormal Settings')}`, icon: 'pi pi-fw pi-sliders-h', to: '/abnormal_settings' },
                 { label: `${t('Position List')}`, icon: 'pi pi-fw pi-id-card', to: '/position' },
                 { label: `${t('Video List')}`, icon: 'pi pi-fw pi-play', to: '/video_lastest' },
-                // { label: `${t('Video Testing')}`, icon: 'pi pi-fw pi-play', to: '/video_lastest/new_page' },
+                { label: `${t('Users Management')}`, icon: 'pi pi-fw pi-user', to: '/users' },
 
                 // ...[
                 //     { label: `${t('Truy vấn và thống kê lịch sử')}`, icon: 'pi pi-fw pi-file', to: '/query_history' },

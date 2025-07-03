@@ -42,8 +42,8 @@ const AccountInfo = () => {
             <div className="card">
                 <div style={{ maxWidth: '800px', margin: 'auto', padding: '20px' }}>
                     <div style={{ marginBottom: '20px', textAlign: 'center' }}>
-                        <img
-                            src={avatar || ''}
+                        {avatar && <img
+                            src={avatar}
                             alt="Avatar"
                             style={{
                                 width: '100px',
@@ -52,7 +52,7 @@ const AccountInfo = () => {
                                 objectFit: 'cover',
                                 marginBottom: '10px'
                             }}
-                        />
+                        />}
                         <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold' }}>{t('Personal Profile')}</h2>
                         <p style={{ margin: 0, color: '#666' }}>{t('Update your account information')}</p>
                     </div>
@@ -68,7 +68,7 @@ const AccountInfo = () => {
 
                         <InputText name="role" value={t('Technician')} type="text" onChange={handleChange} readOnly />
 
-                        <Dropdown value={genderValue} onChange={(e) => setGenderValue(e.value)} options={genders} placeholder={t('Gender')} />
+                        <Dropdown value={genderValue} onChange={(e) => setGenderValue(e.value)} options={genders} placeholder={t('Choose Gender')} />
 
                         <h6>{t('Contact Information')}</h6>
                         <span className="p-float-label">
