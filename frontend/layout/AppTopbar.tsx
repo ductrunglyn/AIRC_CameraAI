@@ -31,6 +31,11 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
         topbarmenubutton: topbarmenubuttonRef.current
     }));
 
+    const user = JSON.parse(localStorage.getItem('user') ?? '{}');
+    const userRole = user?.detail_user?.role || t('Technician');
+    const userName = user?.detail_user?.name || '';
+    const displayName = userName ? `${userName} (${userRole})` : userRole;
+
     return (
         <>
             <BlockUI blocked={isLoggingOut} fullScreen template={<ProgressSpinner strokeWidth="4" style={{ width: '50px', height: '50px' }} />} />
@@ -50,15 +55,16 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
 
                 <div ref={topbarmenuRef} className={classNames('layout-topbar-menu', { 'layout-topbar-menu-mobile-active': layoutState.profileSidebarVisible })}>
                     <ChangeLangMenu buttonClassName="p-link layout-topbar-button" />
-                    <button type="button" className="p-link layout-topbar-button">
+                    {/* <button type="button" className="p-link layout-topbar-button">
                         <i className="pi pi-calendar"></i>
                         <span>{t('Calendar')}</span>
-                    </button>
-                    <button type="button" className="p-link layout-topbar-button" onClick={toggleMenu}>
+                    </button> */}
+                    <span className="p-link layout-topbar-button username" onClick={toggleMenu}>
                         <i className="pi pi-user"></i>
-                        <span>{t('Profile')}</span>
-                        {isOpen && <UserMenu setIsLoggingOut={setIsLoggingOut}/>}
-                    </button>
+                        {/* <span>{displayName}</span> */}
+                        {isOpen && <UserMenu setIsLoggingOut={setIsLoggingOut} />}
+                        {displayName}
+                    </span>
                     {/* <Link href="/setting">
                     <button type="button" className="p-link layout-topbar-button">
                         <i className="pi pi-cog"></i>
@@ -67,6 +73,14 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
                 </Link> */}
                 </div>
             </div>
+            <style jsx>{`
+                .username {
+                    white-space: nowrap !important;
+                    width: 100%;
+                    justify-content: space-between;
+                    gap: 0.5rem;
+                }
+            `}</style>
         </>
     );
 });
