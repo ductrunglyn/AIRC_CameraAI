@@ -53,6 +53,8 @@ interface SearchSectionProps<T> {
     openEditDialog: () => void;
     getAll: () => void;
     t?: (key: string) => string;
+    noAdd?: boolean;
+    components?: React.ReactNode[];
 }
 
 interface SaveDialogProps<T> {
@@ -68,7 +70,7 @@ interface SaveDialogProps<T> {
     saving?: boolean;
 }
 
-function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeywords, setSearchKeywords, onSearch, openEditDialog, getAll, t = (key: string) => key }: SearchSectionProps<T>) {
+function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeywords, setSearchKeywords, onSearch, openEditDialog, getAll, t = (key: string) => key, noAdd, components }: SearchSectionProps<T>) {
     const searchTriggerRef = useRef(false);
     useEffect(() => {
         if (searchTriggerRef.current === true) {
@@ -86,6 +88,7 @@ function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeyw
     return (
         <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
             <div className="grid p-fluid">
+                {components && components.map((component) => component)}
                 {searchConfig.map((config, index) => {
                     const kw = config.key as keyof T;
                     const value = searchKeywords[kw];
@@ -174,7 +177,7 @@ function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeyw
                     );
                 })}
             </div>
-            <SearchButtons label={label} openEditDialog={openEditDialog} getAll={getAll} onSearch={onSearch} t={t} />
+            <SearchButtons noAdd={noAdd} label={label} openEditDialog={openEditDialog} getAll={getAll} onSearch={onSearch} t={t} />
         </div>
     );
 }

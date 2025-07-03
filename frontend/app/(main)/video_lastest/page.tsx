@@ -1,6 +1,14 @@
 // File: frontend/app/%28main%29/video_lastest/page.tsx
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
+import { Toast } from 'primereact/toast';
+import { useTranslation } from 'react-i18next';
+
+import { EntityTable } from '@/layout/components/pages/EntityTable';
+import { SearchSection, SaveDialog } from '@/layout/components/pages/FormData';
+import { useCrud } from '@/layout/hooks/useCrud';
+import { useQuery } from '@tanstack/react-query';
+
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
@@ -8,13 +16,13 @@ import { Dialog } from 'primereact/dialog';
 import { Card } from 'primereact/card';
 import { Paginator } from 'primereact/paginator';
 import { Tag } from 'primereact/tag';
-import { Toast } from 'primereact/toast';
 import axios from 'axios';
 import { format, set } from 'date-fns';
 import { Dropdown } from 'primereact/dropdown';
 import { MultiSelect } from 'primereact/multiselect';
-import { useTranslation } from 'react-i18next';
 import { AutoComplete } from 'primereact/autocomplete';
+import { Calendar } from 'primereact/calendar';
+import { formatMatchPreview } from '@/layout/utils/highlightUtils';
 
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
@@ -22,8 +30,6 @@ import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
 import '../../../styles/layout/layout.scss';
-
-const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 // Define labels for behaviors
 const LABELS_ACTION = {
@@ -75,7 +81,7 @@ interface Camera {
     camera_display: string;
 }
 
-interface VideoData {
+interface Video {
     _id: string;
     video_code: string;
     video_url: string | null;
@@ -92,29 +98,33 @@ interface ApiResponse {
     limit: number;
     total: number;
     pages: number;
-    data: VideoData[];
+    data: Video[];
     success: boolean;
 }
 
-const VideoManagement = () => {
-    const [videos, setVideos] = useState<VideoData[]>([]);
-    const [searchKeywords, setSearchKeywords] = useState<Partial<VideoData>>({});
+const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+function VideoManagement() {
+    const { t } = useTranslation();
+    // const [videos, setVideos] = useState<Video[]>([]);
+    const [searchKeywords, setSearchKeywords] = useState<Partial<Video>>({});
     const [personMap, setPersonMap] = useState<Record<string, Person>>({});
-    const [loading, setLoading] = useState<boolean>(true);
-    const [totalRecords, setTotalRecords] = useState<number>(0);
+    // const [loading, setLoading] = useState<boolean>(true);
+    // const [totalRecords, setTotalRecords] = useState<number>(0);
     const [currentPage, setCurrentPage] = useState<number>(0);
     const [rowsPerPage, setRowsPerPage] = useState<number>(10);
-    const [selectedVideo, setSelectedVideo] = useState<VideoData | null>(null);
+    const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
     const [displayVideoDialog, setDisplayVideoDialog] = useState<boolean>(false);
     const [displayVideoPlayerDialog, setDisplayVideoPlayerDialog] = useState<boolean>(false);
     const toast = useRef<any>(null);
     const [isEditing, setIsEditing] = useState<boolean>(false);
-    const [editedVideo, setEditedVideo] = useState<VideoData | null>(null);
-    const [availablePeople, setAvailablePeople] = useState<Person[]>([]);
+    const [editedVideo, setEditedVideo] = useState<Video | null>(null);
+    // const [availablePeople, setAvailablePeople] = useState<Person[]>([]);
     const [selectedPeople, setSelectedPeople] = useState<Person[]>([]);
-    const [availableCameras, setAvailableCameras] = useState<Camera[]>([]);
+    // const [availableCameras, setAvailableCameras] = useState<Camera[]>([]);
     const [selectedCamera, setSelectedCamera] = useState<Camera | null>(null);
-    const [loadingPeople, setLoadingPeople] = useState<boolean>(false);
+    // const [loadingPeople, setLoadingPeople] = useState<boolean>(false);
+    const [appearancesVideoID, setAppearancesVideoID] = useState<string>('');
     const [personAppearances, setPersonAppearances] = useState<PersonAppearance[]>([]);
     const [editingAppearance, setEditingAppearance] = useState<PersonAppearance | null>(null);
     const [editingPerson, setEditingPerson] = useState<Person | null>(null);
@@ -122,19 +132,37 @@ const VideoManagement = () => {
     const [selectedBehaviors, setSelectedBehaviors] = useState<string[]>([]);
     const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
-    const [videoToDelete, setVideoToDelete] = useState<VideoData | null>(null);
-    const [videoCodeSuggestions, setVideoCodeSuggestions] = useState<string[]>([]);
-    const { t } = useTranslation();
+    const [videoToDelete, setVideoToDelete] = useState<Video | null>(null);
+    const [videoCodeSuggestions, setVideoCodeSuggestions] = useState<any[]>([]);
+    const [searchInputs, setSearchInputs] = useState<Partial<Video>>({});
+    const [videoCodeQuery, setVideoCodeQuery] = useState<string>('');
 
-    const fields = [
-        { key: 'camera.camera_display', label: t('Camera'), type: 'text' },
-        { key: 'camera.location.location_display', label: t('Location'), type: 'text' }
-        // { key: 'start_time', label: t('Start Time'), type: 'text' },
-        // { key: 'end_time', label: t('End Time'), type : 'text' },
-        // { key: 'duration', label: t('Duration') },
-        // { key: 'people', label: t('People') },
-        // { key: 'status', label: t('Status') },
-    ];
+    const LABEL = `${t('Video')}`;
+    const TITLE = `${t('Video Management System')}`;
+    const ENDPOINT = 'videos';
+
+    const crudOptions = {
+        label: LABEL,
+        endpoint: ENDPOINT,
+        toastRef: toast,
+        successMessage: {
+            read: `${t(`${LABEL}s`)} ${t('fetched successfully')}`,
+            create: `${LABEL} ${t('added successfully')}`,
+            update: `${LABEL} ${t('updated successfully')}`,
+            delete: `${LABEL} ${t('deleted successfully')}`
+        },
+        errorMessage: {
+            read: `${t('Failed to fetch')} ${t(`${LABEL}s`)}`,
+            create: `${t('Failed to add')} ${t(LABEL)}`,
+            update: `${t('Failed to update')} ${t(LABEL)}`,
+            delete: `${t('Failed to delete')} ${t(LABEL)}`
+        },
+        foreignKeys: [],
+        page: currentPage,
+        limit: rowsPerPage,
+        keywords: searchKeywords
+    };
+    const { data, loading, totalRecords, refetch, saveData, deleteData, saving, deleting } = useCrud<Video>(crudOptions);
 
     // Prepare behaviors for dropdown
     const behaviorOptions = Object.values(LABELS_ACTION).map((label) => ({
@@ -143,44 +171,12 @@ const VideoManagement = () => {
     }));
 
     useEffect(() => {
-        fetchVideos(currentPage + 1, rowsPerPage);
+        refetch();
     }, [currentPage, rowsPerPage]);
 
     useEffect(() => {
-        fetchPeople();
+        refetchPeople();
     }, []);
-
-    const fetchVideos = async (page: number, limit: number, keywords?: Partial<VideoData>) => {
-        try {
-            setLoading(true);
-            let url = `${NEXT_PUBLIC_API_BASE_URL}/videos?page=${page}&limit=${limit}`;
-            if (keywords) {
-                Object.entries(keywords).forEach(([key, value]) => {
-                    if (value !== undefined && value !== '') {
-                        url += `&${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`;
-                    }
-                });
-            }
-            const response = await axios.get<ApiResponse>(url);
-
-            if (response.data.success) {
-                setVideos(response.data.data);
-                setTotalRecords(response.data.total);
-            } else {
-                throw new Error('Cannot fetch videos');
-            }
-        } catch (error) {
-            toast.current.show({
-                severity: 'error',
-                summary: t('Error'),
-                detail: t('Cannot fetch videos'),
-                life: 3000
-            });
-            console.error('Error while fetching videos:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const onPageChange = (event: { page: number; rows: number }) => {
         setCurrentPage(event.page);
@@ -195,7 +191,7 @@ const VideoManagement = () => {
         }
     };
 
-    const durationTemplate = (rowData: VideoData) => {
+    const durationTemplate = (rowData: Video) => {
         if (!rowData.start_time || !rowData.end_time) {
             return <span>{t('N/A')}</span>;
         }
@@ -211,7 +207,7 @@ const VideoManagement = () => {
         return <span>{seconds} sec(s)</span>;
     };
 
-    const statusTemplate = (rowData: VideoData) => {
+    const statusTemplate = (rowData: Video) => {
         if (rowData.video_url) {
             return <Tag severity="success" value={t('Available')} />;
         } else {
@@ -219,7 +215,7 @@ const VideoManagement = () => {
         }
     };
 
-    const peopleTemplate = (rowData: VideoData) => {
+    const peopleTemplate = (rowData: Video) => {
         if (!rowData.person_ids || rowData.person_ids.length === 0) {
             return <span>{t('No people found')}</span>;
         }
@@ -236,7 +232,7 @@ const VideoManagement = () => {
         );
     };
 
-    const actionTemplate = (rowData: VideoData) => {
+    const actionTemplate = (rowData: Video) => {
         return (
             <div className="flex justify-content-center">
                 <Button icon="pi pi-video" rounded text disabled={!rowData.video_url} onClick={() => openVideoPlayerDialog(rowData)} tooltip={t('Watch')} />
@@ -257,12 +253,11 @@ const VideoManagement = () => {
     };
 
     const fetchPeople = async () => {
+        let peopleArray: Person[] = [];
         try {
-            setLoadingPeople(true);
             const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/people`);
             if (response.data.success) {
-                const peopleArray: Person[] = response.data.data;
-                setAvailablePeople(peopleArray);
+                peopleArray = response.data.data;
                 const map: Record<string, Person> = {};
                 peopleArray.forEach((p) => (map[p._id] = p));
                 setPersonMap(map);
@@ -275,10 +270,20 @@ const VideoManagement = () => {
                 detail: t('Cannot fetch people'),
                 life: 3000
             });
-        } finally {
-            setLoadingPeople(false);
         }
+        return peopleArray;
     };
+
+    const {
+        data: peopleData,
+        isLoading: loadingPeople,
+        error: peopleError,
+        refetch: refetchPeople
+    } = useQuery({
+        queryKey: ['people'],
+        queryFn: fetchPeople,
+        staleTime: 3 * 60 * 1000
+    });
 
     const fetchCameras = async () => {
         try {
@@ -288,7 +293,8 @@ const VideoManagement = () => {
                     ...camera,
                     camera_id: camera.camera_code
                 }));
-                setAvailableCameras(cameras);
+                // setAvailableCameras(cameras);
+                return cameras;
             }
         } catch (error) {
             console.error('Error fetching cameras:', error);
@@ -301,20 +307,52 @@ const VideoManagement = () => {
         }
     };
 
-    const openVideoDialog = async (video: VideoData) => {
+    const {
+        data: camerasData,
+        isLoading: loadingCameras,
+        error: camerasError,
+        refetch: refetchCameras
+    } = useQuery({
+        queryKey: ['cameras'],
+        queryFn: fetchCameras,
+        staleTime: 3 * 60 * 1000
+    });
+
+    const fetchPersonAppearances = async () => {
+        try {
+            const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances?video_id=${appearancesVideoID}`);
+            if (response.data.success) {
+                setPersonAppearances(response.data.data);
+                return response.data.data;
+            }
+        } catch (error) {
+            console.error('Error fetching person appearances:', error);
+            toast.current.show({
+                severity: 'error',
+                summary: t('Error'),
+                detail: t('Cannot fetch person appearances'),
+                life: 3000
+            });
+        }
+    }
+
+    const { data: personAppearancesData, isLoading: loadingAppearances, error: appearancesError, refetch: refetchPersonAppearances } = useQuery({
+        queryKey: [appearancesVideoID, 'person-appearances'],
+        queryFn: fetchPersonAppearances,
+        staleTime: 3 * 60 * 1000
+    });
+
+    const openVideoDialog = async (video: Video) => {
         setSelectedVideo(video);
         setEditedVideo({ ...video });
         setSelectedPeople(video.person_ids?.map((id) => personMap[id]).filter(Boolean));
         setSelectedCamera(video.camera);
         setIsEditing(false);
-        fetchPeople();
-        fetchCameras();
+        refetchPeople();
+        refetchCameras();
 
         try {
-            const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances?video_id=${video._id}`);
-            if (response.data.success) {
-                setPersonAppearances(response.data.data);
-            }
+            setAppearancesVideoID(video._id);
         } catch (err) {
             console.error('Failed to fetch appearances:', err);
         }
@@ -327,7 +365,7 @@ const VideoManagement = () => {
         setDisplayVideoDialog(false);
     };
 
-    const openVideoPlayerDialog = (video: VideoData) => {
+    const openVideoPlayerDialog = (video: Video) => {
         setSelectedVideo(video);
         setDisplayVideoPlayerDialog(true);
     };
@@ -336,6 +374,7 @@ const VideoManagement = () => {
         setSelectedVideo(null);
         setDisplayVideoPlayerDialog(false);
     };
+
 
     const handleUpdate = async () => {
         if (!editedVideo) return;
@@ -365,7 +404,7 @@ const VideoManagement = () => {
                     life: 3000
                 });
                 setIsEditing(false);
-                fetchVideos(currentPage + 1, rowsPerPage);
+                refetch();
             }
         } catch (error) {
             console.error('Error updating video:', error);
@@ -377,6 +416,14 @@ const VideoManagement = () => {
             });
         }
     };
+
+    // const handleSave = async () => {
+    //     const success = await saveData(editedVideo ?? {});
+    //     if (success) {
+    //         hideEditDialog();
+    //     }
+    //     setFormData({});
+    // }
 
     const openPersonEditDialog = (appearance: PersonAppearance) => {
         setEditingAppearance(appearance);
@@ -484,7 +531,7 @@ const VideoManagement = () => {
                                     <div className="field">
                                         <label className="font-bold">{t('Camera')}:</label>
                                         {isEditing ? (
-                                            <Dropdown value={selectedCamera} options={availableCameras} onChange={(e) => setSelectedCamera(e.value)} optionLabel="camera_id" placeholder={t('Choose a camera')} className="w-full" />
+                                            <Dropdown value={selectedCamera} options={camerasData} onChange={(e) => setSelectedCamera(e.value)} optionLabel="camera_id" placeholder={t('Choose a camera')} className="w-full" />
                                         ) : (
                                             <div>
                                                 {selectedVideo.camera.camera_id} ({selectedVideo.camera.location.location_display})
@@ -525,7 +572,7 @@ const VideoManagement = () => {
                                     <h4>{t('Appearances List')}</h4>
                                     {isEditing ? (
                                         <div className="mb-3">
-                                            <MultiSelect value={selectedPeople} options={availablePeople} onChange={(e) => setSelectedPeople(e.value)} optionLabel="full_name" placeholder={t('Choose people')} filter className="w-full" />
+                                            <MultiSelect value={selectedPeople} options={peopleData} onChange={(e) => setSelectedPeople(e.value)} optionLabel="full_name" placeholder={t('Choose people')} filter className="w-full" />
                                         </div>
                                     ) : null}
                                     <DataTable value={personAppearances} stripedRows showGridlines size="small" emptyMessage={t('No Appearances Found in Video')} scrollable scrollHeight="400px">
@@ -591,34 +638,11 @@ const VideoManagement = () => {
     };
 
     const handleDeleteVideo = async () => {
-        if (!videoToDelete) return;
-
-        try {
-            const response = await axios.delete(`${NEXT_PUBLIC_API_BASE_URL}/videos/${videoToDelete._id}`);
-
-            if (response.data.success) {
-                toast.current.show({
-                    severity: 'success',
-                    summary: t('Success'),
-                    detail: t('Video deleted successfully'),
-                    life: 3000
-                });
-                fetchVideos(currentPage + 1, rowsPerPage);
-            } else {
-                throw new Error('Cannot delete video');
-            }
-        } catch (error) {
-            console.error('Error deleting video:', error);
-            toast.current.show({
-                severity: 'error',
-                summary: t('Error'),
-                detail: t('Cannot delete video'),
-                life: 3000
-            });
-        } finally {
+        const success = await deleteData(videoToDelete?._id || '');
+        if (success) {
             setDisplayDeleteDialog(false);
-            setVideoToDelete(null);
         }
+        setVideoToDelete(null);
     };
 
     const renderDeleteDialog = () => {
@@ -657,61 +681,135 @@ const VideoManagement = () => {
         );
     };
 
-    // const onSearch = () => {
-    //     setCurrentPage(0);
-    //     fetchData(1, rowsPerPage, searchKeywords);
-    // };
+    const cols = [
+        { field: 'video_code', header: t('Video Code'), style: { minWidth: '5rem' } },
+        { field: 'camera.location.location_display', header: 'Location', style: { minWidth: '10rem' } },
+        { field: 'camera.camera_display', header: 'Camera', style: { minWidth: '10rem' } },
+        { field: 'start_time', header: 'Start Time', sortable: true, style: { minWidth: '10rem' }, body: (rowData: Video) => format(new Date(rowData.start_time), 'dd/MM/yyyy HH:mm:ss') },
+        { header: 'Duration', sortable: true, style: { minWidth: '10rem' }, body: durationTemplate },
+        { header: 'Appearances', style: { minWidth: '10rem' }, body: peopleTemplate },
+        { header: 'Status', style: { minWidth: '10rem' }, body: statusTemplate }
+    ];
 
-    // const getAll = () => {
-    //     setCurrentPage(0);
-    //     fetchData(1, rowsPerPage, {});
-    //     setSearchKeywords({});
-    // };
+    const fields = [
+        { key: 'camera_id' as keyof Video, label: t('Camera'), type: 'foreignkey', endpoint: 'cameras', displayField: 'camera_display', searchClassNames: ['col-6'] },
+        { key: 'location_id' as keyof Video, label: t('Location'), type: 'foreignkey', endpoint: 'locations', displayField: 'location_display', searchClassNames: ['col-6'] }
+    ];
+
+    const getAll = () => {
+        setCurrentPage(1);
+        setSearchInputs({});
+        setSearchKeywords({});
+    };
+
+    const onSearch = () => {
+        setCurrentPage(1);
+        setSearchKeywords({ ...searchInputs });
+    };
 
     return (
         <div className="main-layout">
             <Toast ref={toast} />
 
-            <h1 className="text-3xl font-bold mb-4">{t('Video Management System')}</h1>
-            {/* <SearchSection label={'Video'} endpoint={'videos'} searchConfig={fields} searchKeywords={searchKeywords} setSearchKeywords={setSearchKeywords} onSearch={onSearch} no_add={true} getAll={getAll} t={t} /> */}
-            <div className="card mb-3">
-                <div className="grid p-fluid">
-                    <div className="col-4">
+            <h1 className="text-3xl font-bold mb-4">{TITLE}</h1>
+            <SearchSection
+                noAdd={true}
+                label={'Video'}
+                endpoint={'videos'}
+                openEditDialog={() => {}}
+                searchConfig={fields}
+                searchKeywords={searchInputs}
+                setSearchKeywords={setSearchInputs}
+                onSearch={onSearch}
+                getAll={getAll}
+                t={t}
+                components={[
+                    <div className="col-6" key="video_code">
                         <label>{t('Video Code')}</label>
                         <AutoComplete
-                            value={searchKeywords.video_code || ''}
+                            value={searchInputs.video_code || ''}
                             suggestions={videoCodeSuggestions}
                             completeMethod={(e) => {
                                 const q = e.query.toLowerCase();
-                                const filtered = videos.filter((v) => v.video_code.toLowerCase().includes(q)).map((v) => v.video_code);
+                                setVideoCodeQuery(e.query);
+                                const filtered = data.filter((v) => v.video_code.toLowerCase().includes(q)).map((v) => v.video_code);
                                 setVideoCodeSuggestions(filtered);
                             }}
-                            onChange={(e) => setSearchKeywords({ ...searchKeywords, video_code: e.value })}
+                            onChange={(e) => setSearchInputs({ ...searchInputs, video_code: e.value })}
                             onSelect={(e) => {
-                                const nextKeywords = { ...searchKeywords, video_code: e.value };
+                                const nextKeywords = { ...searchInputs, video_code: e.value };
                                 setSearchKeywords(nextKeywords);
-                                fetchVideos(1, rowsPerPage, nextKeywords);
+                                refetch();
                             }}
                             placeholder={t('Search by Video Code')}
+                            itemTemplate={(item) => (
+                                <span
+                                    dangerouslySetInnerHTML={{
+                                        __html: formatMatchPreview(item, videoCodeQuery)
+                                    }}
+                                />
+                            )}
+                        />
+                    </div>,
+                    <div className="col-6" key="people">
+                        <label>{t('People')}</label>
+                        <MultiSelect
+                            value={searchInputs.person_ids || []}
+                            options={(peopleData ?? []).map((p) => ({ label: p.full_name, value: p._id }))}
+                            onChange={(e) => setSearchInputs({ ...searchInputs, person_ids: e.value as string[] })}
+                            placeholder={t('Select People')}
+                            filter
+                            display="chip"
+                            className="w-full"
+                            onKeyDown={(e) => e.key === 'Enter' && onSearch()}
+                        />
+                    </div>,
+                    // ----- precise Start Time -----
+                    <div className="col-6" key="start">
+                        <label>{t('Start Time')}</label>
+                        <Calendar
+                            value={searchInputs.start_time ? new Date(searchInputs.start_time) : null}
+                            onChange={(e) =>
+                                setSearchInputs({
+                                    ...searchInputs,
+                                    start_time: (e.value as Date).toISOString()
+                                })
+                            }
+                            showIcon
+                            showTime
+                            hourFormat="24"
+                            showSeconds
+                            dateFormat="dd/mm/yy"
+                            placeholder={t('Select start time')}
+                            className="w-full"
+                        />
+                    </div>,
+
+                    // ----- precise End Time -----
+                    <div className="col-6" key="end">
+                        <label>{t('End Time')}</label>
+                        <Calendar
+                            value={searchInputs.end_time ? new Date(searchInputs.end_time) : null}
+                            onChange={(e) =>
+                                setSearchInputs({
+                                    ...searchInputs,
+                                    end_time: (e.value as Date).toISOString()
+                                })
+                            }
+                            showIcon
+                            showTime
+                            hourFormat="24"
+                            showSeconds
+                            dateFormat="dd/mm/yy"
+                            placeholder={t('Select end time')}
+                            className="w-full"
                         />
                     </div>
-                    <div className="col-4 flex justify-content-end items-end gap-2 mt-4 ml-auto">
-                        <Button
-                            label={t('Clear Filters')}
-                            className="p-button-secondary mr-2 px-4 py-1"
-                            icon="pi pi-filter-slash"
-                            onClick={() => {
-                                setSearchKeywords({});
-                                fetchVideos(1, rowsPerPage, {});
-                            }}
-                        />
-                        <Button label={t('Search')} className="p-button-success mr-2 px-4 py-1" icon="pi pi-search" onClick={() => fetchVideos(1, rowsPerPage, searchKeywords)} />
-                    </div>
-                </div>
-            </div>
+                ]}
+            />
 
             <div className="card">
-                <DataTable value={videos} loading={loading} responsiveLayout="scroll" emptyMessage={t('No videos found')} className="p-datatable-sm" showGridlines stripedRows>
+                <DataTable value={data} loading={loading} responsiveLayout="scroll" emptyMessage={t('No videos found')} className="p-datatable-sm" showGridlines stripedRows>
                     {/* <Column field="_id" header={t('ID')} /> */}
                     <Column field="video_code" header={t('Code')} />
                     <Column field="camera.camera_display" header={t('Camera')} style={{ minWidth: '7rem' }} />
@@ -722,8 +820,8 @@ const VideoManagement = () => {
                     <Column header={t('Duration')} body={durationTemplate} style={{ width: '120px' }} />
                     <Column header={t('Appearances')} body={peopleTemplate} style={{ minWidth: '200px' }} />
                     <Column header={t('Status')} body={statusTemplate} style={{ width: '120px', textAlign: 'center' }} />
-                    <Column field="created_at" header={t('Created At')} style={{ width: '12rem' }} body={(rowData: VideoData) => formatDateTime((rowData as any).created_at)} />
-                    <Column field="updated_at" header={t('Updated At')} style={{ width: '12rem' }} body={(rowData: VideoData) => formatDateTime((rowData as any).updated_at)} />
+                    <Column field="created_at" header={t('Created At')} style={{ width: '12rem' }} body={(rowData: Video) => formatDateTime((rowData as any).created_at)} />
+                    <Column field="updated_at" header={t('Updated At')} style={{ width: '12rem' }} body={(rowData: Video) => formatDateTime((rowData as any).updated_at)} />
                     <Column header={t('Actions')} body={actionTemplate} style={{ width: '150px', textAlign: 'center' }} />
                 </DataTable>
 
@@ -745,6 +843,6 @@ const VideoManagement = () => {
             {renderDeleteDialog()}
         </div>
     );
-};
+}
 
 export default VideoManagement;
