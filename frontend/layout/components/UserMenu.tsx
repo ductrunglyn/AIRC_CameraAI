@@ -16,7 +16,7 @@ const UserMenu = ({ setIsLoggingOut }: UserMenuProps) => {
     const handleLogout = async () => {
         setIsLoggingOut(true);
         try {
-            // 3️⃣ Chuyển hướng đến trang login
+            // Chuyển hướng đến trang guest
             router.push('/guest');
             // Gọi API logout
             await logout();
