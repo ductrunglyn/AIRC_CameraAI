@@ -8,6 +8,7 @@ const axios = require('axios');
 const path = require('path');
 const { Command } = require('commander');
 const { available_languages } = require('../../config/lang.config.js');
+const { translate } = require('@vitalets/google-translate-api'); // Using Google Translate API for translation
 
 const EN_PATH = path.join(__dirname, 'en/translation.json');
 const VI_PATH = path.join(__dirname, 'vi/translation.json');
@@ -15,14 +16,14 @@ const API_URL = 'http://localhost:5000/translate';
 
 const delay = (ms: number) => new Promise((res) => setTimeout(res, ms));
 
-async function translateLibre(text: string, from?: string, lang?: string): Promise<string> {
+async function translateLibre(text: string, from?: string, to?: string): Promise<string> {
     try {
         const res = await axios.post(
             API_URL,
             {
                 q: text,
                 source: from || 'auto',
-                target: lang || 'vi',
+                target: to || 'vi',
                 format: 'text'
             },
             {
@@ -32,11 +33,21 @@ async function translateLibre(text: string, from?: string, lang?: string): Promi
         return res.data.translatedText;
     } catch (err) {
         console.error(`Error translating "${text}":`, (err as Error).message);
-        return text;
+        return '';
     }
 }
 
-async function add_missing_translation() {
+async function translateGoogle(text: string, from?: string, to?: string): Promise<string> {
+    try {
+        const res = await translate(text, { from: from || 'auto', to: to || 'vi' });
+        return res.text;
+    } catch (err) {
+        console.error(`Error translating "${text}":`, (err as Error).message);
+        return '';
+    }
+}
+
+async function add_missing_translation(mode: string = 'libre') {
     const en: Record<string, string> = JSON.parse(fs.readFileSync(EN_PATH, 'utf-8'));
     const vi: Record<string, string> = fs.existsSync(VI_PATH) ? JSON.parse(fs.readFileSync(VI_PATH, 'utf-8')) : {};
 
@@ -46,7 +57,12 @@ async function add_missing_translation() {
     console.log(`Found ${vi_untranslated.length} untranslated strings.`);
 
     for (const [key, _] of vi_untranslated) {
-        const translated = await translateLibre(key, 'en', 'vi');
+        let translated: string = '';
+        if (mode === 'google') {
+            translated = await translateGoogle(key, 'en', 'vi');
+        } else {
+            translated = await translateLibre(key, 'en', 'vi');
+        }
         output[key] = translated;
         console.log(`"${key}" → "${translated}"`);
         await delay(300); // Rate limit
@@ -86,7 +102,12 @@ async function add_missing_translation() {
 
         const untranslated = Object.entries(langData).filter(([key, _]) => !langData[key] || langData[key].trim() === '');
         for (const [key, _] of untranslated) {
-            const translated = await translateLibre(key, 'en', lang.code);
+            let translated: string = '';
+            if (mode === 'google') {
+                translated = await translateGoogle(key, 'en', lang.code);
+            } else {
+                translated = await translateLibre(key, 'en', lang.code);
+            }
             langData[key] = translated;
             console.log(`"${key}" → "${translated}"`);
             await delay(300); // Rate limit
@@ -235,7 +256,7 @@ const program = new Command();
 
 program.name('translate').description('Manage locale translations via CLI').version('1.0.0');
 
-program.command('add-missing').description('Add missing translations for all languages using LibreTranslate API').action(add_missing_translation);
+program.command('add-missing [mode]').description('Add missing translations for all languages using LibreTranslate API').action(add_missing_translation);
 
 program.command('export-all-keys <outputPath>').description('Export all EN keys to a DOCX file').action(exportAllKeysToDocx);
 
