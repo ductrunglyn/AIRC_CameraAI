@@ -45,4 +45,14 @@ personAppearanceRouter.post(
     asyncHandler(personAppearanceController.createManyAppearances)
 );
 
+personAppearanceRouter.put(
+    "/:id",
+    [
+        // authMiddleware,
+        // accessHistoryMiddleware,
+        // permissionMiddleware([Permissions.EDIT_SAMPLE_TYPE]),
+    ],
+    asyncHandler(personAppearanceController.updatePersonAppearance)
+);
+
 export default personAppearanceRouter;

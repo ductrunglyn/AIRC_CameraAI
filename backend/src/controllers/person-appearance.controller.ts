@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { PersonAppearanceService } from "../services/person-appearance.service";
 import { idSchema } from "../validation/objectid.validation";
 import NotFoundError from "../errors/not-found.error";
-import { CreatePersonAppearanceSchema } from "../validation/person-appearance.validation";
+import { CreatePersonAppearanceSchema, UpdatePersonAppearanceSchema } from '../validation/person-appearance.validation';
 
 export class PersonAppearanceController {
     private readonly personAppearanceService: PersonAppearanceService;
@@ -62,6 +62,24 @@ export class PersonAppearanceController {
             message: "Person appearance created successfully",
             success: true,
             data: results,
+        });
+    };
+
+    updatePersonAppearance = async (req: Request, res: Response) => {
+        const userId = req.userData ? req.userData.userId : null;
+        const { id } = idSchema.parse(req.params);
+        const updateData = UpdatePersonAppearanceSchema.parse(req.body);
+
+        const personAppearance = await this.personAppearanceService.updatePersonAppearance(userId, id, updateData);
+
+        if (!personAppearance) {
+            throw new NotFoundError(`Person appearance not found`);
+        }
+
+        res.status(200).json({
+            message: "Person appearance updated successfully",
+            success: true,
+            data: personAppearance,
         });
     };
 }

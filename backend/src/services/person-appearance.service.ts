@@ -12,7 +12,7 @@ import { z } from "zod";
 import { Types } from "mongoose";
 import BadRequestError from "../errors/bad-request.error";
 import { PersonAppearanceRepository } from "../repositories/person-appearance.repository";
-import { CreatePersonAppearanceSchema } from "../validation/person-appearance.validation";
+import { CreatePersonAppearanceSchema, UpdatePersonAppearanceSchema } from "../validation/person-appearance.validation";
 import { IAppearance } from "../interfaces/person-appearance.interface";
 
 export class PersonAppearanceService {
@@ -109,6 +109,14 @@ export class PersonAppearanceService {
     
         return results;
       }
+
+  updatePersonAppearance = async (userId: any, id: string, updateData: z.infer<typeof UpdatePersonAppearanceSchema>) => {
+
+      return await this.personAppearanceRepository.updateById(id, {
+          ...updateData,
+          updated_by: userId,
+      });;
+  }
 
     
 }
