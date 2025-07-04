@@ -42,3 +42,4 @@ package-lock.json
 /db/sessions/
 
 /backup/
+/public/locales/translated_docx/
