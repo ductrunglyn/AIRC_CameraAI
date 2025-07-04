@@ -19,7 +19,7 @@ const AccountInfo = () => {
             dob: currentUser.detail_user.birth_date ?? '',
             role: currentUser.detail_user.role ?? t('Technician')
         });
-        setGenderValue(formData.gender);
+        // setGenderValue(formData.gender);
     }, []);
 
     const { t } = useTranslation();
@@ -34,11 +34,15 @@ const AccountInfo = () => {
         phone: '',
         address: ''
     });
-    const genders = [`${t('Male')}`, `${t('Female')}`, `${t('Other')}`];
+    const genders = [
+        { label: `${t('Male')}`, value: 'Male' },
+        { label: `${t('Female')}`, value: 'Female' },
+        { label: `${t('Other')}`, value: 'Other' }
+    ];
     const currentUser = JSON.parse(localStorage.getItem('user') ?? '{}');
 
     const avatarSrc = currentUser.detail_user.avatar;
-    const [genderValue, setGenderValue] = useState<string>('');
+    // const [genderValue, setGenderValue] = useState<string>('');
 
     const handleChange = (e: { target: { name: any; value: any } }) => {
         const { name, value } = e.target;

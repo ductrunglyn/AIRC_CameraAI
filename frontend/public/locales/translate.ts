@@ -1,9 +1,12 @@
+#!/usr/bin/env ts-node
+
 const fs = require('fs');
 const fs_extra = require('fs-extra');
 const { Document: DocxDocument, Packer, Paragraph, TextRun } = require('docx');
 
 const axios = require('axios');
 const path = require('path');
+const { Command } = require('commander');
 const { available_languages } = require('../../config/lang.config.js');
 
 const EN_PATH = path.join(__dirname, 'en/translation.json');
@@ -53,11 +56,11 @@ async function add_missing_translation() {
     console.log('Vietnamese translation file updated.');
 
     const en_output = { ...en };
-    const en_untranslated = Object.entries(en).filter(([key, _]) => !en[key] || en[key].trim() === '');
+    const enUntranslated = Object.entries(en).filter(([key, _]) => !en[key] || en[key].trim() === '');
 
-    console.log(`Found ${en_untranslated.length} EN untranslated strings.`);
+    console.log(`Found ${enUntranslated.length} EN untranslated strings.`);
 
-    for (const [key, _] of en_untranslated) {
+    for (const [key, _] of enUntranslated) {
         // const translated = await translateLibre(key, 'vi', 'en');
         const translated = key;
         en_output[key] = translated;
@@ -89,8 +92,8 @@ async function add_missing_translation() {
             await delay(300); // Rate limit
         }
 
-        const en_untranslated = Object.entries(en).filter(([key, _]) => !langData[key] || langData[key].trim() === '');
-        for (const [key, _] of en_untranslated) {
+        const enUntranslated = Object.entries(en).filter(([key, _]) => !langData[key] || langData[key].trim() === '');
+        for (const [key, _] of enUntranslated) {
             const translated = await translateLibre(key, 'en', lang.code);
             langData[key] = translated;
             console.log(`"${key}" → "${translated}"`);
@@ -102,7 +105,7 @@ async function add_missing_translation() {
     });
 }
 
-async function exportKeysToDocx(outputPath: string) {
+async function exportAllKeysToDocx(outputPath: string) {
     const en: Record<string, string> = JSON.parse(fs.readFileSync(EN_PATH, 'utf-8'));
     const doc = new DocxDocument({
         sections: [
@@ -122,7 +125,43 @@ async function exportKeysToDocx(outputPath: string) {
     console.log(`✅ Exported keys to ${outputPath}`);
 }
 
-async function importTranslationsFromDocx(translationPath: string, targetLangCode: string) {
+async function exportMissingTranslationsToDocx(langCode: string, outputPath: string) {
+    const langDir = path.join(__dirname, langCode);
+    const langFile = path.join(langDir, 'translation.json');
+    if (!fs.existsSync(langFile)) {
+        console.warn(`❗ Translation file not found for ${langCode}: ${langFile}`);
+        return;
+    }
+
+    const translations: Record<string, string> = JSON.parse(fs.readFileSync(langFile, 'utf-8'));
+    const en: Record<string, string> = JSON.parse(fs.readFileSync(EN_PATH, 'utf-8'));
+
+    const missingTranslations = Object.entries(en).filter(([key, _]) => !translations[key] || translations[key].trim() === '');
+
+    if (missingTranslations.length === 0) {
+        console.log(`✅ No missing translations for ${langCode}`);
+        return;
+    }
+
+    const doc = new DocxDocument({
+        sections: [
+            {
+                children: missingTranslations.map(
+                    ([key, _]) =>
+                        new Paragraph({
+                            children: [new TextRun(key)]
+                        })
+                )
+            }
+        ]
+    });
+
+    const buffer = await Packer.toBuffer(doc);
+    fs_extra.writeFileSync(outputPath, buffer);
+    console.log(`✅ Exported missing translations for ${langCode} to ${outputPath}`);
+}
+
+async function importTranslationsFromDocx(translationPath: string, targetLangCode: string, mode: 'default' | 'override' | 'replace' = 'default') {
     const docxParser = await import('mammoth'); // docx to plain text
     const translation = await docxParser.extractRawText({ path: translationPath });
     const translationLines = translation.value
@@ -130,25 +169,42 @@ async function importTranslationsFromDocx(translationPath: string, targetLangCod
         .map((line) => line.trim())
         .filter((line) => line.length > 0);
     const en: Record<string, string> = JSON.parse(fs.readFileSync(EN_PATH, 'utf-8'));
-    const en_keys = Object.keys(en);
-    if (translationLines.length !== en_keys.length) {
-        console.warn(`⚠️ Mismatch: ${translationLines.length} translations vs ${en_keys.length} keys`);
+    const enKeys = Object.keys(en);
+    if (translationLines.length !== enKeys.length) {
+        console.warn(`⚠️ Mismatch: ${translationLines.length} translations vs ${enKeys.length} keys`);
         console.warn(`❗ Import translations for ${targetLangCode} failed.`);
         return;
     }
 
     const translationMap: Record<string, string> = {};
-    en_keys.forEach((key, index) => {
+    enKeys.forEach((key, index) => {
         translationMap[key] = translationLines[index] || '';
     });
     const langDir = path.join(__dirname, targetLangCode);
     const langFile = path.join(langDir, 'translation.json');
     if (!fs.existsSync(langDir)) fs.mkdirSync(langDir, { recursive: true });
-    fs.writeFileSync(langFile, JSON.stringify(translationMap, null, 2), 'utf-8');
-    console.log(`✅ Imported translations to ${langFile}`);
+    const currentTranslations: Record<string, string> = fs.existsSync(langFile) ? JSON.parse(fs.readFileSync(langFile, 'utf-8')) : {};
+    let merged: Record<string, string> = {};
+    if (mode === 'replace') {
+        // Replace all translations
+        merged = translationMap;
+    } else if (mode === 'override') {
+        // Override existing translations
+        merged = { ...currentTranslations, ...translationMap };
+    } else if (mode === 'default') {
+        // Default mode: only add new translations
+        merged = { ...currentTranslations };
+        for (const key of enKeys) {
+            if (!currentTranslations[key] || currentTranslations[key].trim() === '') {
+                merged[key] = translationMap[key];
+            }
+        }
+    }
+    fs.writeFileSync(langFile, JSON.stringify(merged, null, 2), 'utf-8');
+    console.log(`✅ Imported translations (${mode}) to ${langFile}`);
 }
 
-async function importAvailableTranslations() {
+async function importAvailableTranslations(mode: 'default' | 'override' | 'replace' = 'default') {
     available_languages.forEach(async (lang: { code: string; name: string; flag: string }) => {
         if (lang.code === 'en' || lang.code === 'vi') return; // Skip EN and VI
         const translationPath = path.join(__dirname, `translated_docx/${lang.code}.docx`);
@@ -157,7 +213,7 @@ async function importAvailableTranslations() {
             return;
         }
         try {
-            await importTranslationsFromDocx(translationPath, lang.code);
+            await importTranslationsFromDocx(translationPath, lang.code, mode);
         } catch (err) {
             console.error(`❗ Error importing translations for ${lang.code}:`, (err as Error).message);
         }
@@ -167,4 +223,21 @@ async function importAvailableTranslations() {
 // add_missing_translation(); // Add missing translations using LibreTranslate API
 // exportKeysToDocx(path.join(__dirname, 'translation_keys.docx')) // Export translation keys to DOCX file, then translate using GG Translate or other services
 // importTranslationsFromDocx(path.join(__dirname, 'translated_docx/az.docx'), 'az'); // Import translations from DOCX
-importAvailableTranslations(); // Import translations from available languages
+// importAvailableTranslations(); // Import translations from available languages
+
+// CLI Setup
+const program = new Command();
+
+program.name('translate').description('Manage locale translations via CLI').version('1.0.0');
+
+program.command('add-missing').description('Add missing translations for all languages using LibreTranslate API').action(add_missing_translation);
+
+program.command('export-all-keys <outputPath>').description('Export all EN keys to a DOCX file').action(exportAllKeysToDocx);
+
+program.command('export-missing-keys <langCode> <outputPath>').description('Export missing keys for a language to DOCX').action(exportMissingTranslationsToDocx);
+
+program.command('import-docx <file> <lang> [mode]').description('Import translations from a DOCX into a given language').action((file: string, lang: string, mode: 'default' | 'override' | 'replace' = 'default') => importTranslationsFromDocx(file, lang, mode as any));
+
+program.command('import-all [mode]').description('Import all available translations from docx directory').action((mode: 'default' | 'override' | 'replace' = 'default') => importAvailableTranslations(mode as any));
+
+program.parse(process.argv);
