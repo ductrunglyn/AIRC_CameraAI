@@ -79,6 +79,13 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
                     width: 100%;
                     justify-content: space-between;
                     gap: 0.5rem;
+                    display: flex;
+                    align-items: center;
+                }
+                @media (max-width: 990.5px) {
+                    .username {
+                        gap: 0 !important;
+                    }
                 }
             `}</style>
         </>
