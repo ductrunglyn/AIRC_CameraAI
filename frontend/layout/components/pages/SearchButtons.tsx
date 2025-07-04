@@ -13,7 +13,7 @@ interface SearchButtonsProps {
 export function SearchButtons({ label, openEditDialog, getAll, onSearch, t = (key: string) => key, noAdd}: SearchButtonsProps) {
     return (
         <div className="flex justify-content-end mt-3">
-            {noAdd === undefined || noAdd === false && <Button
+            {noAdd === undefined && <Button
                 label={`${t('Add')} ${t(label)}`}
                 icon="pi pi-plus"
                 onClick={() => {
