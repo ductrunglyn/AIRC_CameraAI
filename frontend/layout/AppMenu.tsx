@@ -45,6 +45,7 @@ const AppMenu = () => {
                 { label: `${t('Video List')}`, icon: 'pi pi-fw pi-play', to: '/video_lastest' },
                 // { label: `${t('Person Appearances')}`, icon: 'pi pi-fw pi-spin pi-spinner', to: '/person_appearances' },
                 // { label: `${t('Users Management')}`, icon: 'pi pi-fw pi-user', to: '/users' },
+                { label: `${t('Image Upload')}`, icon: 'pi pi-fw pi-file-import', to: '/image_upload' },
 
                 // ...[
                 //     { label: `${t('Truy vấn và thống kê lịch sử')}`, icon: 'pi pi-fw pi-file', to: '/query_history' },
