@@ -23,7 +23,7 @@ import { MultiSelect } from 'primereact/multiselect';
 import { AutoComplete } from 'primereact/autocomplete';
 import { Calendar } from 'primereact/calendar';
 import { formatMatchPreview } from '@/layout/utils/highlightUtils';
-import { fetchForeignKeyDropdown } from '@/layout/hooks/useForeignKeyDropdown';
+import { useForeignKeyDropdown } from '@/layout/hooks/useForeignKeyDropdown';
 
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
@@ -149,6 +149,7 @@ function VideoManagement() {
     const [editingPerson, setEditingPerson] = useState<Person | null>(null);
     const [displayPersonEditDialog, setDisplayPersonEditDialog] = useState<boolean>(false);
     const [selectedBehaviors, setSelectedBehaviors] = useState<Behavior[]>([]);
+    const [selectedBehaviorIDs, setSelectedBehaviorIDs] = useState<string[]>([]);
     const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [videoToDelete, setVideoToDelete] = useState<Video | null>(null);
@@ -156,7 +157,7 @@ function VideoManagement() {
     const [searchInputs, setSearchInputs] = useState<Partial<Video>>({});
     const [videoCodeQuery, setVideoCodeQuery] = useState<string>('');
 
-    // const { options: behaviorOptions } = fetchForeignKeyDropdown('behaviors', 'behavior_name');
+    const { data: { options: behaviorOptions = [], map: behaviorMap = {} } = {} } = useForeignKeyDropdown('behaviors', 'behavior_name');
 
     const LABEL = `${t('Video')}`;
     const TITLE = `${t('Video Management System')}`;
@@ -186,10 +187,10 @@ function VideoManagement() {
     const { data, loading, totalRecords, refetch, saveData, deleteData, saving, deleting } = useCrud<Video>(crudOptions);
 
     // Prepare behaviors for dropdown
-    const behaviorOptions = Object.values(LABELS_ACTION).map((label) => ({
-        label: label,
-        value: label
-    }));
+    // const behaviorOptions = Object.values(LABELS_ACTION).map((label) => ({
+    //     label: label,
+    //     value: label
+    // }));
 
     useEffect(() => {
         refetch();
@@ -452,7 +453,9 @@ function VideoManagement() {
 
     const openPersonEditDialog = (appearance: any) => {
         setEditingAppearance(appearance);
-        setSelectedBehaviors(appearance.behaviors ?? []);
+        // setSelectedBehaviors(appearance.behaviors ?? []);
+        const ids = appearance.behaviors.map((b: Behavior) => b.behavior_id);
+        setSelectedBehaviorIDs(ids);
         setDisplayPersonEditDialog(true);
     };
 
@@ -505,7 +508,16 @@ function VideoManagement() {
                 <div className="grid p-fluid">
                     <div className="col-12">
                         <label className="font-bold block mb-2">{t('Behavior')}</label>
-                        <MultiSelect value={selectedBehaviors.map((b) => b.behavior_name)} options={behaviorOptions} onChange={(e) => setSelectedBehaviors(e.value)} placeholder={t('Choose behavior(s)')} display="chip" className="w-full" />
+                        <MultiSelect
+                            value={selectedBehaviorIDs}
+                            options={behaviorOptions}
+                            optionLabel="label"
+                            optionValue="value"
+                            onChange={(e) => setSelectedBehaviorIDs(e.value as string[])}
+                            placeholder={t('Choose behavior(s)')}
+                            display="chip"
+                            className="w-full"
+                        />
                     </div>
                 </div>
             </Dialog>
@@ -746,13 +758,13 @@ function VideoManagement() {
     ];
 
     const getAll = () => {
-        setCurrentPage(1);
+        setCurrentPage(0);
         setSearchInputs({});
         setSearchKeywords({});
     };
 
     const onSearch = () => {
-        setCurrentPage(1);
+        setCurrentPage(0);
         setSearchKeywords({ ...searchInputs });
     };
 

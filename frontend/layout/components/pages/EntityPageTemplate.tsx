@@ -92,14 +92,14 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
     };
 
     const onSearch = () => {
-        setCurrentPage(1);
+        setCurrentPage(0);
         setSearchKeywords({ ...searchInputs });
     };
 
     const getAll = () => {
         setSortField(undefined);
         setSortOrder(undefined);
-        setCurrentPage(1);
+        setCurrentPage(0);
         setSearchInputs({});
         setSearchKeywords({});
     };
