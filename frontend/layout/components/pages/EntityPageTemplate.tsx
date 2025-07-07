@@ -71,7 +71,7 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
             delete: `${t('Failed to delete')} ${t(label)}`,
         },
         foreignKeys: foreignKeys || [],
-        page: currentPage,
+        page: currentPage + 1,
         limit: rowsPerPage,
         keywords: searchKeywords
     };
