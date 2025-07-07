@@ -5,7 +5,7 @@ const PersonSchema = new Schema<IPersonInfo>(
   {
     person_code: { type: String },
     full_name: { type: String },
-    position: { type: String },
+    position_id: { type: Schema.Types.ObjectId, ref: "Position" },
     latest_image_version: { type: Number },
     person_last_update_at: { type: Date },
   },
@@ -39,7 +39,7 @@ const AppearanceSchema = new Schema<IAppearance>(
   {
     start_time: { type: Date, required: false },
     end_time: { type: Date, required: false },
-    behaviors: { type: [String], default: [] },
+    behaviors: { type: [BehaviorSchema], default: [] },
   },
   { _id: false }
 );

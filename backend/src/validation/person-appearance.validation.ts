@@ -5,7 +5,7 @@ import { object, string, TypeOf, array, number, boolean } from "zod";
 const PersonSchema = object({
   person_code: string().optional(),
   full_name: string().optional(),
-  position: string().optional(),
+  position_id: string().optional(),
   latest_image_version: number().optional(),
   person_last_updated_at: string().datetime().optional(),
 });
@@ -25,7 +25,6 @@ const BehaviorSchema = object({
   behavior_code: string().optional(),
   behavior_name: string().optional(),
   behavior_last_updated_at: string().datetime().optional(),
-  is_abnormal: boolean().optional(),
   severity: SeveritySchema.optional(),
 });
 

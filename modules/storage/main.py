@@ -31,6 +31,15 @@ load_dotenv(dotenv_path=env_path)
 # Base URL của API Backend
 NEXT_PUBLIC_API_BASE_URL = os.getenv("NEXT_PUBLIC_API_BASE_URL")
 
+ACTION_CODE = {
+    "JUMPING" : "BEH001",
+    "JUMPING_JACKS" : "BEH002",
+    "BOXING" : "BEH003",
+    "WAVING_2HANDS" : "BEH004",
+    "WAVING_1HAND" : "BEH005",
+    "CLAPPING_HANDS" : "BEH006",
+}
+
 # Cấu hình Cloudinary
 cloudinary.config(
     cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
@@ -205,75 +214,33 @@ def group_unique_actions_by_person(frames, gap_threshold=2):
     return result
 
 def query_person_by_name(full_name):
-    # Giả lập truy vấn database
-    # Trả về person_id và person_info
-    person_map = {
-        "Tong Cong Binh": {
-            "person_id": "683e768607439f5864c115d6",
-            "person_info": {
-                "person_code": "PER001",
-                "full_name": "Tong Cong Binh",
-                "position": "Intern",
-                "latest_image_version": 1
-            }
-        },
-        "Hoang Duc Trung": {
-            "person_id": "683e768607439f5864c115d8",
-            "person_info": {
-                "person_code": "PER002",
-                "full_name": "Hoang Duc Trung",
-                "position": "Staff",
-                "latest_image_version": 1
-            }
-        },
-        "Le Hoang Son": {
-            "person_id": "683e768607439f5864c115da",
-            "person_info": {
-                "person_code": "PER003",
-                "full_name": "Le Hoang Son",
-                "position": "Director",
-                "latest_image_version": 1
-            }
-        },
-        "Pham Thao My": {
-            "person_id": "683e768607439f5864c115dc",
-            "person_info": {
-                "person_code": "PER004",
-                "full_name": "Pham Thao My",
-                "position": "Leader",
-                "latest_image_version": 1
-            }
-        },
-        "Unknown": {
-            "person_id": "683e768607439f5864c115de",
-            "person_info": {
-                "person_code": "PER005",
-                "full_name": "Unknown",
-                "position": "Staff",
-                "latest_image_version": 1
-            }
-        }
-    }
-
-    if "unknown" in full_name.lower():
-        return person_map["Unknown"]["person_id"], person_map["Unknown"]["person_info"]
-
-    # Nếu tên có trong person_map
-    if full_name in person_map:
-        return person_map[full_name]["person_id"], person_map[full_name]["person_info"]
-
-    # Ngược lại, dùng mặc định là Pham Thao My
-    return person_map["Pham Thao My"]["person_id"], person_map["Pham Thao My"]["person_info"]
+    try:
+        if "unknown" in full_name:
+            full_name = "Unknown"
+        
+        response = requests.get(f"{NEXT_PUBLIC_API_BASE_URL}/people?full_name={full_name}")
+        if response.status_code == 200:
+            data = response.json()["data"]
+            if len(data) > 0:
+                return data[0]["_id"]
+            else:
+                full_name = "Pham Thao My"
+                return query_person_by_name(full_name)
+        else:
+            return None
+    except Exception as e:
+        print(f"❌ Lỗi trong hàm query_person_by_name: {str(e)}")
+        return None
 
 def transform_data(raw_data, video_id):
     results = []
 
     for person_name, records in raw_data.items():
-        person_id, person_info = query_person_by_name(person_name)
+        person_id = query_person_by_name(person_name)
         appearances = []
 
         for record in records:
-            behaviors = [action.capitalize() for action in record['actions']]
+            behaviors = [ACTION_CODE[action] for action in record['actions'] if action in ACTION_CODE]
             appearances.append({
                 "start_time": record['start_time'],
                 "end_time": record['end_time'],
@@ -284,7 +251,6 @@ def transform_data(raw_data, video_id):
             "video_id": video_id,
             "person_id": person_id,
             "capture_image_ids": [],
-            "person_info": person_info,
             "appearances": appearances
         }
 
@@ -352,8 +318,6 @@ def upload_video(video_queue):
                     frames_with_ids = assign_unknown_ids(data_person_infos)
                     grouped_result = group_unique_actions_by_person(frames_with_ids)
                     transformed_data = transform_data(grouped_result, video_id)
-                    # print("---->", transformed_data)
-
 
                     response = cloudinary.uploader.upload(video_path, resource_type="video")
                     mp4_url = response["secure_url"].replace("/upload/", "/upload/f_auto/")
