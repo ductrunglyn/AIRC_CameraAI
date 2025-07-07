@@ -158,7 +158,7 @@ function VideoManagement() {
             delete: `${t('Failed to delete')} ${t(LABEL)}`
         },
         foreignKeys: [],
-        page: currentPage,
+        page: currentPage + 1,
         limit: rowsPerPage,
         keywords: searchKeywords
     };

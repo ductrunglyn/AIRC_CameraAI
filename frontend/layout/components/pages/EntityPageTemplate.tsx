@@ -42,7 +42,7 @@ interface EntityPageTemplateProps<T extends { _id?: string }> {
 function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fields, endpoint, title, deleteIdentifier, foreignKeys}: EntityPageTemplateProps<T>){
     const { t } = useTranslation();
     const toast = useRef<any>(null);
-    const [currentPage, setCurrentPage] = useState<number>(1);
+    const [currentPage, setCurrentPage] = useState<number>(0);
     const [rowsPerPage, setRowsPerPage] = useState<number>(10);
     const [searchKeywords, setSearchKeywords] = useState<Partial<T>>({});
     const [searchInputs, setSearchInputs] = useState<Partial<T>>({});
@@ -71,7 +71,7 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
             delete: `${t('Failed to delete')} ${t(label)}`,
         },
         foreignKeys: foreignKeys || [],
-        page: currentPage,
+        page: currentPage + 1,
         limit: rowsPerPage,
         keywords: searchKeywords
     };
@@ -87,19 +87,19 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
     } = useCrud<T>(crudOptions);
 
     const onPageChange = (event: { page: number; rows: number }) => {
-        setCurrentPage(event.page + 1);
+        setCurrentPage(event.page);
         setRowsPerPage(event.rows);
     };
 
     const onSearch = () => {
-        setCurrentPage(1);
+        setCurrentPage(0);
         setSearchKeywords({ ...searchInputs });
     };
 
     const getAll = () => {
         setSortField(undefined);
         setSortOrder(undefined);
-        setCurrentPage(1);
+        setCurrentPage(0);
         setSearchInputs({});
         setSearchKeywords({});
     };
@@ -182,7 +182,7 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
                 }}
                 onPageChange={onPageChange}
                 rowsPerPage={rowsPerPage}
-                currentPage={currentPage}
+                currentPage={currentPage + 1}
                 onEdit={openEditDialog}
                 onDelete={openDeleteDialog}
                 label={label}
