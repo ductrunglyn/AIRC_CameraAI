@@ -45,8 +45,26 @@ interface Person {
     _id: string;
     person_code: string;
     full_name: string;
-    position: string;
+    position_id: string;
+    position_display: string;
     latest_image_version: number;
+    person_last_update_at: string;
+}
+
+interface Severity {
+    severity_id: string;
+    severity_code: string;
+    severity_name: string;
+    level: number;
+    severity_last_update_at: string;
+}
+
+interface Behavior {
+    behavior_id: string;
+    behavior_code: string;
+    behavior_name: string;
+    behavior_last_update_at: string;
+    severity: Severity;
 }
 
 interface PersonAppearance {
@@ -60,7 +78,7 @@ interface PersonAppearance {
     appearances: {
         start_time: string;
         end_time: string;
-        behaviors: string[];
+        behaviors: Behavior[];
     }[];
 }
 
@@ -129,7 +147,7 @@ function VideoManagement() {
     const [editingAppearance, setEditingAppearance] = useState<PersonAppearance | null>(null);
     const [editingPerson, setEditingPerson] = useState<Person | null>(null);
     const [displayPersonEditDialog, setDisplayPersonEditDialog] = useState<boolean>(false);
-    const [selectedBehaviors, setSelectedBehaviors] = useState<string[]>([]);
+    const [selectedBehaviors, setSelectedBehaviors] = useState<Behavior[]>([]);
     const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [videoToDelete, setVideoToDelete] = useState<Video | null>(null);
@@ -577,7 +595,7 @@ function VideoManagement() {
                                     ) : null}
                                     <DataTable value={personAppearances} stripedRows showGridlines size="small" emptyMessage={t('No Appearances Found in Video')} scrollable scrollHeight="400px">
                                         <Column field="person_info.full_name" header={t('Full Name')} sortable />
-                                        <Column field="person_info.position" header={t('Position')} sortable />
+                                        <Column field="person_info.position_display" header={t('Position')} sortable />
                                         <Column
                                             header={t('Appearance Duration')}
                                             body={(rowData: PersonAppearance) => {
@@ -599,7 +617,7 @@ function VideoManagement() {
                                         />
                                         <Column
                                             header={t('Behavior')}
-                                            body={(rowData: PersonAppearance) => (rowData.appearances[0].behaviors?.length ? rowData.appearances[0].behaviors?.map((b, i) => <Tag key={i} value={b} className="mr-1" />) : <span>--</span>)}
+                                            body={(rowData: PersonAppearance) => (rowData.appearances[0].behaviors?.length ? rowData.appearances[0].behaviors?.map((b, i) => <Tag key={i} value={b.behavior_name} className="mr-1" />) : <span>--</span>)}
                                         />
                                         <Column header={t('Actions')} body={(rowData: PersonAppearance) => <Button icon="pi pi-pencil" onClick={() => openPersonEditDialog(rowData)} disabled={!isEditing} text rounded />} />
                                     </DataTable>
