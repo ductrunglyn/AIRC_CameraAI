@@ -288,13 +288,6 @@ def detect_multi_task(frame):
                 list_id.append("PER005")
             else:
                 list_id.append("PER004")
-        
-        # print("---->", person_infos)
-        # person_infos = group_unique_actions_by_person(person_infos)
-        # print("---->", person_infos)
-        
-        
-
 
         return list_id, name_action_list, person_infos
     except Exception as e:
@@ -319,8 +312,8 @@ def upload_video(video_queue):
                     grouped_result = group_unique_actions_by_person(frames_with_ids)
                     transformed_data = transform_data(grouped_result, video_id)
 
-                    response = cloudinary.uploader.upload(video_path, resource_type="video")
-                    mp4_url = response["secure_url"].replace("/upload/", "/upload/f_auto/")
+                    cloudinary_response = cloudinary.uploader.upload(video_path, resource_type="video")
+                    mp4_url = cloudinary_response["secure_url"].replace("/upload/", "/upload/f_auto/")
                     
                     url = f"{NEXT_PUBLIC_API_BASE_URL}/videos/{video_id}/metadata"
 
@@ -341,8 +334,7 @@ def upload_video(video_queue):
 
                     url_person_appearance = f"{NEXT_PUBLIC_API_BASE_URL}/person-appearances/many"
 
-                    response = requests.post(url_person_appearance, json=transformed_data, headers=headers)
-                    
+                    person_appearances_response = requests.post(url_person_appearance, json=transformed_data, headers=headers)
 
                     print(f"✅ Upload thành công: {video_path} → {mp4_url}")
 
@@ -351,7 +343,7 @@ def upload_video(video_queue):
                         print(f"🧹 Xoá video: {video_path}")
 
                 except Exception as e:
-                    print(f"❌ Lỗi upload: {str(e)}")
+                    print(f"❌ Lỗi upload video {video_id}: {str(e)}")
 
                 finally:
                     video_queue.task_done()
@@ -387,14 +379,13 @@ def record_video(cap, video_queue, camera_id, duration):
             }
             headers = {
                 "Content-Type": "application/json",
-                # "Authorization": f"Bearer {your_access_token}"  # Nếu cần
+                # "Authorization": f"Bearer {your_access_token}"
             }
             response = requests.post(url, json=data, headers=headers)
             if response.status_code == 200:
                 video_id = response.json()["data"]["_id"]
                 print(f"✅ Video đã được tạo: {video_id}")
             else:
-                # Xử lý lỗi
                 print("Error:", response.text)
 
             video_path = os.path.join(VIDEO_DIR, f"segment_{index}.mp4")
@@ -411,7 +402,7 @@ def record_video(cap, video_queue, camera_id, duration):
                 ret, frame = cap.read()
                 if not ret:
                     print("⚠️ Lỗi đọc khung hình!")
-                    time.sleep(0.05)  # Đợi nhẹ cho đỡ spam read fail
+                    time.sleep(0.05)
                     break
 
                 timestamp = datetime.utcnow().replace(tzinfo=timezone.utc)
@@ -420,14 +411,7 @@ def record_video(cap, video_queue, camera_id, duration):
                     if person_ids is not None:
                         for person_id in person_ids:
                             seen.add(person_id)
-                    # person_ids, action_list = detect_multi_task(frame)
-                    # if person_ids is not None:
-                    #     for person_id in person_ids:
-                    #         if person_id not in seen:
-                    #             seen.add(person_id)
-                    #             person_list[person_id] = [timestamp]
-                    #         else:
-                    #             person_list[person_id].append(timestamp)
+
                     if person_infos is not None:
                         data_person_infos.append(person_infos)
 
