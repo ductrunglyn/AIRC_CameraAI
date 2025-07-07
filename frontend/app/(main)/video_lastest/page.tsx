@@ -157,7 +157,13 @@ function VideoManagement() {
     const [searchInputs, setSearchInputs] = useState<Partial<Video>>({});
     const [videoCodeQuery, setVideoCodeQuery] = useState<string>('');
 
-    const { data: { options: behaviorOptions = [], map: behaviorMap = {} } = {} } = useForeignKeyDropdown('behaviors', 'behavior_name');
+    const { data: { options: behaviorOptions = [] } = {} } = useForeignKeyDropdown('behaviors', 'behavior_display');
+
+    // Prepare behaviors for dropdown
+    // const behaviorOptions = Object.values(LABELS_ACTION).map((label) => ({
+    //     label: label,
+    //     value: label
+    // }));
 
     const LABEL = `${t('Video')}`;
     const TITLE = `${t('Video Management System')}`;
@@ -185,12 +191,6 @@ function VideoManagement() {
         keywords: searchKeywords
     };
     const { data, loading, totalRecords, refetch, saveData, deleteData, saving, deleting } = useCrud<Video>(crudOptions);
-
-    // Prepare behaviors for dropdown
-    // const behaviorOptions = Object.values(LABELS_ACTION).map((label) => ({
-    //     label: label,
-    //     value: label
-    // }));
 
     useEffect(() => {
         refetch();
@@ -454,7 +454,7 @@ function VideoManagement() {
     const openPersonEditDialog = (appearance: any) => {
         setEditingAppearance(appearance);
         // setSelectedBehaviors(appearance.behaviors ?? []);
-        const ids = appearance.behaviors.map((b: Behavior) => b.behavior_id);
+        const ids = (appearance.appearances[0]?.behaviors || []).map((b: Behavior) => b.behavior_id);
         setSelectedBehaviorIDs(ids);
         setDisplayPersonEditDialog(true);
     };
@@ -511,8 +511,8 @@ function VideoManagement() {
                         <MultiSelect
                             value={selectedBehaviorIDs}
                             options={behaviorOptions}
-                            optionLabel="label"
-                            optionValue="value"
+                            optionLabel="label" // <-- this prop tells it where to read the display text
+                            optionValue="value" // <-- this prop tells it where to read the unique key
                             onChange={(e) => setSelectedBehaviorIDs(e.value as string[])}
                             placeholder={t('Choose behavior(s)')}
                             display="chip"
