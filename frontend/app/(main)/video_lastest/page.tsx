@@ -23,6 +23,7 @@ import { MultiSelect } from 'primereact/multiselect';
 import { AutoComplete } from 'primereact/autocomplete';
 import { Calendar } from 'primereact/calendar';
 import { formatMatchPreview } from '@/layout/utils/highlightUtils';
+import { fetchForeignKeyDropdown } from '@/layout/hooks/useForeignKeyDropdown';
 
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
@@ -155,6 +156,8 @@ function VideoManagement() {
     const [searchInputs, setSearchInputs] = useState<Partial<Video>>({});
     const [videoCodeQuery, setVideoCodeQuery] = useState<string>('');
 
+    // const { options: behaviorOptions } = fetchForeignKeyDropdown('behaviors', 'behavior_name');
+
     const LABEL = `${t('Video')}`;
     const TITLE = `${t('Video Management System')}`;
     const ENDPOINT = 'videos';
@@ -176,7 +179,7 @@ function VideoManagement() {
             delete: `${t('Failed to delete')} ${t(LABEL)}`
         },
         foreignKeys: [],
-        page: currentPage,
+        page: currentPage + 1,
         limit: rowsPerPage,
         keywords: searchKeywords
     };
@@ -352,9 +355,14 @@ function VideoManagement() {
                 life: 3000
             });
         }
-    }
+    };
 
-    const { data: personAppearancesData, isLoading: loadingAppearances, error: appearancesError, refetch: refetchPersonAppearances } = useQuery({
+    const {
+        data: personAppearancesData,
+        isLoading: loadingAppearances,
+        error: appearancesError,
+        refetch: refetchPersonAppearances
+    } = useQuery({
         queryKey: [appearancesVideoID, 'person-appearances'],
         queryFn: fetchPersonAppearances,
         staleTime: 3 * 60 * 1000
@@ -392,7 +400,6 @@ function VideoManagement() {
         setSelectedVideo(null);
         setDisplayVideoPlayerDialog(false);
     };
-
 
     const handleUpdate = async () => {
         if (!editedVideo) return;
@@ -443,9 +450,9 @@ function VideoManagement() {
     //     setFormData({});
     // }
 
-    const openPersonEditDialog = (appearance: PersonAppearance) => {
+    const openPersonEditDialog = (appearance: any) => {
         setEditingAppearance(appearance);
-        setSelectedBehaviors(appearance.appearances[0].behaviors ?? []);
+        setSelectedBehaviors(appearance.behaviors ?? []);
         setDisplayPersonEditDialog(true);
     };
 
@@ -498,7 +505,7 @@ function VideoManagement() {
                 <div className="grid p-fluid">
                     <div className="col-12">
                         <label className="font-bold block mb-2">{t('Behavior')}</label>
-                        <MultiSelect value={selectedBehaviors} options={behaviorOptions} onChange={(e) => setSelectedBehaviors(e.value)} placeholder={t('Choose behavior(s)')} display="chip" className="w-full" />
+                        <MultiSelect value={selectedBehaviors.map((b) => b.behavior_name)} options={behaviorOptions} onChange={(e) => setSelectedBehaviors(e.value)} placeholder={t('Choose behavior(s)')} display="chip" className="w-full" />
                     </div>
                 </div>
             </Dialog>
@@ -532,6 +539,18 @@ function VideoManagement() {
                     </>
                 )}
             </div>
+        );
+
+        const flatAppearances = personAppearances.flatMap((pa) =>
+            pa.appearances.map((ap) => ({
+                ...pa,
+                person_code: pa.person_info.person_code,
+                full_name: pa.person_info.full_name,
+                position_display: pa.person_info.position_display,
+                start_time: ap.start_time,
+                end_time: ap.end_time,
+                behaviors: ap.behaviors
+            }))
         );
 
         return (
@@ -593,33 +612,45 @@ function VideoManagement() {
                                             <MultiSelect value={selectedPeople} options={peopleData} onChange={(e) => setSelectedPeople(e.value)} optionLabel="full_name" placeholder={t('Choose people')} filter className="w-full" />
                                         </div>
                                     ) : null}
-                                    <DataTable value={personAppearances} stripedRows showGridlines size="small" emptyMessage={t('No Appearances Found in Video')} scrollable scrollHeight="400px">
-                                        <Column field="person_info.full_name" header={t('Full Name')} sortable />
-                                        <Column field="person_info.position_display" header={t('Position')} sortable />
+                                    <DataTable value={flatAppearances} stripedRows showGridlines size="small" emptyMessage={t('No Appearances Found in Video')} scrollable scrollHeight="400px">
+                                        <Column field="person_code" header={t('Person Code')} sortable style={{ minWidth: '5rem' }} />
+                                        <Column field="full_name" header={t('Full Name')} sortable style={{ minWidth: '5rem' }} />
+                                        <Column field="position_display" header={t('Position')} sortable style={{ minWidth: '10rem' }} />
+                                        <Column field="start_time" header={t('Start Time')} body={(rowData) => formatDateTime(rowData.start_time)} sortable style={{ minWidth: '8rem' }} />
                                         <Column
                                             header={t('Appearance Duration')}
-                                            body={(rowData: PersonAppearance) => {
+                                            style={{ minWidth: '5rem' }}
+                                            body={(rowData) => {
                                                 try {
-                                                    const start = new Date(rowData.appearances[0].start_time).getTime();
-                                                    const end = new Date(rowData.appearances[0].end_time).getTime();
+                                                    const start = new Date(rowData.start_time).getTime();
+                                                    const end = new Date(rowData.end_time).getTime();
                                                     const seconds = Math.floor((end - start) / 1000);
                                                     return <span>{seconds} sec(s)</span>;
                                                 } catch {
                                                     return <span>--</span>;
                                                 }
+                                                // if (!rowData.appearances.length) return <span>--</span>;
+                                                // return rowData.appearances.map((ap, idx) => {
+                                                //     const start = new Date(ap.start_time).getTime();
+                                                //     const end = new Date(ap.end_time).getTime();
+                                                //     const seconds = Math.floor((end - start) / 1000);
+                                                //     // optional: also show the time range
+                                                //     const label = `${t('Segment')} ${idx + 1}: ${seconds} sec(s)`;
+                                                //     return <div key={idx}>{label}</div>;
+                                                // });
                                             }}
                                         />
                                         <Column
                                             header={t('Status')}
-                                            body={(rowData: PersonAppearance) => (
-                                                <Tag value={rowData.person_info?.full_name === 'Unknown' ? 'Undetermined' : 'Identified'} severity={rowData.person_info?.full_name === 'Unknown' ? 'warning' : 'success'} />
-                                            )}
+                                            body={(rowData) => <Tag value={rowData.full_name === 'Unknown' ? 'Undetermined' : 'Identified'} severity={rowData.full_name === 'Unknown' ? 'warning' : 'success'} />}
+                                            style={{ minWidth: '5rem' }}
                                         />
                                         <Column
                                             header={t('Behavior')}
-                                            body={(rowData: PersonAppearance) => (rowData.appearances[0].behaviors?.length ? rowData.appearances[0].behaviors?.map((b, i) => <Tag key={i} value={b.behavior_name} className="mr-1" />) : <span>--</span>)}
+                                            body={(rowData) => (rowData.behaviors?.length ? rowData.behaviors.map((b: Behavior, i: number) => <Tag key={i} value={b.behavior_name} className="mr-1" />) : <span>--</span>)}
+                                            style={{ minWidth: '10rem' }}
                                         />
-                                        <Column header={t('Actions')} body={(rowData: PersonAppearance) => <Button icon="pi pi-pencil" onClick={() => openPersonEditDialog(rowData)} disabled={!isEditing} text rounded />} />
+                                        <Column header={t('Actions')} body={(rowData) => <Button icon="pi pi-pencil" onClick={() => openPersonEditDialog(rowData)} disabled={!isEditing} text rounded />} style={{ minWidth: '5rem' }} />
                                     </DataTable>
                                 </div>
                             </div>
