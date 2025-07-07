@@ -25,3 +25,12 @@
   max-height: 350px;
   overflow-y: auto;
 }
+
+/* Inject a tick on the right side */
+.p-menuitem.current-language .p-menuitem-text::after {
+  content: '✅';
+  position: absolute;
+  right: 1rem;        /* adjust to match your padding */
+  top: 50%;
+  transform: translateY(-50%);
+}

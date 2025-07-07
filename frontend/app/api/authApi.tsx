@@ -9,7 +9,9 @@ const clearClientStorage = () => {
     ['accessToken', 'refreshToken', 'permissions', 'grantAll'].forEach((cookie) => deleteCookie(cookie));
 
     // Xóa LocalStorage & SessionStorage
-    localStorage.clear();
+    // localStorage.clear(); 
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('user');
     sessionStorage.clear();
 };
 
@@ -34,21 +36,22 @@ export const login = async (username: string, password: string) => {
 
 export const logout = async () => {
     try {
+        
         // 1️⃣ Gọi API logout từ backend
         const response = await AuthService.logout();
         const result = await response.data;
-
-        if (response.ok && result.success) {
+        
+        if (result.success) {
             console.log('✅ Logout successful:', result.message);
         } else {
             console.error('❌ Logout failed:', result.message);
         }
-
+        
         // 2️⃣ Xóa toàn bộ dữ liệu xác thực trên client
         clearClientStorage();
-
-        // 3️⃣ Chuyển hướng đến trang login
-        window.location.replace('/auth/login');
+        
+        // // 3️⃣ Chuyển hướng đến trang login
+        // window.location.replace('/guest');
     } catch (error) {
         console.error('🚨 Error during logout:', error);
         clearClientStorage();

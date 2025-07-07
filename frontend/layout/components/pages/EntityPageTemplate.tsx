@@ -1,3 +1,5 @@
+// File: frontend/layout/components/pages/EntityPageTemplate.tsx
+// This file serves as a template for creating entity management pages.
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';

@@ -45,6 +45,10 @@ export const CreatePersonAppearanceSchema = object({
   appearances: array(AppearanceSchema).optional(),
 });
 
+export const UpdatePersonAppearanceSchema = object({
+  appearances: array(AppearanceSchema).nonempty(),
+});
+
 // Video Update Schema
 // export const UpdatePersonAppearanceSchema = object({
 //   video_id: string().optional(),

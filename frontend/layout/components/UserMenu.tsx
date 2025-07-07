@@ -2,13 +2,22 @@ import React from 'react';
 import { logout } from '@/app/api/authApi';
 import { useUserContext } from '../context/usercontext';
 import { useTranslation } from 'react-i18next';
+import { useRouter } from 'next/navigation';
 
-const UserMenu = () => {
+interface UserMenuProps {
+    setIsLoggingOut: React.Dispatch<React.SetStateAction<boolean>>;
+}
+
+const UserMenu = ({ setIsLoggingOut }: UserMenuProps) => {
     const { t } = useTranslation();
+    const router = useRouter();
     const { user } = useUserContext();
 
     const handleLogout = async () => {
+        setIsLoggingOut(true);
         try {
+            // Chuyển hướng đến trang guest
+            router.push('/guest');
             // Gọi API logout
             await logout();
         } catch (error) {

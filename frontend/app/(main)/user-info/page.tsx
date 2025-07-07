@@ -1,19 +1,32 @@
 'use client';
 import GenericButton from '@/layout/components/GenericButton';
+import { set } from 'date-fns';
 import { BreadCrumb } from 'primereact/breadcrumb';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const AccountInfo = () => {
+    useEffect(() => {
+        setFormData({
+            name: currentUser.detail_user.name ?? '',
+            username: currentUser.username ?? '',
+            gender: currentUser.detail_user.gender ?? '',
+            address: currentUser.detail_user.address ?? '',
+            phone: currentUser.detail_user.phone ?? '',
+            dob: currentUser.detail_user.birth_date ?? '',
+            role: currentUser.detail_user.role ?? t('Technician')
+        });
+        // setGenderValue(formData.gender);
+    }, []);
+
     const { t } = useTranslation();
     const breadcrumbHome = { icon: 'pi pi-home', to: '/' };
     const breadcrumbItems = [{ label: `${t('User Info')}` }];
-    const avatar = localStorage.getItem('avatar');
     const [formData, setFormData] = React.useState({
-        fullName: '',
+        name: '',
         username: '',
         role: '',
         gender: '',
@@ -21,9 +34,16 @@ const AccountInfo = () => {
         phone: '',
         address: ''
     });
-    const genders = [`${t('Male')}`, `${t('Female')}`, `${t('Other')}`];
+    const genders = [
+        { label: `${t('Male')}`, value: 'Male' },
+        { label: `${t('Female')}`, value: 'Female' },
+        { label: `${t('Other')}`, value: 'Other' }
+    ];
+    const currentUser = JSON.parse(localStorage.getItem('user') ?? '{}');
 
-    const [genderValue, setGenderValue] = useState(null);
+    const avatarSrc = currentUser.detail_user.avatar;
+    // const [genderValue, setGenderValue] = useState<string>('');
+
     const handleChange = (e: { target: { name: any; value: any } }) => {
         const { name, value } = e.target;
         setFormData({ ...formData, [name]: value });
@@ -42,41 +62,43 @@ const AccountInfo = () => {
             <div className="card">
                 <div style={{ maxWidth: '800px', margin: 'auto', padding: '20px' }}>
                     <div style={{ marginBottom: '20px', textAlign: 'center' }}>
-                        <img
-                            src={avatar || ''}
-                            alt="Avatar"
-                            style={{
-                                width: '100px',
-                                height: '100px',
-                                borderRadius: '50%',
-                                objectFit: 'cover',
-                                marginBottom: '10px'
-                            }}
-                        />
+                        {avatarSrc && (
+                            <img
+                                src={avatarSrc}
+                                alt="Avatar"
+                                style={{
+                                    width: '100px',
+                                    height: '100px',
+                                    borderRadius: '50%',
+                                    objectFit: 'cover',
+                                    marginBottom: '10px'
+                                }}
+                            />
+                        )}
                         <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold' }}>{t('Personal Profile')}</h2>
                         <p style={{ margin: 0, color: '#666' }}>{t('Update your account information')}</p>
                     </div>
                     <form style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
                         <span className="p-float-label">
-                            <InputText style={{ width: '100%' }} id="fullName" name="fullName" type="text" onChange={handleChange} />
-                            <label htmlFor="fullName">{t('Full Name')}</label>
+                            <InputText value={formData.name} style={{ width: '100%' }} id="name" name="name" type="text" onChange={handleChange} />
+                            <label htmlFor="name">{t('Full Name')}</label>
                         </span>
                         <span className="p-float-label">
-                            <InputText style={{ width: '100%' }} id="username" name="username" type="text" onChange={handleChange} />
+                            <InputText value={formData.username} style={{ width: '100%' }} id="username" name="username" type="text" onChange={handleChange} />
                             <label htmlFor="username">{t('Username')}</label>
                         </span>
 
-                        <InputText name="role" value={t('Technician')} type="text" onChange={handleChange} readOnly />
+                        <InputText name="role" value={formData.role ?? t('Technician')} type="text" onChange={handleChange} readOnly />
 
-                        <Dropdown value={genderValue} onChange={(e) => setGenderValue(e.value)} options={genders} placeholder={t('Gender')} />
+                        <Dropdown value={formData.gender} onChange={(e) => setFormData({ ...formData, ['gender']: e.value })} options={genders} placeholder={t('Choose Gender')} />
 
                         <h6>{t('Contact Information')}</h6>
                         <span className="p-float-label">
-                            <InputText style={{ width: '100%' }} id="phone" name="phone" type="text" onChange={handleChange} />
+                            <InputText value={formData.phone} style={{ width: '100%' }} id="phone" name="phone" type="text" onChange={handleChange} />
                             <label htmlFor="phone">{t('Phone Number')}</label>
                         </span>
                         <span className="p-float-label">
-                            <InputText style={{ width: '100%' }} id="address" name="address" type="text" onChange={handleChange} />
+                            <InputText value={formData.address} style={{ width: '100%' }} id="address" name="address" type="text" onChange={handleChange} />
                             <label htmlFor="address">{t('Address')}</label>
                         </span>
                         {/* <input type="text" name="address" placeholder="Địa chỉ" value={formData.address} onChange={handleChange} style={inputStyle} /> */}
