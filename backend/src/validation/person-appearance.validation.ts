@@ -32,7 +32,7 @@ const BehaviorSchema = object({
 const AppearanceSchema = object({
   start_time: string().datetime().optional(),
   end_time: string().datetime().optional(),
-  behaviors: array(string()).optional(),
+  behaviors: array(BehaviorSchema).optional(),
 });
 
 // Person Appearance Create Schema
