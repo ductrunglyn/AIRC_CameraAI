@@ -9,6 +9,7 @@ import { SearchSection, SaveDialog } from '@/layout/components/pages/FormData';
 import { useCrud } from '@/layout/hooks/useCrud';
 import { useQuery } from '@tanstack/react-query';
 import { useToast } from '@/layout/hooks/useToast';
+import { HeaderWithLegend } from '@/layout/components/HeaderWithLegend';
 
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
@@ -695,16 +696,22 @@ function VideoManagement() {
             }))
         );
 
+        const getSeverityTag = (severityLvl: number) => severityLvl === 0 ? 'success' : severityLvl === 1 ? 'info' : severityLvl === 2 ? null : severityLvl === 3 ? 'warning' : 'danger'
+
+        const behaviorTemplate = (rowData: any) => {
+            if (!rowData.behaviors?.length) {
+                return <span>--</span>;
+            }
+            return rowData.behaviors.map((b: Behavior, i: number) => {
+                const severityLvl = b.severity?.level || 0;
+                return <Tag key={i} value={b.behavior_name} className="mr-1" severity={getSeverityTag(severityLvl)} />;
+            });
+        };
+
         const severityTagTemplate = (rowData: any) => {
             if (!rowData.behaviors?.length) return <span>--</span>;
             const severityLvl = Math.max(rowData.behaviors?.map((b: Behavior) => b.severity?.level).filter((lvl: number): lvl is number => typeof lvl === 'number' && lvl > 0) ?? []) || 0;
-            return (
-                <Tag
-                    value={severityLvl}
-                    className="mr-1"
-                    severity={severityLvl === 0 ? 'info' : severityLvl === 1 ? 'success' : severityLvl === 2 ? null : severityLvl === 3 ? 'warning' : 'danger'}
-                />
-            );
+            return <Tag value={severityLvl} className="mr-1" severity={getSeverityTag(severityLvl)} />;
         };
 
         return (
@@ -790,20 +797,9 @@ function VideoManagement() {
                                             body={(rowData) => <Tag value={rowData.full_name === 'Unknown' ? 'Undetermined' : 'Identified'} severity={rowData.full_name === 'Unknown' ? 'warning' : 'success'} />}
                                             style={{ minWidth: '5rem' }}
                                         />
-                                        <Column
-                                            header={t('Behavior')}
-                                            body={(rowData) => (rowData.behaviors?.length ? rowData.behaviors.map((b: Behavior, i: number) => <Tag key={i} value={b.behavior_name} className="mr-1" />) : <span>--</span>)}
-                                            style={{ minWidth: '10rem' }}
-                                        />
+                                        <Column header={<HeaderWithLegend labelKey={t('Behavior')} legendText={t('Severity Level: 0=Green, 1=Cyan, 2=Blue, 3=Orange, 4+=Red')} />} body={behaviorTemplate} style={{ minWidth: '10rem' }} />
                                         <Column
                                             header={t('Highest Severity Level')}
-                                            // body={(rowData) => {
-                                            //     return rowData.behaviors?.length ? (
-                                            //         <Tag value={Math.max(rowData.behaviors?.map((b: Behavior) => b.severity?.level).filter((lvl: number): lvl is number => typeof lvl === 'number' && lvl > 0) ?? []) || 0} className="mr-1" />
-                                            //     ) : (
-                                            //         <span>--</span>
-                                            //     );
-                                            // }}
                                             body={severityTagTemplate}
                                             style={{ maxWidth: '5rem', justifyContent: 'center', textAlign: 'center' }}
                                         />
