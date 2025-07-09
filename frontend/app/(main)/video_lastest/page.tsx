@@ -32,6 +32,7 @@ import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
 import '../../../styles/layout/layout.scss';
+import { start } from 'repl';
 
 // Define labels for behaviors
 const LABELS_ACTION = {
@@ -69,7 +70,7 @@ interface Behavior {
     behavior_code: string;
     behavior_name: string;
     // behavior_last_update_at: Date;
-    severity: Severity;
+    severity?: Severity;
 }
 
 interface Appearance {
@@ -447,7 +448,9 @@ function VideoManagement() {
                     camera_id: selectedCamera?.camera_id
                 },
                 person_ids: Array.from(new Set(personAppearancesData.map((pa: PersonAppearance) => pa.person_id))),
-                video_url: editedVideo.video_url
+                video_url: editedVideo.video_url,
+                start_time: editedVideo.start_time,
+                end_time: editedVideo.end_time,
             };
             console.log('Update video payload:', updatePayload);
 
@@ -492,34 +495,32 @@ function VideoManagement() {
                     return behaviorsData?.find((b) => b.behavior_id === behaviorID);
                 })
                 .filter((b) => b !== undefined)
-            // .map(async (behavior: Behavior) => {
-            //     let severity: Severity = { severity_id: '', severity_code: '', severity_name: '', level: 0 };
-            //     try {
-            //         const res = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/abnormal-settings?location_id=${selectedLocationID}&behavior_id=${behavior.behavior_id}`);
-            //         if (res.data.success && res.data.data?.severity_id) {
-            //             const severityId = res.data.data.severity_id;
-            //             // Directly fetch severity details
-            //             const severityRes = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/severities/${severityId}`);
+                .map(async (behavior: Behavior) => {
+                    try {
+                        const res = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/abnormal-settings?location_id=${selectedLocationID}&behavior_id=${behavior.behavior_id}`);
+                        if (res.data.success && res.data.data?.severity_id) {
+                            const severityId = res.data.data.severity_id;
+                            // Directly fetch severity details
+                            const severityRes = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/severities/${severityId}`);
 
-            //             if (severityRes.data.success) {
-            //                 const s = severityRes.data.data;
-            //                 // console.log(s);
-            //                 severity = {
-            //                     severity_id: s._id,
-            //                     severity_code: s.severity_code,
-            //                     severity_name: s.severity_name,
-            //                     level: s.level
-            //                 };
-            //             }
-            //         }
-            //     } catch (error) {
-            //         console.error('Error fetching severity:', error);
-            //     }
-            //     return {
-            //         ...behavior,
-            //         severity
-            //     };
-            // })
+                            if (severityRes.data.success && severityRes.data.data._id) {
+                                const s = severityRes.data.data;                    
+                                return {
+                                    ...behavior,
+                                    severity: {
+                                        severity_id: s._id,
+                                        severity_code: s.severity_code,
+                                        severity_name: s.severity_name,
+                                        level: s.level
+                                    }
+                                }
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error fetching severity:', error);
+                    }
+                    return behavior;
+                })
         );
         // console.log(behaviors);
         personAppearance.appearances[editingAppearance.index] = {
@@ -696,7 +697,7 @@ function VideoManagement() {
             }))
         );
 
-        const getSeverityTag = (severityLvl: number) => severityLvl === 0 ? 'success' : severityLvl === 1 ? 'info' : severityLvl === 2 ? null : severityLvl === 3 ? 'warning' : 'danger'
+        const getSeverityTag = (severityLvl: number) => (severityLvl === 0 ? 'success' : severityLvl === 1 ? 'info' : severityLvl === 2 ? null : severityLvl === 3 ? 'warning' : 'danger');
 
         const behaviorTemplate = (rowData: any) => {
             if (!rowData.behaviors?.length) {
@@ -729,7 +730,7 @@ function VideoManagement() {
                                     <div className="field">
                                         <label className="font-bold">{t('Camera')}:</label>
                                         {isEditing ? (
-                                            <Dropdown value={selectedCamera} options={camerasData} onChange={(e) => setSelectedCamera(e.value)} optionLabel="camera_id" placeholder={t('Choose a camera')} className="w-full" />
+                                            <Dropdown value={selectedCamera} options={camerasData} onChange={(e) => setSelectedCamera(e.value)} optionLabel={"camera_name"} placeholder={t('Choose a camera')} className="w-full" />
                                         ) : (
                                             <div>
                                                 {selectedVideo.camera.camera_id} ({selectedVideo.camera.location.location_display})
@@ -798,11 +799,7 @@ function VideoManagement() {
                                             style={{ minWidth: '5rem' }}
                                         />
                                         <Column header={<HeaderWithLegend labelKey={t('Behavior')} legendText={t('Severity Level: 0=Green, 1=Cyan, 2=Blue, 3=Orange, 4+=Red')} />} body={behaviorTemplate} style={{ minWidth: '10rem' }} />
-                                        <Column
-                                            header={t('Highest Severity Level')}
-                                            body={severityTagTemplate}
-                                            style={{ maxWidth: '5rem', justifyContent: 'center', textAlign: 'center' }}
-                                        />
+                                        <Column header={t('Highest Severity Level')} body={severityTagTemplate} style={{ maxWidth: '5rem', justifyContent: 'center', textAlign: 'center' }} />
                                         <Column
                                             header={t('Actions')}
                                             body={(rowData) => (
