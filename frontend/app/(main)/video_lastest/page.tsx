@@ -1,6 +1,6 @@
 // File: frontend/app/%28main%29/video_lastest/page.tsx
 'use client';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Toast } from 'primereact/toast';
 import { useTranslation } from 'react-i18next';
 
@@ -69,7 +69,7 @@ interface Behavior {
     behavior_code: string;
     behavior_name: string;
     // behavior_last_update_at: Date;
-    // severity: Severity;
+    severity: Severity;
 }
 
 interface Appearance {
@@ -156,9 +156,9 @@ function VideoManagement() {
     // const [loadingPeople, setLoadingPeople] = useState<boolean>(false);
 
     const [appearancesVideoID, setAppearancesVideoID] = useState<string>('');
-    const [personAppearances, setPersonAppearances] = useState<PersonAppearance[]>([]);
+    // const [personAppearances, setPersonAppearances] = useState<PersonAppearance[]>([]);
+    // const [editingPersonAppearance, setEditingPersonAppearance] = useState<PersonAppearance | null>(null);
     const [editingAppearance, setEditingAppearance] = useState<IDAppearance | null>(null);
-    const [editingPersonAppearance, setEditingPersonAppearance] = useState<PersonAppearance | null>(null);
 
     const [editingPerson, setEditingPerson] = useState<Person | null>(null);
     const [displayPersonEditDialog, setDisplayPersonEditDialog] = useState<boolean>(false);
@@ -353,7 +353,6 @@ function VideoManagement() {
     const {
         data: camerasData,
         isLoading: loadingCameras,
-        error: camerasError,
         refetch: refetchCameras
     } = useQuery({
         queryKey: ['cameras'],
@@ -361,12 +360,11 @@ function VideoManagement() {
         staleTime: 3 * 60 * 1000
     });
 
-    // Need Fixing
     const fetchPersonAppearances = async () => {
         try {
             const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances?video_id=${appearancesVideoID}`);
             if (response.data.success) {
-                setPersonAppearances(response.data.data);
+                // setPersonAppearances(response.data.data);
                 return response.data.data;
             }
         } catch (error) {
@@ -378,12 +376,10 @@ function VideoManagement() {
     const {
         data: personAppearancesData,
         isLoading: loadingAppearances,
-        error: appearancesError,
         refetch: refetchPersonAppearances
     } = useQuery({
         queryKey: [appearancesVideoID, 'person-appearances'],
         queryFn: fetchPersonAppearances,
-        // enabled: !!appearancesVideoID, 
         staleTime: 3 * 60 * 1000
     });
 
@@ -395,7 +391,7 @@ function VideoManagement() {
                 const enrichedData: Behavior[] = data.map((behavior: any) => ({
                     behavior_id: behavior._id,
                     behavior_code: behavior.behavior_code,
-                    behavior_name: behavior.behavior_name,
+                    behavior_name: behavior.behavior_name
                 }));
                 setBehaviorOptions(
                     enrichedData.map((behavior: Behavior) => ({
@@ -415,7 +411,6 @@ function VideoManagement() {
     const {
         data: behaviorsData,
         isLoading: loadingBehaviors,
-        error: behaviorsError,
         refetch: refetchBehaviors
     } = useQuery({
         queryKey: [selectedBehaviorIDs, 'behaviors'],
@@ -444,7 +439,7 @@ function VideoManagement() {
 
     const hideVideoDialog = () => {
         setSelectedVideo(null);
-        // setAppearancesVideoID('');
+        setAppearancesVideoID('');
         setDisplayVideoDialog(false);
     };
 
@@ -466,18 +461,13 @@ function VideoManagement() {
                 camera: {
                     camera_id: selectedCamera?.camera_id
                 },
-                person_ids: personAppearances.map((pa) => pa.person_id),
+                person_ids: personAppearancesData.map((pa: PersonAppearance) => pa.person_id),
                 video_url: editedVideo.video_url
             };
 
             const response = await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/videos/${editedVideo._id}`, updatePayload);
 
             if (response.data.success) {
-                // for (const pa of personAppearances) {
-                //     await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances/${pa._id}`, {
-                //         appearances: pa.appearances
-                //     });
-                // }
                 showSuccess(t('Video updated successfully'));
                 setIsEditing(false);
                 refetch();
@@ -502,22 +492,54 @@ function VideoManagement() {
         setSelectedPerson(null);
     };
 
+    // Need Fixing
     const handlePersonUpdate = async () => {
         if (!editingAppearance) return;
 
-        let personAppearance: PersonAppearance | null = personAppearances.find((pa) => pa._id === editingAppearance._id) || null;
+        let personAppearance: PersonAppearance | null = personAppearancesData.find((pa: PersonAppearance) => pa._id === editingAppearance._id) || null;
         if (!personAppearance) {
             return;
         }
+        const behaviors: Behavior[] = await Promise.all(
+            selectedBehaviorIDs
+                .map((behaviorID) => {
+                    return behaviorsData?.find((b) => b.behavior_id === behaviorID);
+                })
+                .filter((b) => b !== undefined)
+                // .map(async (behavior: Behavior) => {
+                //     let severity: Severity = { severity_id: '', severity_code: '', severity_name: '', level: 0 };
+                //     try {
+                //         const res = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/abnormal-settings?location_id=${selectedLocationID}&behavior_id=${behavior.behavior_id}`);
+                //         if (res.data.success && res.data.data?.severity_id) {
+                //             const severityId = res.data.data.severity_id;
+                //             // Directly fetch severity details
+                //             const severityRes = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/severities/${severityId}`);
+
+                //             if (severityRes.data.success) {
+                //                 const s = severityRes.data.data;
+                //                 // console.log(s);
+                //                 severity = {
+                //                     severity_id: s._id,
+                //                     severity_code: s.severity_code,
+                //                     severity_name: s.severity_name,
+                //                     level: s.level
+                //                 };
+                //             }
+                //         }
+                //     } catch (error) {
+                //         console.error('Error fetching severity:', error);
+                //     }
+                //     return {
+                //         ...behavior,
+                //         severity
+                //     };
+                // })
+        );
+        // console.log(behaviors);
         personAppearance.appearances[editingAppearance.index] = {
             start_time: editingAppearance.start_time,
             end_time: editingAppearance.end_time,
-            behaviors: selectedBehaviorIDs
-                .map((behaviorID) => {
-                    const behavior = behaviorsData?.find((b) => b.behavior_id === behaviorID);
-                    return behavior ? { ...behavior} : null;
-                })
-                .filter((b) => b !== null)
+            behaviors
         };
 
         try {
@@ -529,16 +551,6 @@ function VideoManagement() {
                 showError(t('Failed to update person appearance'));
                 return;
             }
-            // for (const pa of personAppearances) {
-            //     console.log('Updating person appearance:', pa._id, pa.appearances);
-            //     const response = await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances/${pa._id}`, {
-            //         appearances: pa.appearances
-            //     });
-            //     if (!response.data.success) {
-            //         showError(t('Failed to update person appearance'));
-            //         break;
-            //     }
-            // }
             showSuccess(t('Person appearances updated successfully'));
             refetchPersonAppearances();
         } catch (error) {
@@ -601,6 +613,7 @@ function VideoManagement() {
 
         // try {
         //     for (const pa of updated) {
+        //         console.log('Updating person appearance:', pa._id, pa.appearances);
         //         const response = await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances/${pa._id}`, {
         //             appearances: pa.appearances
         //         });
@@ -620,8 +633,6 @@ function VideoManagement() {
 
     const renderPersonEditDialog = () => {
         if (!editingAppearance) return null;
-
-        // const behaviors = editingAppearance.behaviors || [];
 
         return (
             <Dialog
@@ -689,7 +700,7 @@ function VideoManagement() {
         {
             /* Need Fixing */
         }
-        const flatAppearances = personAppearances.flatMap((pa) =>
+        const flatAppearances = personAppearancesData?.flatMap((pa: PersonAppearance) =>
             pa.appearances.map((ap: Appearance, idx: number) => ({
                 ...pa,
                 index: idx,
@@ -787,7 +798,7 @@ function VideoManagement() {
                                             body={(rowData) => (rowData.behaviors?.length ? rowData.behaviors.map((b: Behavior, i: number) => <Tag key={i} value={b.behavior_name} className="mr-1" />) : <span>--</span>)}
                                             style={{ minWidth: '10rem' }}
                                         />
-                                        {/* <Column
+                                        <Column
                                             header={t('Highest Severity Level')}
                                             body={(rowData) => {
                                                 return rowData.behaviors?.length ? (
@@ -797,7 +808,7 @@ function VideoManagement() {
                                                 );
                                             }}
                                             style={{ maxWidth: '5rem', justifyContent: 'center', textAlign: 'center' }}
-                                        /> */}
+                                        />
                                         <Column
                                             header={t('Actions')}
                                             body={(rowData) => (
