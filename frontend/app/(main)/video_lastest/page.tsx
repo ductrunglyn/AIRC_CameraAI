@@ -24,7 +24,6 @@ import { MultiSelect } from 'primereact/multiselect';
 import { AutoComplete } from 'primereact/autocomplete';
 import { Calendar } from 'primereact/calendar';
 import { formatMatchPreview } from '@/layout/utils/highlightUtils';
-import { useForeignKeyDropdown } from '@/layout/hooks/useForeignKeyDropdown';
 
 // Import styles
 import 'primereact/resources/themes/lara-light-indigo/theme.css';
@@ -123,19 +122,13 @@ interface Video {
     camera: Camera;
 }
 
-interface ApiResponse {
-    page: number;
-    limit: number;
-    total: number;
-    pages: number;
-    data: Video[];
-    success: boolean;
-}
-
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 function VideoManagement() {
     const { t } = useTranslation();
+    const toast = useRef<any>(null);
+    const [sortField, setSortField] = useState<string | undefined>(undefined);
+    const [sortOrder, setSortOrder] = useState<1 | 0 | -1 | null | undefined>(undefined);
     // const [videos, setVideos] = useState<Video[]>([]);
     const [searchKeywords, setSearchKeywords] = useState<Partial<Video>>({});
     const [personMap, setPersonMap] = useState<Record<string, Person>>({});
@@ -146,7 +139,6 @@ function VideoManagement() {
     const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
     const [displayVideoDialog, setDisplayVideoDialog] = useState<boolean>(false);
     const [displayVideoPlayerDialog, setDisplayVideoPlayerDialog] = useState<boolean>(false);
-    const toast = useRef<any>(null);
     const [isEditing, setIsEditing] = useState<boolean>(false);
     const [editedVideo, setEditedVideo] = useState<Video | null>(null);
     // const [availablePeople, setAvailablePeople] = useState<Person[]>([]);
@@ -174,14 +166,6 @@ function VideoManagement() {
     const [videoCodeSuggestions, setVideoCodeSuggestions] = useState<any[]>([]);
     const [searchInputs, setSearchInputs] = useState<Partial<Video>>({});
     const [videoCodeQuery, setVideoCodeQuery] = useState<string>('');
-
-    // const { data: { options: behaviorOptions = [] } = {} } = useForeignKeyDropdown('behaviors', 'behavior_display');
-
-    // Prepare behaviors for dropdown
-    // const behaviorOptions = Object.values(LABELS_ACTION).map((label) => ({
-    //     label: label,
-    //     value: label
-    // }));
 
     const LABEL = `${t('Video')}`;
     const TITLE = `${t('Video Management System')}`;
@@ -506,34 +490,34 @@ function VideoManagement() {
                     return behaviorsData?.find((b) => b.behavior_id === behaviorID);
                 })
                 .filter((b) => b !== undefined)
-                // .map(async (behavior: Behavior) => {
-                //     let severity: Severity = { severity_id: '', severity_code: '', severity_name: '', level: 0 };
-                //     try {
-                //         const res = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/abnormal-settings?location_id=${selectedLocationID}&behavior_id=${behavior.behavior_id}`);
-                //         if (res.data.success && res.data.data?.severity_id) {
-                //             const severityId = res.data.data.severity_id;
-                //             // Directly fetch severity details
-                //             const severityRes = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/severities/${severityId}`);
+            // .map(async (behavior: Behavior) => {
+            //     let severity: Severity = { severity_id: '', severity_code: '', severity_name: '', level: 0 };
+            //     try {
+            //         const res = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/abnormal-settings?location_id=${selectedLocationID}&behavior_id=${behavior.behavior_id}`);
+            //         if (res.data.success && res.data.data?.severity_id) {
+            //             const severityId = res.data.data.severity_id;
+            //             // Directly fetch severity details
+            //             const severityRes = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/severities/${severityId}`);
 
-                //             if (severityRes.data.success) {
-                //                 const s = severityRes.data.data;
-                //                 // console.log(s);
-                //                 severity = {
-                //                     severity_id: s._id,
-                //                     severity_code: s.severity_code,
-                //                     severity_name: s.severity_name,
-                //                     level: s.level
-                //                 };
-                //             }
-                //         }
-                //     } catch (error) {
-                //         console.error('Error fetching severity:', error);
-                //     }
-                //     return {
-                //         ...behavior,
-                //         severity
-                //     };
-                // })
+            //             if (severityRes.data.success) {
+            //                 const s = severityRes.data.data;
+            //                 // console.log(s);
+            //                 severity = {
+            //                     severity_id: s._id,
+            //                     severity_code: s.severity_code,
+            //                     severity_name: s.severity_name,
+            //                     level: s.level
+            //                 };
+            //             }
+            //         }
+            //     } catch (error) {
+            //         console.error('Error fetching severity:', error);
+            //     }
+            //     return {
+            //         ...behavior,
+            //         severity
+            //     };
+            // })
         );
         // console.log(behaviors);
         personAppearance.appearances[editingAppearance.index] = {
@@ -916,10 +900,10 @@ function VideoManagement() {
         { field: 'video_code', header: t('Video Code'), style: { minWidth: '5rem' } },
         { field: 'camera.location.location_display', header: 'Location', style: { minWidth: '10rem' } },
         { field: 'camera.camera_display', header: 'Camera', style: { minWidth: '10rem' } },
-        { field: 'start_time', header: 'Start Time', sortable: true, style: { minWidth: '10rem' }, body: (rowData: Video) => format(new Date(rowData.start_time), 'dd/MM/yyyy HH:mm:ss') },
-        { header: 'Duration', sortable: true, style: { minWidth: '10rem' }, body: durationTemplate },
+        { field: 'start_time', header: 'Start Time', sortable: true, style: { minWidth: '8rem' }, body: (rowData: Video) => format(new Date(rowData.start_time), 'dd/MM/yyyy HH:mm:ss') },
+        { header: 'Duration', sortable: true, style: { minWidth: '5rem' }, body: durationTemplate },
         { header: 'Appearances', style: { minWidth: '10rem' }, body: peopleTemplate },
-        { header: 'Status', style: { minWidth: '10rem' }, body: statusTemplate }
+        { header: 'Status', style: { minWidth: '5rem' }, body: statusTemplate }
     ];
 
     const fields = [
@@ -1039,15 +1023,12 @@ function VideoManagement() {
                 ]}
             />
 
-            <div className="card">
+            {/* <div className="card">
                 <DataTable value={data} loading={loading} responsiveLayout="scroll" emptyMessage={t('No videos found')} className="p-datatable-sm" showGridlines stripedRows>
-                    {/* <Column field="_id" header={t('ID')} /> */}
                     <Column field="video_code" header={t('Code')} />
                     <Column field="camera.camera_display" header={t('Camera')} style={{ minWidth: '7rem' }} />
-                    {/* <Column field="video_url" header={t('URL')} /> */}
                     <Column field="camera.location.location_display" header={t('Location')} style={{ minWidth: '10rem' }} />
                     <Column field="start_time" header={t('Start Time')} body={(rowData) => formatDateTime(rowData.start_time)} style={{ width: '12rem' }} />
-                    {/* <Column field="end_time" header={t('End Time')} body={(rowData) => formatDateTime(rowData.end_time)} /> */}
                     <Column header={t('Duration')} body={durationTemplate} style={{ width: '120px' }} />
                     <Column header={t('Appearances')} body={peopleTemplate} style={{ minWidth: '200px' }} />
                     <Column header={t('Status')} body={statusTemplate} style={{ width: '120px', textAlign: 'center' }} />
@@ -1066,7 +1047,30 @@ function VideoManagement() {
                     template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown CurrentPageReport"
                     currentPageReportTemplate="{first} - {last} của {totalRecords} video"
                 />
-            </div>
+            </div> */}
+
+            <EntityTable
+                data={data}
+                loading={loading}
+                columns={cols}
+                totalRecords={totalRecords}
+                emptyMessage={t('No Data found')}
+                dataKey="_id"
+                sortField={sortField}
+                sortOrder={sortOrder}
+                onSort={(e) => {
+                    setSortField(e.sortField);
+                    setSortOrder(e.sortOrder);
+                }}
+                onPageChange={onPageChange}
+                rowsPerPage={rowsPerPage}
+                currentPage={currentPage}
+                onEdit={openVideoDialog}
+                onDelete={() => setDisplayDeleteDialog(true)}
+                label={LABEL}
+                actionBody={actionTemplate}
+                t={t}
+            />
 
             {renderVideoDialog()}
             {renderVideoPlayerDialog()}

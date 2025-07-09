@@ -34,10 +34,11 @@ interface EntityTableProps<T> {
     onDelete?: (rowData: T) => void;
     label: string;
     plural?: string;
+    actionBody?: (rowData: T) => React.ReactNode;
     t: (key: string) => string;
 }
 
-export function EntityTable<T>({ data, loading, columns, totalRecords, emptyMessage, dataKey, sortField, sortOrder, onSort, onPageChange, rowsPerPage, currentPage, onEdit, onDelete, label, plural, t = (key: string) => key }: EntityTableProps<T>) {
+export function EntityTable<T>({ data, loading, columns, totalRecords, emptyMessage, dataKey, sortField, sortOrder, onSort, onPageChange, rowsPerPage, currentPage, onEdit, onDelete, label, plural, actionBody, t = (key: string) => key }: EntityTableProps<T>) {
     const formatDateTime = (dateTimeStr: string) => {
         try {
             return format(new Date(dateTimeStr), 'dd/MM/yyyy HH:mm:ss');
@@ -66,7 +67,7 @@ export function EntityTable<T>({ data, loading, columns, totalRecords, emptyMess
                 ))}
                 <Column field="created_at" header={t('Created At')} sortable style={{ width: '8rem' }} body={(rowData: T) => formatDateTime((rowData as any).created_at)} />
                 <Column field="updated_at" header={t('Updated At')} sortable style={{ width: '8rem' }} body={(rowData: T) => formatDateTime((rowData as any).updated_at)} />
-                <Column header={t('Actions')} body={(rowData: T) => <ActionButtons onEdit={() => onEdit && onEdit(rowData)} onDelete={() => onDelete && onDelete(rowData)} />} style={{ minWidth: '8rem' }} headerClassName="center-datatable-header" />
+                <Column header={t('Actions')} body={ actionBody ? actionBody : (rowData: T) => <ActionButtons onEdit={() => onEdit && onEdit(rowData)} onDelete={() => onDelete && onDelete(rowData)} />} style={{ minWidth: '8rem' }} headerClassName="center-datatable-header" />
             </DataTable>
             <DTPaginator first={currentPage * rowsPerPage} rows={rowsPerPage} totalRecords={totalRecords} onPageChange={onPageChange} label={label} plural={plural} t={t} />
         </div>
