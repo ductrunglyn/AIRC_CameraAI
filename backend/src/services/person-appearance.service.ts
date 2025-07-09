@@ -173,7 +173,7 @@ export class PersonAppearanceService {
       return await this.personAppearanceRepository.updateById(id, {
           ...updateData,
           updated_by: userId,
-      });;
+      });
   }
 
     

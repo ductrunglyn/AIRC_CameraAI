@@ -31,10 +31,11 @@ export const CreateVideoSchema = object({
 
 // Video Update Schema
 export const UpdateVideoSchema = object({
+  video_url: string().url().optional(),
+  person_ids: array(string()).optional(),
   camera: CameraSchema.optional(),
   start_time: string().datetime().optional(),
   end_time: string().datetime().optional(),
-  video_url: string().url().optional(),
 });
 
 // Video Update Metadata Schema
