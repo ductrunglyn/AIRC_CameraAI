@@ -445,9 +445,10 @@ function VideoManagement() {
                 camera: {
                     camera_id: selectedCamera?.camera_id
                 },
-                person_ids: personAppearancesData.map((pa: PersonAppearance) => pa.person_id),
+                person_ids: Array.from(new Set(personAppearancesData.map((pa: PersonAppearance) => pa.person_id))),
                 video_url: editedVideo.video_url
             };
+            console.log('Update video payload:', updatePayload);
 
             const response = await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/videos/${editedVideo._id}`, updatePayload);
 
@@ -694,6 +695,18 @@ function VideoManagement() {
             }))
         );
 
+        const severityTagTemplate = (rowData: any) => {
+            if (!rowData.behaviors?.length) return <span>--</span>;
+            const severityLvl = Math.max(rowData.behaviors?.map((b: Behavior) => b.severity?.level).filter((lvl: number): lvl is number => typeof lvl === 'number' && lvl > 0) ?? []) || 0;
+            return (
+                <Tag
+                    value={severityLvl}
+                    className="mr-1"
+                    severity={severityLvl === 0 ? 'info' : severityLvl === 1 ? 'success' : severityLvl === 2 ? null : severityLvl === 3 ? 'warning' : 'danger'}
+                />
+            );
+        };
+
         return (
             <Dialog header={`Video details from ${selectedVideo.camera.camera_name} - ${selectedVideo.camera.location.location_name}`} visible={displayVideoDialog} style={{ width: '70vw' }} footer={videoFooter} onHide={hideVideoDialog} maximizable>
                 <div className="grid">
@@ -784,13 +797,14 @@ function VideoManagement() {
                                         />
                                         <Column
                                             header={t('Highest Severity Level')}
-                                            body={(rowData) => {
-                                                return rowData.behaviors?.length ? (
-                                                    <Tag value={Math.max(rowData.behaviors?.map((b: Behavior) => b.severity?.level).filter((lvl: number): lvl is number => typeof lvl === 'number' && lvl > 0) ?? []) || 0} className="mr-1" />
-                                                ) : (
-                                                    <span>--</span>
-                                                );
-                                            }}
+                                            // body={(rowData) => {
+                                            //     return rowData.behaviors?.length ? (
+                                            //         <Tag value={Math.max(rowData.behaviors?.map((b: Behavior) => b.severity?.level).filter((lvl: number): lvl is number => typeof lvl === 'number' && lvl > 0) ?? []) || 0} className="mr-1" />
+                                            //     ) : (
+                                            //         <span>--</span>
+                                            //     );
+                                            // }}
+                                            body={severityTagTemplate}
                                             style={{ maxWidth: '5rem', justifyContent: 'center', textAlign: 'center' }}
                                         />
                                         <Column
