@@ -414,7 +414,6 @@ function VideoManagement() {
         refetchCameras();
 
         try {
-            // Need fixing
             setAppearancesVideoID(video._id);
         } catch (err) {
             console.error('Failed to fetch appearances:', err);
@@ -439,6 +438,7 @@ function VideoManagement() {
         setDisplayVideoPlayerDialog(false);
     };
 
+    // Need Fixing
     const handleUpdate = async () => {
         if (!editedVideo) return;
 
@@ -702,6 +702,7 @@ function VideoManagement() {
                                             </div>
                                         )}
                                     </div>
+                                    {/* Need Fixing */}
                                     <div className="field">
                                         <label className="font-bold">{t('Start Time')}:</label>
                                         <div>{formatDateTime(selectedVideo.start_time)}</div>
