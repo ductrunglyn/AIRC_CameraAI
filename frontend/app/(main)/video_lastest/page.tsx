@@ -1,6 +1,6 @@
 // File: frontend/app/%28main%29/video_lastest/page.tsx
 'use client';
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Toast } from 'primereact/toast';
 import { useTranslation } from 'react-i18next';
 
@@ -10,13 +10,13 @@ import { useCrud } from '@/layout/hooks/useCrud';
 import { useQuery } from '@tanstack/react-query';
 import { useToast } from '@/layout/hooks/useToast';
 import { HeaderWithLegend } from '@/layout/components/HeaderWithLegend';
+import { useForeignKeyDropdown } from '@/layout/hooks/useForeignKeyDropdown';
 
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
 import { Card } from 'primereact/card';
-import { Paginator } from 'primereact/paginator';
 import { Tag } from 'primereact/tag';
 import axios from 'axios';
 import { format, set } from 'date-fns';
@@ -32,7 +32,6 @@ import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
 import '../../../styles/layout/layout.scss';
-import { start } from 'repl';
 
 // Define labels for behaviors
 const LABELS_ACTION = {
@@ -76,7 +75,7 @@ interface Behavior {
 interface Appearance {
     start_time: string | Date;
     end_time: string | Date;
-    behaviors: Behavior[];
+    behaviors: Behavior[] | string[]; // Can be Behavior objects or just IDs
 }
 
 interface IDAppearance extends Appearance {
@@ -99,7 +98,7 @@ interface Location {
     location_id: string;
     location_code: string;
     location_name: string;
-    location_last_update_at: string;
+    location_last_update_at: string | Date;
     location_display: string;
 }
 
@@ -107,7 +106,7 @@ interface Camera {
     camera_id: string;
     camera_code: string;
     camera_name: string;
-    camera_last_update_at: string;
+    camera_last_update_at: string | Date;
     location: Location;
     camera_display: string;
 }
@@ -144,10 +143,11 @@ function VideoManagement() {
     const [isEditing, setIsEditing] = useState<boolean>(false);
     const [editedVideo, setEditedVideo] = useState<Video | null>(null);
     // const [availablePeople, setAvailablePeople] = useState<Person[]>([]);
-    const [selectedPeople, setSelectedPeople] = useState<Person[]>([]);
+    // const [selectedPeople, setSelectedPeople] = useState<Person[]>([]);
     // const [availableCameras, setAvailableCameras] = useState<Camera[]>([]);
-    const [selectedCamera, setSelectedCamera] = useState<Camera | null>(null);
+    // const [selectedCamera, setSelectedCamera] = useState<Camera | null>(null);
     // const [loadingPeople, setLoadingPeople] = useState<boolean>(false);
+    // const [selectedCameraID, setSelectedCameraID] = useState<string | null>(null);
 
     const [appearancesVideoID, setAppearancesVideoID] = useState<string>('');
     // const [personAppearances, setPersonAppearances] = useState<PersonAppearance[]>([]);
@@ -159,8 +159,8 @@ function VideoManagement() {
 
     // const [selectedBehaviors, setSelectedBehaviors] = useState<Behavior[]>([]);
     const [selectedBehaviorIDs, setSelectedBehaviorIDs] = useState<string[]>([]);
-    const [behaviorOptions, setBehaviorOptions] = useState<{ label: string; value: string }[]>([]);
-    const [selectedLocationID, setSelectedLocationID] = useState<string | null>(null);
+    // const [behaviorOptions, setBehaviorOptions] = useState<{ label: string; value: string }[]>([]);
+    // const [selectedLocationID, setSelectedLocationID] = useState<string | null>(null);
 
     const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
@@ -314,37 +314,79 @@ function VideoManagement() {
         staleTime: 3 * 60 * 1000
     });
 
-    const fetchCameras = async () => {
-        try {
-            const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/cameras`);
-            if (response.data.success) {
-                const cameras = response.data.data.map((camera: any) => ({
-                    ...camera,
-                    camera_id: camera.camera_code
-                }));
-                // setAvailableCameras(cameras);
-                return cameras;
-            }
-        } catch (error) {
-            console.error('Error fetching cameras:', error);
-            toast.current.show({
-                severity: 'error',
-                summary: t('Error'),
-                detail: t('Cannot fetch cameras'),
-                life: 3000
-            });
-        }
-    };
+    // const fetchCameras = async () => {
+    //     try {
+    //         const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/cameras`);
+    //         if (response.data.success) {
+    //             const cameras = response.data.data.map((camera: any) => ({
+    //                 camera_id: camera._id,
+    //                 camera_code: camera.camera_code,
+    //                 camera_name: camera.camera_name,
+    //                 camera_display: `${camera.camera_code} - ${camera.camera_name}`,
+    //                 camera_last_update_at: new Date(camera.updated_at),
+    //                 location: { location_id: camera.location_id } as Location
+    //             }));
+    //             const enrichedCameras: Camera[] = await Promise.all(
+    //                 cameras.map(async (camera: any) => {
+    //                     if (!camera.location || !camera.location.location_id) {
+    //                         return { ...camera }; // Return camera without enriched location
+    //                     }
+    //                     try {
+    //                         console.log(`Fetching location for camera: ${camera.camera_name} (${camera.location.location_id})`);
+    //                         const locationResponse = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/locations/${camera.location.location_id}`);
+    //                         if (locationResponse.data.success) {
+    //                             const locationData = locationResponse.data.data;
+    //                             console.log(`Enriched location for camera: ${camera.camera_name} - ${locationData.location_name}`);
+    //                             return {
+    //                                 ...camera,
+    //                                 location: {
+    //                                     location_id: locationData._id,
+    //                                     location_code: locationData.location_code,
+    //                                     location_name: locationData.location_name,
+    //                                     location_display: `${locationData.location_code} - ${locationData.location_name}`,
+    //                                     location_last_update_at: new Date(locationData.updated_at)
+    //                                 } as Location
+    //                             };
+    //                         }
+    //                     } catch (error) {
+    //                         console.error('Cannot fetch camera location:', error);
+    //                     }
+    //                     console.warn(`No location found for camera: ${camera.camera_name} (${camera.location.location_id})`);
+    //                     return { ...camera };
+    //                 })
+    //             );
+    //             console.log('Enriched cameras:', enrichedCameras);
+    //             // setAvailableCameras(cameras);
+    //             setCameraOptions(
+    //                 enrichedCameras.map((camera: Camera) => ({
+    //                     label: `${camera.camera_display} (${camera.location.location_display ?? 'Unknown Location'})`,
+    //                     value: camera
+    //                 }))
+    //             );
+    //             return enrichedCameras;
+    //         }
+    //     } catch (error) {
+    //         console.error('Error fetching cameras:', error);
+    //         toast.current.show({
+    //             severity: 'error',
+    //             summary: t('Error'),
+    //             detail: t('Cannot fetch cameras'),
+    //             life: 3000
+    //         });
+    //     }
+    // };
 
-    const {
-        data: camerasData,
-        isLoading: loadingCameras,
-        refetch: refetchCameras
-    } = useQuery({
-        queryKey: ['cameras'],
-        queryFn: fetchCameras,
-        staleTime: 3 * 60 * 1000
-    });
+    // const {
+    //     data: camerasData,
+    //     isLoading: loadingCameras,
+    //     refetch: refetchCameras
+    // } = useQuery({
+    //     queryKey: ['cameras'],
+    //     queryFn: fetchCameras,
+    //     staleTime: 3 * 60 * 1000
+    // });
+
+    const { data: camerasData, refetch: refetchCameras } = useForeignKeyDropdown('cameras', 'camera_display');
 
     const fetchPersonAppearances = async () => {
         try {
@@ -369,46 +411,48 @@ function VideoManagement() {
         staleTime: 3 * 60 * 1000
     });
 
-    const fetchBehaviors = async () => {
-        try {
-            const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/behaviors`);
-            if (response.data.success) {
-                const data = response.data.data;
-                const enrichedData: Behavior[] = data.map((behavior: any) => ({
-                    behavior_id: behavior._id,
-                    behavior_code: behavior.behavior_code,
-                    behavior_name: behavior.behavior_name
-                }));
-                setBehaviorOptions(
-                    enrichedData.map((behavior: Behavior) => ({
-                        label: behavior.behavior_name,
-                        value: behavior.behavior_id
-                    }))
-                );
-                return enrichedData;
-            }
-        } catch (error) {
-            console.error('Error fetching behaviors:', error);
-            showError(t('Cannot fetch behaviors'));
-            return [];
-        }
-    };
+    // const fetchBehaviors = async () => {
+    //     try {
+    //         const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/behaviors`);
+    //         if (response.data.success) {
+    //             const data = response.data.data;
+    //             const enrichedData: Behavior[] = data.map((behavior: any) => ({
+    //                 behavior_id: behavior._id,
+    //                 behavior_code: behavior.behavior_code,
+    //                 behavior_name: behavior.behavior_name
+    //             }));
+    //             setBehaviorOptions(
+    //                 enrichedData.map((behavior: Behavior) => ({
+    //                     label: behavior.behavior_name,
+    //                     value: behavior.behavior_id
+    //                 }))
+    //             );
+    //             return enrichedData;
+    //         }
+    //     } catch (error) {
+    //         console.error('Error fetching behaviors:', error);
+    //         showError(t('Cannot fetch behaviors'));
+    //         return [];
+    //     }
+    // };
 
-    const {
-        data: behaviorsData,
-        isLoading: loadingBehaviors,
-        refetch: refetchBehaviors
-    } = useQuery({
-        queryKey: [selectedBehaviorIDs, 'behaviors'],
-        queryFn: fetchBehaviors,
-        staleTime: 3 * 60 * 1000
-    });
+    // const {
+    //     data: behaviorsData,
+    //     isLoading: loadingBehaviors,
+    //     refetch: refetchBehaviors
+    // } = useQuery({
+    //     queryKey: [selectedBehaviorIDs, 'behaviors'],
+    //     queryFn: fetchBehaviors,
+    //     staleTime: 3 * 60 * 1000
+    // });
+
+    const { data: behaviorsData, refetch: refetchBehaviors } = useForeignKeyDropdown('behaviors', 'behavior_display');
 
     const openVideoDialog = async (video: Video) => {
         setSelectedVideo(video);
         setEditedVideo({ ...video });
-        setSelectedPeople(video.person_ids?.map((id) => personMap[id]).filter(Boolean));
-        setSelectedCamera(video.camera);
+        // setSelectedPeople(video.person_ids?.map((id) => personMap[id]).filter(Boolean));
+        // setSelectedCamera(video.camera);
         setIsEditing(false);
         refetchPeople();
         refetchCameras();
@@ -438,15 +482,12 @@ function VideoManagement() {
         setDisplayVideoPlayerDialog(false);
     };
 
-    // Need Fixing
     const handleUpdate = async () => {
         if (!editedVideo) return;
 
         try {
             const updatePayload = {
-                camera: {
-                    camera_id: selectedCamera?.camera_id
-                },
+                camera: { camera_id: editedVideo.camera.camera_id },
                 person_ids: Array.from(new Set(personAppearancesData.map((pa: PersonAppearance) => pa.person_id))),
                 video_url: editedVideo.video_url,
                 start_time: editedVideo.start_time,
@@ -459,6 +500,7 @@ function VideoManagement() {
             if (response.data.success) {
                 showSuccess(t('Video updated successfully'));
                 setIsEditing(false);
+                setSelectedVideo(response.data.data); 
                 refetch();
             }
         } catch (error) {
@@ -467,10 +509,31 @@ function VideoManagement() {
         }
     };
 
-    const openPersonEditDialog = (ap: IDAppearance, location_id: string) => {
+    const updatePersonIDs = async () => {
+        if (!selectedVideo) return;
+        try {
+            const updatePayload = {
+                person_ids: Array.from(new Set(personAppearancesData.map((pa: PersonAppearance) => pa.person_id)))
+            };
+            console.log('Update video payload:', updatePayload);
+
+            const response = await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/videos/${selectedVideo._id}`, updatePayload);
+
+            if (response.data.success) {
+                showSuccess(t('Video updated successfully'));
+                setIsEditing(false);
+                refetch();
+            }
+        } catch (error) {
+            console.error('Error updating video PersonIDs:', error);
+            showError(t('Failed to update video PersonIDs'));
+        }
+    };
+
+    const openPersonEditDialog = (ap: IDAppearance) => {
         setEditingAppearance(ap);
-        setSelectedLocationID(location_id);
-        setSelectedBehaviorIDs(ap.behaviors?.map((b) => b.behavior_id) || []);
+        // setSelectedLocationID(location_id);
+        setSelectedBehaviorIDs(ap.behaviors?.filter((b): b is Behavior => typeof b !== 'string').map((b) => b.behavior_id) || []);
         setDisplayPersonEditDialog(true);
     };
 
@@ -489,44 +552,44 @@ function VideoManagement() {
         if (!personAppearance) {
             return;
         }
-        const behaviors: Behavior[] = await Promise.all(
-            selectedBehaviorIDs
-                .map((behaviorID) => {
-                    return behaviorsData?.find((b) => b.behavior_id === behaviorID);
-                })
-                .filter((b) => b !== undefined)
-                .map(async (behavior: Behavior) => {
-                    try {
-                        const res = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/abnormal-settings?location_id=${selectedLocationID}&behavior_id=${behavior.behavior_id}`);
-                        if (res.data.success && res.data.data?.severity_id) {
-                            const severityId = res.data.data.severity_id;
-                            // Directly fetch severity details
-                            const severityRes = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/severities/${severityId}`);
+        // const behaviors: Behavior[] = await Promise.all(
+        //     selectedBehaviorIDs
+        //         .map((behaviorID) => {
+        //             return behaviorsData?.find((b) => b.behavior_id === behaviorID);
+        //         })
+        //         .filter((b) => b !== undefined)
+        //         .map(async (behavior: Behavior) => {
+        //             try {
+        //                 const res = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/abnormal-settings?location_id=${selectedLocationID}&behavior_id=${behavior.behavior_id}`);
+        //                 if (res.data.success && res.data.data?.severity_id) {
+        //                     const severityId = res.data.data.severity_id;
+        //                     // Directly fetch severity details
+        //                     const severityRes = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/severities/${severityId}`);
 
-                            if (severityRes.data.success && severityRes.data.data._id) {
-                                const s = severityRes.data.data;
-                                return {
-                                    ...behavior,
-                                    severity: {
-                                        severity_id: s._id,
-                                        severity_code: s.severity_code,
-                                        severity_name: s.severity_name,
-                                        level: s.level
-                                    }
-                                };
-                            }
-                        }
-                    } catch (error) {
-                        console.error('Error fetching severity:', error);
-                    }
-                    return behavior;
-                })
-        );
+        //                     if (severityRes.data.success && severityRes.data.data._id) {
+        //                         const s = severityRes.data.data;
+        //                         return {
+        //                             ...behavior,
+        //                             severity: {
+        //                                 severity_id: s._id,
+        //                                 severity_code: s.severity_code,
+        //                                 severity_name: s.severity_name,
+        //                                 level: s.level
+        //                             }
+        //                         };
+        //                     }
+        //                 }
+        //             } catch (error) {
+        //                 console.error('Error fetching severity:', error);
+        //             }
+        //             return behavior;
+        //         })
+        // );
         // console.log(behaviors);
         personAppearance.appearances[editingAppearance.index] = {
             start_time: editingAppearance.start_time,
             end_time: editingAppearance.end_time,
-            behaviors
+            behaviors: selectedBehaviorIDs
         };
 
         try {
@@ -550,8 +613,15 @@ function VideoManagement() {
     const renderPersonEditDialog = () => {
         if (!editingAppearance || !selectedVideo) return null;
 
-        const videoStart = new Date(selectedVideo.start_time);
-        const videoEnd = new Date(selectedVideo.end_time);
+        let videoStart: Date;
+        let videoEnd: Date;
+        if (editedVideo) {
+            videoStart = new Date(editedVideo.start_time);
+            videoEnd = new Date(editedVideo.end_time);
+        } else {
+            videoStart = new Date(selectedVideo.start_time);
+            videoEnd = new Date(selectedVideo.end_time);
+        }
 
         // (Optional) simple validation flag
         const timesValid = new Date(editingAppearance.start_time).getTime() < new Date(editingAppearance.end_time).getTime();
@@ -579,6 +649,7 @@ function VideoManagement() {
                             showSeconds
                             hourFormat="24"
                             dateFormat="dd/mm/yy"
+                            viewDate={videoStart}
                             minDate={videoStart}
                             maxDate={videoEnd}
                             className="w-full"
@@ -594,6 +665,7 @@ function VideoManagement() {
                             showSeconds
                             hourFormat="24"
                             dateFormat="dd/mm/yy"
+                            viewDate={videoEnd}
                             minDate={videoStart}
                             maxDate={videoEnd}
                             className="w-full"
@@ -604,7 +676,7 @@ function VideoManagement() {
                         <label className="font-bold block mb-2">{t('Behavior')}</label>
                         <MultiSelect
                             value={selectedBehaviorIDs}
-                            options={behaviorOptions}
+                            options={behaviorsData?.options ?? []}
                             optionLabel="label" // <-- this prop tells it where to read the display text
                             optionValue="value" // <-- this prop tells it where to read the unique key
                             onChange={async (e) => {
@@ -634,8 +706,8 @@ function VideoManagement() {
                             onClick={() => {
                                 setIsEditing(false);
                                 setEditedVideo({ ...selectedVideo });
-                                setSelectedPeople(selectedVideo.person_ids.map((id) => personMap[id]).filter(Boolean));
-                                setSelectedCamera(selectedVideo.camera);
+                                // setSelectedPeople(selectedVideo.person_ids.map((id) => personMap[id]).filter(Boolean));
+                                // setSelectedCamera(selectedVideo.camera);
                             }}
                             className="p-button-text"
                         />
@@ -695,22 +767,52 @@ function VideoManagement() {
                                     <div className="field">
                                         <label className="font-bold">{t('Camera')}:</label>
                                         {isEditing ? (
-                                            <Dropdown value={selectedCamera} options={camerasData} onChange={(e) => setSelectedCamera(e.value)} optionLabel={'camera_name'} placeholder={t('Choose a camera')} className="w-full" />
+                                            <Dropdown
+                                                value={editedVideo.camera.camera_id}
+                                                options={camerasData?.options ?? []}
+                                                onChange={(e) => setEditedVideo((v) => (v ? { ...v, camera: { ...v.camera, camera_id: e.value } } : v))}
+                                                optionLabel={'label'}
+                                                optionValue={'value'}
+                                                placeholder={t('Choose a camera')}
+                                                className="w-full"
+                                            />
                                         ) : (
-                                            <div>
-                                                {selectedVideo.camera.camera_id} ({selectedVideo.camera.location.location_display})
-                                            </div>
+                                            <div>{`${selectedVideo.camera.camera_code} - ${selectedVideo.camera.camera_name} (${selectedVideo.camera.location.location_code} - ${selectedVideo.camera.location.location_name})`}</div>
                                         )}
                                     </div>
-                                    {/* Need Fixing */}
                                     <div className="field">
                                         <label className="font-bold">{t('Start Time')}:</label>
-                                        <div>{formatDateTime(selectedVideo.start_time)}</div>
+                                        {isEditing ? (
+                                            <Calendar
+                                                value={editedVideo?.start_time ? new Date(editedVideo.start_time) : new Date(selectedVideo.start_time)}
+                                                onChange={(e) => setEditedVideo((v) => (v ? { ...v, start_time: (e.value as Date).toISOString() } : v))}
+                                                showTime
+                                                showSeconds
+                                                viewDate={new Date(selectedVideo.start_time)}
+                                                hourFormat="24"
+                                                dateFormat="dd/mm/yy"
+                                                className="w-full"
+                                            />
+                                        ) : (
+                                            <div>{formatDateTime(isEditing ? editedVideo!.start_time : selectedVideo.start_time)}</div>
+                                        )}
                                     </div>
-                                    <Button icon="pi pi-pencil" onClick={() => {}} style={!isEditing ? { display: 'none' } : { display: 'inline-block' }} className={''} disabled={!isEditing} text rounded />
                                     <div className="field">
                                         <label className="font-bold">{t('End Time')}:</label>
-                                        <div>{formatDateTime(selectedVideo.end_time)}</div>
+                                        {isEditing ? (
+                                            <Calendar
+                                                value={editedVideo?.end_time ? new Date(editedVideo.end_time) : new Date(selectedVideo.end_time)}
+                                                onChange={(e) => setEditedVideo((v) => (v ? { ...v, end_time: (e.value as Date).toISOString() } : v))}
+                                                showTime
+                                                showSeconds
+                                                viewDate={new Date(selectedVideo.end_time)}
+                                                hourFormat="24"
+                                                dateFormat="dd/mm/yy"
+                                                className="w-full"
+                                            />
+                                        ) : (
+                                            <div>{formatDateTime(isEditing ? editedVideo!.end_time : selectedVideo.end_time)}</div>
+                                        )}
                                     </div>
                                 </div>
 
@@ -723,7 +825,11 @@ function VideoManagement() {
                                     <div className="field">
                                         <label className="font-bold">{t('Duration')}:</label>
                                         <div>
-                                            {selectedVideo.start_time && selectedVideo.end_time && selectedVideo.start_time !== selectedVideo.end_time
+                                            {isEditing
+                                                ? editedVideo.start_time && editedVideo.end_time && editedVideo.start_time !== editedVideo.end_time
+                                                    ? `${Math.floor((new Date(editedVideo.end_time).getTime() - new Date(editedVideo.start_time).getTime()) / 1000)} sec(s)`
+                                                    : 'N/A'
+                                                : selectedVideo.start_time && selectedVideo.end_time && selectedVideo.start_time !== selectedVideo.end_time
                                                 ? `${Math.floor((new Date(selectedVideo.end_time).getTime() - new Date(selectedVideo.start_time).getTime()) / 1000)} sec(s)`
                                                 : 'N/A'}
                                         </div>
@@ -736,11 +842,6 @@ function VideoManagement() {
 
                                 <div className="col-12">
                                     <h4>{t('Appearances List')}</h4>
-                                    {isEditing ? (
-                                        <div className="mb-3">
-                                            <MultiSelect value={selectedPeople} options={peopleData} onChange={(e) => setSelectedPeople(e.value)} optionLabel="full_name" placeholder={t('Choose people')} filter className="w-full" />
-                                        </div>
-                                    ) : null}
                                     <DataTable value={flatAppearances} stripedRows showGridlines size="small" emptyMessage={t('No Appearances Found in Video')} scrollable scrollHeight="400px">
                                         <Column field="person_info.person_code" header={t('Person Code')} sortable style={{ minWidth: '5rem' }} />
                                         <Column field="person_info.full_name" header={t('Full Name')} sortable style={{ minWidth: '5rem' }} />
@@ -780,8 +881,8 @@ function VideoManagement() {
                                                                 start_time: rowData.start_time,
                                                                 end_time: rowData.end_time,
                                                                 behaviors: rowData.behaviors || []
-                                                            } as IDAppearance,
-                                                            selectedVideo?.camera.location.location_id || ''
+                                                            } as IDAppearance
+                                                            // selectedVideo?.camera.location.location_id || ''
                                                         )
                                                     }
                                                     disabled={!isEditing}
