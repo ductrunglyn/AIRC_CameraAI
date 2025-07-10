@@ -95,8 +95,6 @@ export class PersonAppearanceService {
 
     const location_id = video.camera.location?.location_id;
 
-    console.log(location_id);
-
     const convertedAppearances: IAppearance[] = [];
 
     for (const item of appearances || []) {
@@ -104,20 +102,24 @@ export class PersonAppearanceService {
 
       const enrichedBehaviors: IBehaviorInPersonAppearance[] = [];
 
-      for (const behavior_code of item.behaviors || []) {
-        if (!behavior_code) continue;
+      for (const behavior_id of item.behaviors || []) {
+        if (!behavior_id) continue;
     
-        const behavior = await BehaviorModel.findOne({ behavior_code }).lean();
+        const behavior = await BehaviorModel.findById(behavior_id).lean();
         if (!behavior) continue;
     
         const abnormalSetting = await AbnormalSettingModel.findOne({
-          behavior_id: behavior._id,
+          behavior_id: behavior_id,
           location_id: location_id,
         }).lean();
-    
-        const severityDetail = abnormalSetting?.severity_id
-          ? await SeverityModel.findById(abnormalSetting.severity_id).lean()
-          : undefined;
+
+        let severityDetail;
+
+        if (abnormalSetting?.severity_id) {
+          severityDetail = await SeverityModel.findById(abnormalSetting.severity_id).lean();
+        } else {
+          severityDetail = await SeverityModel.findOne({ level: 0 }).lean();
+        }
     
         enrichedBehaviors.push({
           behavior_id: behavior._id,

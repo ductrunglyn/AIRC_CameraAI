@@ -232,6 +232,18 @@ def query_person_by_name(full_name):
         print(f"❌ Lỗi trong hàm query_person_by_name: {str(e)}")
         return None
 
+def get_id_by_behavior_name(behavior_name):
+    try:
+        response = requests.get(f"{NEXT_PUBLIC_API_BASE_URL}/behaviors?behavior_name={behavior_name}")
+        if response.status_code == 200:
+            data = response.json()["data"]
+            return data[0]["_id"]
+        else:
+            return None
+    except Exception as e:
+        print(f"❌ Lỗi trong hàm get_id_by_behavior_name: {str(e)}")
+        return None
+
 def transform_data(raw_data, video_id):
     results = []
 
@@ -240,7 +252,12 @@ def transform_data(raw_data, video_id):
         appearances = []
 
         for record in records:
-            behaviors = [ACTION_CODE[action] for action in record['actions'] if action in ACTION_CODE]
+            behaviors = []
+            for action in record['actions']:
+                behavior_id = get_id_by_behavior_name(action)
+                if behavior_id:
+                    behaviors.append(behavior_id)
+                
             appearances.append({
                 "start_time": record['start_time'],
                 "end_time": record['end_time'],
