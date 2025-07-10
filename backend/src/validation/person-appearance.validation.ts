@@ -32,7 +32,7 @@ const BehaviorSchema = object({
 const AppearanceSchema = object({
   start_time: string().datetime().optional(),
   end_time: string().datetime().optional(),
-  behaviors: array(BehaviorSchema).optional(),
+  behaviors: array(string()).optional(),
 });
 
 // Person Appearance Create Schema
@@ -48,19 +48,4 @@ export const UpdatePersonAppearanceSchema = object({
   appearances: array(AppearanceSchema).nonempty(),
 });
 
-// Video Update Schema
-// export const UpdatePersonAppearanceSchema = object({
-//   video_id: string().optional(),
-//   person_id: string().optional(),
-//   capture_image_ids: array(string()).optional(),
-//   person_info: PersonSchema.optional(),
-//   appearances: array(AppearanceSchema).optional(),
-// });
-
-// Video Update Metadata Schema
-// export const UpdatePersonAppearanceMetadataSchema = object({
-//   video_url: string({ required_error: "Video URL is required" }).url(),
-//   person_list: array(string({ required_error: "Person IDs is required" })),
-//   end_time: string({ required_error: "End time is required" }).datetime(),
-// });
 
