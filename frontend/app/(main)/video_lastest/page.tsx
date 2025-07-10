@@ -450,7 +450,7 @@ function VideoManagement() {
                 person_ids: Array.from(new Set(personAppearancesData.map((pa: PersonAppearance) => pa.person_id))),
                 video_url: editedVideo.video_url,
                 start_time: editedVideo.start_time,
-                end_time: editedVideo.end_time,
+                end_time: editedVideo.end_time
             };
             console.log('Update video payload:', updatePayload);
 
@@ -504,7 +504,7 @@ function VideoManagement() {
                             const severityRes = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/severities/${severityId}`);
 
                             if (severityRes.data.success && severityRes.data.data._id) {
-                                const s = severityRes.data.data;                    
+                                const s = severityRes.data.data;
                                 return {
                                     ...behavior,
                                     severity: {
@@ -513,7 +513,7 @@ function VideoManagement() {
                                         severity_name: s.severity_name,
                                         level: s.level
                                     }
-                                }
+                                };
                             }
                         }
                     } catch (error) {
@@ -544,82 +544,17 @@ function VideoManagement() {
             console.error('Error updating person appearances:', error);
             showError(t('Failed to update person appearances'));
         }
-
-        // const updated: PersonAppearance[] = await Promise.all(
-        //     personAppearances.map(async (personAppearance) => {
-        //         if (personAppearance._id === editingAppearance._id) {
-        //             console.log('Editing appearance:', editingAppearance);
-        //             const updatedAppearances: Appearance[] = await Promise.all(
-        //                 personAppearance.appearances.map(async (appearance, index) => {
-        //                     if (index === editingAppearance.index) {
-        //                         const selectedBehaviors: Behavior[] = selectedBehaviorIDs.map((behaviorID: string) => behaviorsData?.find((b) => b.behavior_id === behaviorID)).filter(b => b !== undefined);
-        //                         const enrichedBehaviors: Behavior[] = await Promise.all(
-        //                             selectedBehaviors.map(async (behavior: Behavior) => {
-        //                                 let severity: Severity = { severity_id: '', severity_code: '', severity_name: '', level: 0, severity_last_update_at: new Date() };
-        //                                 try {
-        //                                     const res = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/abnormal-settings?location_id=${selectedLocationID}&behavior_id=${behavior.behavior_id}`);
-        //                                     if (res.data.success && res.data.data?.severity_id) {
-        //                                         const severityId = res.data.data.severity_id;
-        //                                         // Directly fetch severity details
-        //                                         const severityRes = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/severities/${severityId}`);
-
-        //                                         if (severityRes.data.success) {
-        //                                             const s = severityRes.data.data;
-        //                                             severity = {
-        //                                                 severity_id: s._id,
-        //                                                 severity_code: s.severity_code,
-        //                                                 severity_name: s.severity_name,
-        //                                                 level: s.level,
-        //                                                 severity_last_update_at: s.updated_at ? new Date(s.updated_at) : new Date()
-        //                                             };
-        //                                         }
-        //                                     }
-        //                                 } catch (error) {
-        //                                     console.error('Error fetching severity:', error);
-        //                                 }
-        //                                 return {
-        //                                     ...behavior,
-        //                                     severity
-        //                                 };
-        //                             })
-        //                         );
-        //                         return {
-        //                             ...appearance,
-        //                             behaviors: enrichedBehaviors
-        //                         };
-        //                     }
-        //                     return appearance;
-        //                 })
-        //             );
-        //             console.log('Updated appearances:', updatedAppearances);
-        //             return { ...personAppearance, appearances: updatedAppearances };
-        //         }
-        //         return personAppearance;
-        //     })
-        // );
-
-        // try {
-        //     for (const pa of updated) {
-        //         console.log('Updating person appearance:', pa._id, pa.appearances);
-        //         const response = await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances/${pa._id}`, {
-        //             appearances: pa.appearances
-        //         });
-        //         if (!response.data.success) {
-        //             showError(t('Failed to update person appearance'));
-        //             break;
-        //         }
-        //     }
-        //     showSuccess(t('Person appearances updated successfully'));
-        //     refetchPersonAppearances();
-        // } catch (error) {
-        //     console.error('Error updating person appearances:', error);
-        //     showError(t('Failed to update person appearances'));
-        // }
         hidePersonEditDialog();
     };
 
     const renderPersonEditDialog = () => {
-        if (!editingAppearance) return null;
+        if (!editingAppearance || !selectedVideo) return null;
+
+        const videoStart = new Date(selectedVideo.start_time);
+        const videoEnd = new Date(selectedVideo.end_time);
+
+        // (Optional) simple validation flag
+        const timesValid = new Date(editingAppearance.start_time).getTime() < new Date(editingAppearance.end_time).getTime();
 
         return (
             <Dialog
@@ -628,13 +563,43 @@ function VideoManagement() {
                 style={{ width: '50vw' }}
                 footer={
                     <div>
-                        <Button label={t('Save')} icon="pi pi-check" onClick={handlePersonUpdate} className="p-button-success mr-2" />
+                        <Button label={t('Save')} icon="pi pi-check" onClick={handlePersonUpdate} className="p-button-success mr-2" disabled={!timesValid} />
                         <Button label={t('Cancel')} icon="pi pi-times" onClick={hidePersonEditDialog} className="p-button-text" />
                     </div>
                 }
                 onHide={hidePersonEditDialog}
             >
                 <div className="grid p-fluid">
+                    <div className="col-6">
+                        <label className="font-bold block mb-2">{t('Start Time')}</label>
+                        <Calendar
+                            value={editingAppearance.start_time ? new Date(editingAppearance.start_time) : null}
+                            onChange={(e) => setEditingAppearance({ ...editingAppearance, start_time: e.value ?? '' })}
+                            showTime
+                            showSeconds
+                            hourFormat="24"
+                            dateFormat="dd/mm/yy"
+                            minDate={videoStart}
+                            maxDate={videoEnd}
+                            className="w-full"
+                            placeholder={t('Select start time')}
+                        />
+                    </div>
+                    <div className="col-6">
+                        <label className="font-bold block mb-2">{t('End Time')}</label>
+                        <Calendar
+                            value={editingAppearance.end_time ? new Date(editingAppearance.end_time) : null}
+                            onChange={(e) => setEditingAppearance({ ...editingAppearance, end_time: e.value ?? '' })}
+                            showTime
+                            showSeconds
+                            hourFormat="24"
+                            dateFormat="dd/mm/yy"
+                            minDate={videoStart}
+                            maxDate={videoEnd}
+                            className="w-full"
+                            placeholder={t('Select end time')}
+                        />
+                    </div>
                     <div className="col-12">
                         <label className="font-bold block mb-2">{t('Behavior')}</label>
                         <MultiSelect
@@ -730,7 +695,7 @@ function VideoManagement() {
                                     <div className="field">
                                         <label className="font-bold">{t('Camera')}:</label>
                                         {isEditing ? (
-                                            <Dropdown value={selectedCamera} options={camerasData} onChange={(e) => setSelectedCamera(e.value)} optionLabel={"camera_name"} placeholder={t('Choose a camera')} className="w-full" />
+                                            <Dropdown value={selectedCamera} options={camerasData} onChange={(e) => setSelectedCamera(e.value)} optionLabel={'camera_name'} placeholder={t('Choose a camera')} className="w-full" />
                                         ) : (
                                             <div>
                                                 {selectedVideo.camera.camera_id} ({selectedVideo.camera.location.location_display})
@@ -741,6 +706,7 @@ function VideoManagement() {
                                         <label className="font-bold">{t('Start Time')}:</label>
                                         <div>{formatDateTime(selectedVideo.start_time)}</div>
                                     </div>
+                                    <Button icon="pi pi-pencil" onClick={() => {}} style={!isEditing ? { display: 'none' } : { display: 'inline-block' }} className={''} disabled={!isEditing} text rounded />
                                     <div className="field">
                                         <label className="font-bold">{t('End Time')}:</label>
                                         <div>{formatDateTime(selectedVideo.end_time)}</div>
@@ -1029,32 +995,6 @@ function VideoManagement() {
                     </div>
                 ]}
             />
-
-            {/* <div className="card">
-                <DataTable value={data} loading={loading} responsiveLayout="scroll" emptyMessage={t('No videos found')} className="p-datatable-sm" showGridlines stripedRows>
-                    <Column field="video_code" header={t('Code')} />
-                    <Column field="camera.camera_display" header={t('Camera')} style={{ minWidth: '7rem' }} />
-                    <Column field="camera.location.location_display" header={t('Location')} style={{ minWidth: '10rem' }} />
-                    <Column field="start_time" header={t('Start Time')} body={(rowData) => formatDateTime(rowData.start_time)} style={{ width: '12rem' }} />
-                    <Column header={t('Duration')} body={durationTemplate} style={{ width: '120px' }} />
-                    <Column header={t('Appearances')} body={peopleTemplate} style={{ minWidth: '200px' }} />
-                    <Column header={t('Status')} body={statusTemplate} style={{ width: '120px', textAlign: 'center' }} />
-                    <Column field="created_at" header={t('Created At')} style={{ width: '12rem' }} body={(rowData: Video) => formatDateTime((rowData as any).created_at)} />
-                    <Column field="updated_at" header={t('Updated At')} style={{ width: '12rem' }} body={(rowData: Video) => formatDateTime((rowData as any).updated_at)} />
-                    <Column header={t('Actions')} body={actionTemplate} style={{ width: '150px', textAlign: 'center' }} />
-                </DataTable>
-
-                <Paginator
-                    first={currentPage * rowsPerPage}
-                    rows={rowsPerPage}
-                    totalRecords={totalRecords}
-                    rowsPerPageOptions={[5, 10, 20, 50]}
-                    onPageChange={onPageChange}
-                    className="mt-3"
-                    template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown CurrentPageReport"
-                    currentPageReportTemplate="{first} - {last} của {totalRecords} video"
-                />
-            </div> */}
 
             <EntityTable
                 data={data}
