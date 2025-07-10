@@ -16,10 +16,9 @@ import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
 import { Card } from 'primereact/card';
-import { Paginator } from 'primereact/paginator';
 import { Tag } from 'primereact/tag';
 import axios from 'axios';
-import { format, set } from 'date-fns';
+import { format } from 'date-fns';
 import { Dropdown } from 'primereact/dropdown';
 import { MultiSelect } from 'primereact/multiselect';
 import { AutoComplete } from 'primereact/autocomplete';
@@ -32,7 +31,6 @@ import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
 import '../../../styles/layout/layout.scss';
-import { start } from 'repl';
 
 // Define labels for behaviors
 const LABELS_ACTION = {
@@ -99,7 +97,7 @@ interface Location {
     location_id: string;
     location_code: string;
     location_name: string;
-    location_last_update_at: string;
+    location_last_update_at: string | Date;
     location_display: string;
 }
 
@@ -107,7 +105,7 @@ interface Camera {
     camera_id: string;
     camera_code: string;
     camera_name: string;
-    camera_last_update_at: string;
+    camera_last_update_at: string | Date;
     location: Location;
     camera_display: string;
 }
@@ -144,10 +142,11 @@ function VideoManagement() {
     const [isEditing, setIsEditing] = useState<boolean>(false);
     const [editedVideo, setEditedVideo] = useState<Video | null>(null);
     // const [availablePeople, setAvailablePeople] = useState<Person[]>([]);
-    const [selectedPeople, setSelectedPeople] = useState<Person[]>([]);
+    // const [selectedPeople, setSelectedPeople] = useState<Person[]>([]);
     // const [availableCameras, setAvailableCameras] = useState<Camera[]>([]);
-    const [selectedCamera, setSelectedCamera] = useState<Camera | null>(null);
+    // const [selectedCamera, setSelectedCamera] = useState<Camera | null>(null);
     // const [loadingPeople, setLoadingPeople] = useState<boolean>(false);
+    const [cameraOptions, setCameraOptions] = useState<{ label: string; value: Camera }[]>([]);
 
     const [appearancesVideoID, setAppearancesVideoID] = useState<string>('');
     // const [personAppearances, setPersonAppearances] = useState<PersonAppearance[]>([]);
@@ -319,11 +318,51 @@ function VideoManagement() {
             const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/cameras`);
             if (response.data.success) {
                 const cameras = response.data.data.map((camera: any) => ({
-                    ...camera,
-                    camera_id: camera.camera_code
+                    camera_id: camera._id,
+                    camera_code: camera.camera_code,
+                    camera_name: camera.camera_name,
+                    camera_display: `${camera.camera_code} - ${camera.camera_name}`,
+                    camera_last_update_at: new Date(camera.updated_at),
+                    location: { location_id: camera.location_id } as Location
                 }));
+                const enrichedCameras: Camera[] = await Promise.all(
+                    cameras.map(async (camera: any) => {
+                        if (!camera.location || !camera.location.location_id) {
+                            return { ...camera }; // Return camera without enriched location
+                        }
+                        try {
+                            console.log(`Fetching location for camera: ${camera.camera_name} (${camera.location.location_id})`);
+                            const locationResponse = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/locations/${camera.location.location_id}`);
+                            if (locationResponse.data.success) {
+                                const locationData = locationResponse.data.data;
+                                console.log(`Enriched location for camera: ${camera.camera_name} - ${locationData.location_name}`);
+                                return {
+                                    ...camera,
+                                    location: {
+                                        location_id: locationData._id,
+                                        location_code: locationData.location_code,
+                                        location_name: locationData.location_name,
+                                        location_display: `${locationData.location_code} - ${locationData.location_name}`,
+                                        location_last_update_at: new Date(locationData.updated_at)
+                                    } as Location
+                                };
+                            }
+                        } catch (error) {
+                            console.error('Cannot fetch camera location:', error);
+                        }
+                        console.warn(`No location found for camera: ${camera.camera_name} (${camera.location.location_id})`);
+                        return { ...camera };
+                    })
+                );
+                console.log('Enriched cameras:', enrichedCameras);
                 // setAvailableCameras(cameras);
-                return cameras;
+                setCameraOptions(
+                    enrichedCameras.map((camera: Camera) => ({
+                        label: `${camera.camera_display} (${camera.location.location_display ?? 'Unknown Location'})`,
+                        value: camera
+                    }))
+                );
+                return enrichedCameras;
             }
         } catch (error) {
             console.error('Error fetching cameras:', error);
@@ -407,8 +446,8 @@ function VideoManagement() {
     const openVideoDialog = async (video: Video) => {
         setSelectedVideo(video);
         setEditedVideo({ ...video });
-        setSelectedPeople(video.person_ids?.map((id) => personMap[id]).filter(Boolean));
-        setSelectedCamera(video.camera);
+        // setSelectedPeople(video.person_ids?.map((id) => personMap[id]).filter(Boolean));
+        // setSelectedCamera(video.camera);
         setIsEditing(false);
         refetchPeople();
         refetchCameras();
@@ -438,15 +477,12 @@ function VideoManagement() {
         setDisplayVideoPlayerDialog(false);
     };
 
-    // Need Fixing
     const handleUpdate = async () => {
         if (!editedVideo) return;
 
         try {
             const updatePayload = {
-                camera: {
-                    camera_id: selectedCamera?.camera_id
-                },
+                camera: editedVideo.camera,
                 person_ids: Array.from(new Set(personAppearancesData.map((pa: PersonAppearance) => pa.person_id))),
                 video_url: editedVideo.video_url,
                 start_time: editedVideo.start_time,
@@ -550,8 +586,15 @@ function VideoManagement() {
     const renderPersonEditDialog = () => {
         if (!editingAppearance || !selectedVideo) return null;
 
-        const videoStart = new Date(selectedVideo.start_time);
-        const videoEnd = new Date(selectedVideo.end_time);
+        let videoStart: Date;
+        let videoEnd: Date;
+        if (editedVideo) {
+            videoStart = new Date(editedVideo.start_time);
+            videoEnd = new Date(editedVideo.end_time);
+        } else {
+            videoStart = new Date(selectedVideo.start_time);
+            videoEnd = new Date(selectedVideo.end_time);
+        }
 
         // (Optional) simple validation flag
         const timesValid = new Date(editingAppearance.start_time).getTime() < new Date(editingAppearance.end_time).getTime();
@@ -579,6 +622,7 @@ function VideoManagement() {
                             showSeconds
                             hourFormat="24"
                             dateFormat="dd/mm/yy"
+                            viewDate={videoStart}
                             minDate={videoStart}
                             maxDate={videoEnd}
                             className="w-full"
@@ -594,6 +638,7 @@ function VideoManagement() {
                             showSeconds
                             hourFormat="24"
                             dateFormat="dd/mm/yy"
+                            viewDate={videoEnd}
                             minDate={videoStart}
                             maxDate={videoEnd}
                             className="w-full"
@@ -634,8 +679,8 @@ function VideoManagement() {
                             onClick={() => {
                                 setIsEditing(false);
                                 setEditedVideo({ ...selectedVideo });
-                                setSelectedPeople(selectedVideo.person_ids.map((id) => personMap[id]).filter(Boolean));
-                                setSelectedCamera(selectedVideo.camera);
+                                // setSelectedPeople(selectedVideo.person_ids.map((id) => personMap[id]).filter(Boolean));
+                                // setSelectedCamera(selectedVideo.camera);
                             }}
                             className="p-button-text"
                         />
@@ -695,22 +740,54 @@ function VideoManagement() {
                                     <div className="field">
                                         <label className="font-bold">{t('Camera')}:</label>
                                         {isEditing ? (
-                                            <Dropdown value={selectedCamera} options={camerasData} onChange={(e) => setSelectedCamera(e.value)} optionLabel={'camera_name'} placeholder={t('Choose a camera')} className="w-full" />
+                                            <Dropdown
+                                                value={editedVideo.camera}
+                                                options={cameraOptions}
+                                                onChange={(e) => setEditedVideo((v) => (v ? { ...v, camera: e.value } : v))}
+                                                optionLabel={'label'}
+                                                optionValue={'value'}
+                                                placeholder={t('Choose a camera')}
+                                                className="w-full"
+                                            />
                                         ) : (
                                             <div>
-                                                {selectedVideo.camera.camera_id} ({selectedVideo.camera.location.location_display})
+                                                {selectedVideo.camera.camera_code} - {selectedVideo.camera.camera_name} ({selectedVideo.camera.location.location_display})
                                             </div>
                                         )}
                                     </div>
-                                    {/* Need Fixing */}
                                     <div className="field">
                                         <label className="font-bold">{t('Start Time')}:</label>
-                                        <div>{formatDateTime(selectedVideo.start_time)}</div>
+                                        {isEditing ? (
+                                            <Calendar
+                                                value={editedVideo?.start_time ? new Date(editedVideo.start_time) : new Date(selectedVideo.start_time)}
+                                                onChange={(e) => setEditedVideo((v) => (v ? { ...v, start_time: (e.value as Date).toISOString() } : v))}
+                                                showTime
+                                                showSeconds
+                                                viewDate={new Date(selectedVideo.start_time)}
+                                                hourFormat="24"
+                                                dateFormat="dd/mm/yy"
+                                                className="w-full"
+                                            />
+                                        ) : (
+                                            <div>{formatDateTime(isEditing ? editedVideo!.start_time : selectedVideo.start_time)}</div>
+                                        )}
                                     </div>
-                                    <Button icon="pi pi-pencil" onClick={() => {}} style={!isEditing ? { display: 'none' } : { display: 'inline-block' }} className={''} disabled={!isEditing} text rounded />
                                     <div className="field">
                                         <label className="font-bold">{t('End Time')}:</label>
-                                        <div>{formatDateTime(selectedVideo.end_time)}</div>
+                                        {isEditing ? (
+                                            <Calendar
+                                                value={editedVideo?.end_time ? new Date(editedVideo.end_time) : new Date(selectedVideo.end_time)}
+                                                onChange={(e) => setEditedVideo((v) => (v ? { ...v, end_time: (e.value as Date).toISOString() } : v))}
+                                                showTime
+                                                showSeconds
+                                                viewDate={new Date(selectedVideo.end_time)}
+                                                hourFormat="24"
+                                                dateFormat="dd/mm/yy"
+                                                className="w-full"
+                                            />
+                                        ) : (
+                                            <div>{formatDateTime(isEditing ? editedVideo!.end_time : selectedVideo.end_time)}</div>
+                                        )}
                                     </div>
                                 </div>
 
@@ -723,7 +800,11 @@ function VideoManagement() {
                                     <div className="field">
                                         <label className="font-bold">{t('Duration')}:</label>
                                         <div>
-                                            {selectedVideo.start_time && selectedVideo.end_time && selectedVideo.start_time !== selectedVideo.end_time
+                                            {isEditing
+                                                ? editedVideo.start_time && editedVideo.end_time && editedVideo.start_time !== editedVideo.end_time
+                                                    ? `${Math.floor((new Date(editedVideo.end_time).getTime() - new Date(editedVideo.start_time).getTime()) / 1000)} sec(s)`
+                                                    : 'N/A'
+                                                : selectedVideo.start_time && selectedVideo.end_time && selectedVideo.start_time !== selectedVideo.end_time
                                                 ? `${Math.floor((new Date(selectedVideo.end_time).getTime() - new Date(selectedVideo.start_time).getTime()) / 1000)} sec(s)`
                                                 : 'N/A'}
                                         </div>
@@ -736,11 +817,11 @@ function VideoManagement() {
 
                                 <div className="col-12">
                                     <h4>{t('Appearances List')}</h4>
-                                    {isEditing ? (
+                                    {/* {isEditing ? (
                                         <div className="mb-3">
                                             <MultiSelect value={selectedPeople} options={peopleData} onChange={(e) => setSelectedPeople(e.value)} optionLabel="full_name" placeholder={t('Choose people')} filter className="w-full" />
                                         </div>
-                                    ) : null}
+                                    ) : null} */}
                                     <DataTable value={flatAppearances} stripedRows showGridlines size="small" emptyMessage={t('No Appearances Found in Video')} scrollable scrollHeight="400px">
                                         <Column field="person_info.person_code" header={t('Person Code')} sortable style={{ minWidth: '5rem' }} />
                                         <Column field="person_info.full_name" header={t('Full Name')} sortable style={{ minWidth: '5rem' }} />
