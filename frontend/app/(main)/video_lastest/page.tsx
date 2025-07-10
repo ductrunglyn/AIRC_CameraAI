@@ -19,7 +19,7 @@ import { Dialog } from 'primereact/dialog';
 import { Card } from 'primereact/card';
 import { Tag } from 'primereact/tag';
 import axios from 'axios';
-import { format } from 'date-fns';
+import { format, set } from 'date-fns';
 import { Dropdown } from 'primereact/dropdown';
 import { MultiSelect } from 'primereact/multiselect';
 import { AutoComplete } from 'primereact/autocomplete';
@@ -147,6 +147,7 @@ function VideoManagement() {
     // const [availableCameras, setAvailableCameras] = useState<Camera[]>([]);
     // const [selectedCamera, setSelectedCamera] = useState<Camera | null>(null);
     // const [loadingPeople, setLoadingPeople] = useState<boolean>(false);
+    // const [selectedCameraID, setSelectedCameraID] = useState<string | null>(null);
 
     const [appearancesVideoID, setAppearancesVideoID] = useState<string>('');
     // const [personAppearances, setPersonAppearances] = useState<PersonAppearance[]>([]);
@@ -499,6 +500,7 @@ function VideoManagement() {
             if (response.data.success) {
                 showSuccess(t('Video updated successfully'));
                 setIsEditing(false);
+                setSelectedVideo(response.data.data); 
                 refetch();
             }
         } catch (error) {
@@ -768,16 +770,14 @@ function VideoManagement() {
                                             <Dropdown
                                                 value={editedVideo.camera.camera_id}
                                                 options={camerasData?.options ?? []}
-                                                onChange={(e) => setEditedVideo((v) => (v ? { ...v, camera: e.value } : v))}
+                                                onChange={(e) => setEditedVideo((v) => (v ? { ...v, camera: { ...v.camera, camera_id: e.value } } : v))}
                                                 optionLabel={'label'}
                                                 optionValue={'value'}
                                                 placeholder={t('Choose a camera')}
                                                 className="w-full"
                                             />
                                         ) : (
-                                            <div>
-                                                {selectedVideo.camera.camera_code} - {selectedVideo.camera.camera_name} ({selectedVideo.camera.location.location_display})
-                                            </div>
+                                            <div>{`${selectedVideo.camera.camera_code} - ${selectedVideo.camera.camera_name} (${selectedVideo.camera.location.location_code} - ${selectedVideo.camera.location.location_name})`}</div>
                                         )}
                                     </div>
                                     <div className="field">
@@ -842,11 +842,6 @@ function VideoManagement() {
 
                                 <div className="col-12">
                                     <h4>{t('Appearances List')}</h4>
-                                    {/* {isEditing ? (
-                                        <div className="mb-3">
-                                            <MultiSelect value={selectedPeople} options={peopleData} onChange={(e) => setSelectedPeople(e.value)} optionLabel="full_name" placeholder={t('Choose people')} filter className="w-full" />
-                                        </div>
-                                    ) : null} */}
                                     <DataTable value={flatAppearances} stripedRows showGridlines size="small" emptyMessage={t('No Appearances Found in Video')} scrollable scrollHeight="400px">
                                         <Column field="person_info.person_code" header={t('Person Code')} sortable style={{ minWidth: '5rem' }} />
                                         <Column field="person_info.full_name" header={t('Full Name')} sortable style={{ minWidth: '5rem' }} />
@@ -886,7 +881,7 @@ function VideoManagement() {
                                                                 start_time: rowData.start_time,
                                                                 end_time: rowData.end_time,
                                                                 behaviors: rowData.behaviors || []
-                                                            } as IDAppearance,
+                                                            } as IDAppearance
                                                             // selectedVideo?.camera.location.location_id || ''
                                                         )
                                                     }
