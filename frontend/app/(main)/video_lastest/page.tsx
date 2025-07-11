@@ -578,7 +578,7 @@ function VideoManagement() {
     };
     // Need Fixing
     const handlePersonUpdate = async () => {
-        if (!editingAppearance) return;
+        if (!editingAppearance || !selectedVideo?._id) return;
 
         let personAppearance: PersonAppearance | null = personAppearancesData.find((pa: PersonAppearance) => pa._id === editingAppearance._id) || null;
         if (!personAppearance) {
@@ -627,6 +627,7 @@ function VideoManagement() {
         try {
             console.log('Updating person appearance:', personAppearance?.appearances ?? []);
             const response = await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances/${editingAppearance._id}`, {
+                video_id: selectedVideo._id,
                 appearances: personAppearance?.appearances ?? []
             });
             if (!response.data.success) {
@@ -656,7 +657,7 @@ function VideoManagement() {
         const existing = personAppearancesData?.find((pa: PersonAppearance) => pa.person_id === newPersonAppearance.person_id);
         try {
             if (existing) {
-                await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances/${existing._id}`, { appearances: [...existing.appearances, ...(payload.appearances ?? [])] });
+                await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances/${existing._id}`, { video_id: selectedVideo._id, appearances: [...existing.appearances, ...(payload.appearances ?? [])] });
             } else {
                 await axios.post(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances`, payload);
                 await updatePersonIDs(); // Add the new person to the video’s person_ids
