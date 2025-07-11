@@ -42,7 +42,7 @@ export interface IPersonAppearance {
     created_at?: Date;
     updated_at?: Date;
     person_info?: IPersonInfo;
-    appearances?: IAppearance[];
+    appearances?: IAppearance;
     created_by?: Types.ObjectId;
     updated_by?: Types.ObjectId;
 }

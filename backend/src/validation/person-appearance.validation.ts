@@ -41,7 +41,7 @@ export const CreatePersonAppearanceSchema = object({
   person_id: string().optional(),
   capture_image_ids: array(string()).optional(),
   person_info: PersonSchema.optional(),
-  appearances: array(AppearanceSchema).optional(),
+  appearances: AppearanceSchema.optional(),
 });
 
 export const UpdatePersonAppearanceSchema = CreatePersonAppearanceSchema;

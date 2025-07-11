@@ -95,55 +95,58 @@ export class PersonAppearanceService {
 
     const location_id = video.camera.location?.location_id;
 
-    const convertedAppearances: IAppearance[] = [];
+    let convertedAppearances: IAppearance = {} as IAppearance;
 
-    for (const item of appearances || []) {
-      if (!item.start_time || !item.end_time) continue;
+    // Kiểm tra appearances tồn tại và có đủ thông tin bắt buộc
+    if (!appearances || !appearances.start_time || !appearances.end_time) {
+      throw new Error("appearances with start_time and end_time are required");
+    }
 
-      const enrichedBehaviors: IBehaviorInPersonAppearance[] = [];
+    const enrichedBehaviors: IBehaviorInPersonAppearance[] = [];
 
-      for (const behavior_id of item.behaviors || []) {
-        if (!behavior_id) continue;
-    
-        const behavior = await BehaviorModel.findById(behavior_id).lean();
-        if (!behavior) continue;
-    
-        const abnormalSetting = await AbnormalSettingModel.findOne({
-          behavior_id: behavior_id,
-          location_id: location_id,
-        }).lean();
+    // Xử lý behaviors nếu có
+    for (const behavior_id of appearances.behaviors || []) {
+      if (!behavior_id) continue;
 
-        let severityDetail;
+      const behavior = await BehaviorModel.findById(behavior_id).lean();
+      if (!behavior) continue;
 
-        if (abnormalSetting?.severity_id) {
-          severityDetail = await SeverityModel.findById(abnormalSetting.severity_id).lean();
-        } else {
-          severityDetail = await SeverityModel.findOne({ level: 0 }).lean();
-        }
-    
-        enrichedBehaviors.push({
-          behavior_id: behavior._id,
-          behavior_code: behavior.behavior_code,
-          behavior_name: behavior.behavior_name,
-          behavior_last_update_at: behavior.updated_at,
-          severity: severityDetail
-            ? {
-                severity_id: severityDetail._id,
-                severity_code: severityDetail.severity_code,
-                severity_name: severityDetail.severity_name,
-                level: severityDetail.level,
-                severity_last_update_at: severityDetail.updated_at,
-              }
-            : undefined,
-        });
+      const abnormalSetting = await AbnormalSettingModel.findOne({
+        behavior_id: behavior_id,
+        location_id: location_id,
+      }).lean();
+
+      let severityDetail;
+
+      if (abnormalSetting?.severity_id) {
+        severityDetail = await SeverityModel.findById(abnormalSetting.severity_id).lean();
+      } else {
+        severityDetail = await SeverityModel.findOne({ level: 0 }).lean();
       }
-    
-      convertedAppearances.push({
-        start_time: new Date(item.start_time),
-        end_time: new Date(item.end_time),
-        behaviors: enrichedBehaviors,
+
+      enrichedBehaviors.push({
+        behavior_id: behavior._id,
+        behavior_code: behavior.behavior_code,
+        behavior_name: behavior.behavior_name,
+        behavior_last_update_at: behavior.updated_at,
+        severity: severityDetail
+          ? {
+              severity_id: severityDetail._id,
+              severity_code: severityDetail.severity_code,
+              severity_name: severityDetail.severity_name,
+              level: severityDetail.level,
+              severity_last_update_at: severityDetail.updated_at,
+            }
+          : undefined,
       });
     }
+
+    // Gán trực tiếp object appearance
+    convertedAppearances = {
+      start_time: new Date(appearances.start_time),
+      end_time: new Date(appearances.end_time),
+      behaviors: enrichedBehaviors,
+    };
 
     return await this.personAppearanceRepository.create({
         video_id: new Types.ObjectId(video_id),
@@ -189,19 +192,39 @@ export class PersonAppearanceService {
     }
 
     if (personAppearanceData.appearances) {
+      const currentPersonAppearance = await this.personAppearanceRepository.findById(id);
+      if (!currentPersonAppearance) throw new Error("Person appearance not found");
 
       const video = await VideoModel.findById(personAppearanceData.video_id).lean();
       if (!video) throw new Error("Invalid video_id");
 
       const location_id = video.camera.location?.location_id;
-      const convertedAppearances: IAppearance[] = [];
 
-      for (const item of personAppearanceData.appearances || []) {
-        if (!item.start_time || !item.end_time) continue;
-  
+      // Lấy appearance hiện tại
+      const currentAppearance = currentPersonAppearance.appearances as IAppearance;
+
+      // Khởi tạo với giá trị hiện tại
+      const updatedAppearance: IAppearance = {
+        start_time: currentAppearance?.start_time,
+        end_time: currentAppearance?.end_time,
+        behaviors: currentAppearance?.behaviors || []
+      };
+
+      // Cập nhật start_time nếu có
+      if (personAppearanceData.appearances.start_time !== undefined) {
+        updatedAppearance.start_time = new Date(personAppearanceData.appearances.start_time);
+      }
+
+      // Cập nhật end_time nếu có
+      if (personAppearanceData.appearances.end_time !== undefined) {
+        updatedAppearance.end_time = new Date(personAppearanceData.appearances.end_time);
+      }
+
+      // Cập nhật behaviors nếu có
+      if (personAppearanceData.appearances.behaviors !== undefined && Array.isArray(personAppearanceData.appearances.behaviors)) {
         const enrichedBehaviors: IBehaviorInPersonAppearance[] = [];
-  
-        for (const behavior_id of item.behaviors || []) {
+
+        for (const behavior_id of personAppearanceData.appearances.behaviors) {
           if (!behavior_id) continue;
       
           const behavior = await BehaviorModel.findById(behavior_id).lean();
@@ -211,9 +234,9 @@ export class PersonAppearanceService {
             behavior_id: behavior_id,
             location_id: location_id,
           }).lean();
-  
+
           let severityDetail;
-  
+
           if (abnormalSetting?.severity_id) {
             severityDetail = await SeverityModel.findById(abnormalSetting.severity_id).lean();
           } else {
@@ -236,19 +259,12 @@ export class PersonAppearanceService {
               : undefined,
           });
         }
-      
-        convertedAppearances.push({
-          start_time: new Date(item.start_time),
-          end_time: new Date(item.end_time),
-          behaviors: enrichedBehaviors,
-        });
+        
+        updatedAppearance.behaviors = enrichedBehaviors;
       }
       
-      updateData.appearances = convertedAppearances;
-    }
-
-    if (personAppearanceData.capture_image_ids) {
-      updateData.capture_image_ids = personAppearanceData.capture_image_ids.map((id: string) => new Types.ObjectId(id));
+      // Lưu appearance như một object
+      updateData.appearances = updatedAppearance;
     }
 
     return await this.personAppearanceRepository.updateById(id, {

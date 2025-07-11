@@ -51,7 +51,7 @@ const PersonAppearanceSchema = new Schema<IPersonAppearance>(
     person_id: { type: Schema.Types.ObjectId, ref: "Person" },
     capture_image_ids: { type: [Schema.Types.ObjectId], ref: "Image", default: [] },
     person_info: PersonSchema,
-    appearances: { type: [AppearanceSchema], default: [] },
+    appearances: AppearanceSchema,
     created_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
     updated_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },
