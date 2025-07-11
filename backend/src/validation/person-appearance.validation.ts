@@ -44,8 +44,6 @@ export const CreatePersonAppearanceSchema = object({
   appearances: array(AppearanceSchema).optional(),
 });
 
-export const UpdatePersonAppearanceSchema = object({
-  appearances: array(AppearanceSchema).nonempty(),
-});
+export const UpdatePersonAppearanceSchema = CreatePersonAppearanceSchema;
 
 

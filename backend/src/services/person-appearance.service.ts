@@ -170,12 +170,101 @@ export class PersonAppearanceService {
       return results;
     }
 
-  updatePersonAppearance = async (userId: any, id: string, updateData: z.infer<typeof UpdatePersonAppearanceSchema>) => {
+  updatePersonAppearance = async (userId: any, id: string, personAppearanceData: z.infer<typeof UpdatePersonAppearanceSchema>) => {
+    const updateData: any = {};
+    
+    if (personAppearanceData.person_id) {
+      const rawPersonInfo = await PersonModel.findById(personAppearanceData.person_id);
 
-      return await this.personAppearanceRepository.updateById(id, {
-          ...updateData,
-          updated_by: userId,
-      });
+      const person_info = rawPersonInfo ? {
+        person_code: rawPersonInfo.person_code,
+        full_name: rawPersonInfo.full_name,
+        position_id: rawPersonInfo.position_id,
+        latest_image_version: rawPersonInfo.latest_image_version,
+        person_last_update_at: rawPersonInfo.updated_at,
+      } : undefined;
+
+      updateData.person_info = person_info;
+      updateData.person_id = new Types.ObjectId(personAppearanceData.person_id);
+    }
+
+    if (personAppearanceData.appearances) {
+
+      const video = await VideoModel.findById(personAppearanceData.video_id).lean();
+      if (!video) throw new Error("Invalid video_id");
+
+      const location_id = video.camera.location?.location_id;
+      const convertedAppearances: IAppearance[] = [];
+
+      for (const item of personAppearanceData.appearances || []) {
+        if (!item.start_time || !item.end_time) continue;
+  
+        const enrichedBehaviors: IBehaviorInPersonAppearance[] = [];
+  
+        for (const behavior_id of item.behaviors || []) {
+          if (!behavior_id) continue;
+      
+          const behavior = await BehaviorModel.findById(behavior_id).lean();
+          if (!behavior) continue;
+      
+          const abnormalSetting = await AbnormalSettingModel.findOne({
+            behavior_id: behavior_id,
+            location_id: location_id,
+          }).lean();
+  
+          let severityDetail;
+  
+          if (abnormalSetting?.severity_id) {
+            severityDetail = await SeverityModel.findById(abnormalSetting.severity_id).lean();
+          } else {
+            severityDetail = await SeverityModel.findOne({ level: 0 }).lean();
+          }
+      
+          enrichedBehaviors.push({
+            behavior_id: behavior._id,
+            behavior_code: behavior.behavior_code,
+            behavior_name: behavior.behavior_name,
+            behavior_last_update_at: behavior.updated_at,
+            severity: severityDetail
+              ? {
+                  severity_id: severityDetail._id,
+                  severity_code: severityDetail.severity_code,
+                  severity_name: severityDetail.severity_name,
+                  level: severityDetail.level,
+                  severity_last_update_at: severityDetail.updated_at,
+                }
+              : undefined,
+          });
+        }
+      
+        convertedAppearances.push({
+          start_time: new Date(item.start_time),
+          end_time: new Date(item.end_time),
+          behaviors: enrichedBehaviors,
+        });
+      }
+      
+      updateData.appearances = convertedAppearances;
+    }
+
+    if (personAppearanceData.capture_image_ids) {
+      updateData.capture_image_ids = personAppearanceData.capture_image_ids.map((id: string) => new Types.ObjectId(id));
+    }
+
+    return await this.personAppearanceRepository.updateById(id, {
+        ...updateData,
+        updated_by: userId,
+    });
+  }
+
+  deletePersonAppearance = async (id: string) => {
+    const personAppearance = await this.personAppearanceRepository.findById(id);
+
+      if (!personAppearance) {
+        throw new NotFoundError("Person appearance not found");
+      }
+
+      return await this.personAppearanceRepository.deleteById(id);
   }
 
     

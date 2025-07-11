@@ -55,4 +55,14 @@ personAppearanceRouter.put(
     asyncHandler(personAppearanceController.updatePersonAppearance)
 );
 
+personAppearanceRouter.delete(
+    "/:id",
+    [
+        // authMiddleware,
+        // accessHistoryMiddleware,
+        // permissionMiddleware([Permissions.DELETE_SAMPLE_TYPE]),
+    ],
+    asyncHandler(personAppearanceController.deletePersonAppearance)
+);
+
 export default personAppearanceRouter;

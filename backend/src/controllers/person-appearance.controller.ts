@@ -82,4 +82,14 @@ export class PersonAppearanceController {
             data: personAppearance,
         });
     };
+
+    deletePersonAppearance = async (req: Request, res: Response) => {
+        const { id } = idSchema.parse(req.params);
+        await this.personAppearanceService.deletePersonAppearance(id);
+
+        res.status(200).json({
+            message: "Person appearance deleted successfully",
+            success: true,
+        });
+    };
 }
