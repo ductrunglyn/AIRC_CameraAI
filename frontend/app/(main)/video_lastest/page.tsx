@@ -578,7 +578,7 @@ function VideoManagement() {
     };
     // Need Fixing
     const handlePersonUpdate = async () => {
-        if (!editingAppearance) return;
+        if (!editingAppearance || !selectedVideo?._id) return;
 
         let personAppearance: PersonAppearance | null = personAppearancesData.find((pa: PersonAppearance) => pa._id === editingAppearance._id) || null;
         if (!personAppearance) {
@@ -618,15 +618,28 @@ function VideoManagement() {
         //         })
         // );
         // console.log(behaviors);
-        personAppearance.appearances[editingAppearance.index] = {
-            start_time: editingAppearance.start_time,
-            end_time: editingAppearance.end_time,
-            behaviors: selectedBehaviorIDs
-        };
+
+        // personAppearance.appearances[editingAppearance.index] = {
+        //     start_time: new Date(editingAppearance.start_time)!.toISOString(),
+        //     end_time: new Date(editingAppearance.end_time)!.toISOString(),
+        //     behaviors: selectedBehaviorIDs
+        // };
+
+        personAppearance.appearances = personAppearance.appearances.map((ap: Appearance, idx: number) => {
+            const payload = { start_time: new Date(editingAppearance.start_time)!.toISOString(), end_time: new Date(editingAppearance.end_time)!.toISOString() };
+            if (idx === editingAppearance.index) return { ...payload, behaviors: selectedBehaviorIDs };
+            else {
+                return {
+                    ...payload,
+                    behaviors: ap.behaviors.filter((b): b is Behavior => typeof b != 'string').map((b: Behavior) => b.behavior_id)
+                };
+            }
+        });
 
         try {
             console.log('Updating person appearance:', personAppearance?.appearances ?? []);
             const response = await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances/${editingAppearance._id}`, {
+                video_id: selectedVideo._id,
                 appearances: personAppearance?.appearances ?? []
             });
             if (!response.data.success) {
@@ -656,7 +669,18 @@ function VideoManagement() {
         const existing = personAppearancesData?.find((pa: PersonAppearance) => pa.person_id === newPersonAppearance.person_id);
         try {
             if (existing) {
-                await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances/${existing._id}`, { appearances: [...existing.appearances, ...(payload.appearances ?? [])] });
+                await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances/${existing._id}`, {
+                    video_id: selectedVideo._id,
+                    appearances: [
+                        ...existing.appearances.map((ap: Appearance) => {
+                            return {
+                                ...ap,
+                                behaviors: ap.behaviors.filter((b): b is Behavior => typeof b !== 'string').map((b: Behavior) => b.behavior_id)
+                            };
+                        }),
+                        ...(payload.appearances ?? [])
+                    ]
+                });
             } else {
                 await axios.post(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances`, payload);
                 await updatePersonIDs(); // Add the new person to the video’s person_ids
@@ -684,11 +708,20 @@ function VideoManagement() {
                 await axios.delete(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances/${personAppearance._id}`);
                 await updatePersonIDs(); // Remove the person from the video’s person_ids
             } else {
-                await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances/${personAppearance._id}`, { appearances: personAppearance.appearances });
+                await axios.put(`${NEXT_PUBLIC_API_BASE_URL}/person-appearances/${personAppearance._id}`, {
+                    video_id: selectedVideo._id,
+                    appearances: personAppearance.appearances.map((ap: Appearance) => {
+                        return {
+                            ...ap,
+                            behaviors: ap.behaviors.filter((b): b is Behavior => typeof b !== 'string').map((b: Behavior) => b.behavior_id)
+                        };
+                    })
+                });
             }
 
             showSuccess(t('Appearance deleted successfully'));
             refetchPersonAppearances();
+            setDisplayDeleteAppearanceDialog(false);
         } catch (error) {
             console.error('Error deleting appearance:', error);
             showError(t('Failed to delete appearance'));
