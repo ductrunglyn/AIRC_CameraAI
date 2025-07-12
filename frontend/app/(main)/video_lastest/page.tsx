@@ -219,6 +219,7 @@ function VideoManagement() {
     };
 
     const formatDateTime = (dateTimeStr: string) => {
+        if (!dateTimeStr) return 'N/A';
         try {
             return format(new Date(dateTimeStr), 'dd/MM/yyyy HH:mm:ss');
         } catch (error) {
