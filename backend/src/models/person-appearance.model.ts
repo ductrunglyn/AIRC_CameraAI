@@ -5,7 +5,7 @@ const PersonSchema = new Schema<IPersonInfo>(
   {
     person_code: { type: String },
     full_name: { type: String },
-    position: { type: String },
+    position_id: { type: Schema.Types.ObjectId, ref: "Position" },
     latest_image_version: { type: Number },
     person_last_update_at: { type: Date },
   },
@@ -39,7 +39,7 @@ const AppearanceSchema = new Schema<IAppearance>(
   {
     start_time: { type: Date, required: false },
     end_time: { type: Date, required: false },
-    behaviors: { type: [String], default: [] },
+    behaviors: { type: [BehaviorSchema], default: [] },
   },
   { _id: false }
 );
@@ -51,7 +51,7 @@ const PersonAppearanceSchema = new Schema<IPersonAppearance>(
     person_id: { type: Schema.Types.ObjectId, ref: "Person" },
     capture_image_ids: { type: [Schema.Types.ObjectId], ref: "Image", default: [] },
     person_info: PersonSchema,
-    appearances: { type: [AppearanceSchema], default: [] },
+    appearances: AppearanceSchema,
     created_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
     updated_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },

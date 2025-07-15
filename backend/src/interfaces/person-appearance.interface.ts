@@ -3,7 +3,7 @@ import { Types } from "mongoose";
 export interface IPersonInfo {
     person_code?: string;
     full_name?: string;
-    position?: string;
+    position_id?: Types.ObjectId;
     latest_image_version?: number;
     person_last_update_at?: Date;
     [key: string]: any;
@@ -31,7 +31,7 @@ export interface IBehaviorInPersonAppearance {
 export interface IAppearance {
     start_time: Date;
     end_time: Date;
-    behaviors: string[];
+    behaviors: IBehaviorInPersonAppearance[];
 }
 
 export interface IPersonAppearance {
@@ -42,7 +42,7 @@ export interface IPersonAppearance {
     created_at?: Date;
     updated_at?: Date;
     person_info?: IPersonInfo;
-    appearances?: IAppearance[];
+    appearances?: IAppearance;
     created_by?: Types.ObjectId;
     updated_by?: Types.ObjectId;
 }

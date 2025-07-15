@@ -5,7 +5,7 @@ import { object, string, TypeOf, array, number, boolean } from "zod";
 const PersonSchema = object({
   person_code: string().optional(),
   full_name: string().optional(),
-  position: string().optional(),
+  position_id: string().optional(),
   latest_image_version: number().optional(),
   person_last_updated_at: string().datetime().optional(),
 });
@@ -25,7 +25,6 @@ const BehaviorSchema = object({
   behavior_code: string().optional(),
   behavior_name: string().optional(),
   behavior_last_updated_at: string().datetime().optional(),
-  is_abnormal: boolean().optional(),
   severity: SeveritySchema.optional(),
 });
 
@@ -42,26 +41,9 @@ export const CreatePersonAppearanceSchema = object({
   person_id: string().optional(),
   capture_image_ids: array(string()).optional(),
   person_info: PersonSchema.optional(),
-  appearances: array(AppearanceSchema).optional(),
+  appearances: AppearanceSchema.optional(),
 });
 
-export const UpdatePersonAppearanceSchema = object({
-  appearances: array(AppearanceSchema).nonempty(),
-});
+export const UpdatePersonAppearanceSchema = CreatePersonAppearanceSchema;
 
-// Video Update Schema
-// export const UpdatePersonAppearanceSchema = object({
-//   video_id: string().optional(),
-//   person_id: string().optional(),
-//   capture_image_ids: array(string()).optional(),
-//   person_info: PersonSchema.optional(),
-//   appearances: array(AppearanceSchema).optional(),
-// });
-
-// Video Update Metadata Schema
-// export const UpdatePersonAppearanceMetadataSchema = object({
-//   video_url: string({ required_error: "Video URL is required" }).url(),
-//   person_list: array(string({ required_error: "Person IDs is required" })),
-//   end_time: string({ required_error: "End time is required" }).datetime(),
-// });
 

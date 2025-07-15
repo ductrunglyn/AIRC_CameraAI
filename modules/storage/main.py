@@ -67,29 +67,6 @@ pose_detector = mp.solutions.pose.Pose(
 mp_to_coco_map = config.MP_TO_COCO_MAP
 buffer_window = []
 
-
-# def detect_person(frame):
-#     try:
-#         list_id = []
-#         list_name = process_frame(frame, models)
-
-#         for name in list_name:
-#             if name == "Tong Cong Binh":
-#                 list_id.append("PER_1")
-#             elif name == "Hoang Duc Trung":
-#                 list_id.append("PER_2")
-#             elif name == "Le Hoang Son":
-#                 list_id.append("PER_3")
-#             elif name == "Unknown":
-#                 list_id.append("PER_5")
-#             else:
-#                 list_id.append("PER_4")
-
-#         return list_id
-#     except Exception as e:
-#         print(f"❌ Lỗi trong hàm detect_person: {str(e)}")
-#         return []
-
 def calculate_iou(boxA, boxB):
     # Unpack
     xA1, yA1, xA2, yA2 = boxA
@@ -205,87 +182,61 @@ def group_unique_actions_by_person(frames, gap_threshold=2):
     return result
 
 def query_person_by_name(full_name):
-    # Giả lập truy vấn database
-    # Trả về person_id và person_info
-    person_map = {
-        "Tong Cong Binh": {
-            "person_id": "683e768607439f5864c115d6",
-            "person_info": {
-                "person_code": "PER001",
-                "full_name": "Tong Cong Binh",
-                "position": "Intern",
-                "latest_image_version": 1
-            }
-        },
-        "Hoang Duc Trung": {
-            "person_id": "683e768607439f5864c115d8",
-            "person_info": {
-                "person_code": "PER002",
-                "full_name": "Hoang Duc Trung",
-                "position": "Staff",
-                "latest_image_version": 1
-            }
-        },
-        "Le Hoang Son": {
-            "person_id": "683e768607439f5864c115da",
-            "person_info": {
-                "person_code": "PER003",
-                "full_name": "Le Hoang Son",
-                "position": "Director",
-                "latest_image_version": 1
-            }
-        },
-        "Pham Thao My": {
-            "person_id": "683e768607439f5864c115dc",
-            "person_info": {
-                "person_code": "PER004",
-                "full_name": "Pham Thao My",
-                "position": "Leader",
-                "latest_image_version": 1
-            }
-        },
-        "Unknown": {
-            "person_id": "683e768607439f5864c115de",
-            "person_info": {
-                "person_code": "PER005",
-                "full_name": "Unknown",
-                "position": "Staff",
-                "latest_image_version": 1
-            }
-        }
-    }
+    try:
+        if "unknown" in full_name:
+            full_name = "Unknown"
+        
+        response = requests.get(f"{NEXT_PUBLIC_API_BASE_URL}/people?full_name={full_name}")
+        if response.status_code == 200:
+            data = response.json()["data"]
+            if len(data) > 0:
+                return data[0]["_id"]
+            else:
+                full_name = "Pham Thao My"
+                return query_person_by_name(full_name)
+        else:
+            return None
+    except Exception as e:
+        print(f"❌ Lỗi trong hàm query_person_by_name: {str(e)}")
+        return None
 
-    if "unknown" in full_name.lower():
-        return person_map["Unknown"]["person_id"], person_map["Unknown"]["person_info"]
-
-    # Nếu tên có trong person_map
-    if full_name in person_map:
-        return person_map[full_name]["person_id"], person_map[full_name]["person_info"]
-
-    # Ngược lại, dùng mặc định là Pham Thao My
-    return person_map["Pham Thao My"]["person_id"], person_map["Pham Thao My"]["person_info"]
+def get_id_by_behavior_name(behavior_name):
+    try:
+        response = requests.get(f"{NEXT_PUBLIC_API_BASE_URL}/behaviors?behavior_name={behavior_name}")
+        if response.status_code == 200:
+            data = response.json()["data"]
+            if not data:
+                return None
+            else:
+                return data[0]["_id"]
+        else:
+            return None
+    except Exception as e:
+        print(f"❌ Lỗi trong hàm get_id_by_behavior_name: {str(e)}")
+        return None
 
 def transform_data(raw_data, video_id):
     results = []
 
     for person_name, records in raw_data.items():
-        person_id, person_info = query_person_by_name(person_name)
-        appearances = []
+        person_id = query_person_by_name(person_name)
 
         for record in records:
-            behaviors = [action.capitalize() for action in record['actions']]
-            appearances.append({
-                "start_time": record['start_time'],
-                "end_time": record['end_time'],
-                "behaviors": behaviors
-            })
+            behaviors = []
+            for action in record['actions']:
+                behavior_id = get_id_by_behavior_name(action)
+                if behavior_id:
+                    behaviors.append(behavior_id)
 
         person_doc = {
             "video_id": video_id,
             "person_id": person_id,
             "capture_image_ids": [],
-            "person_info": person_info,
-            "appearances": appearances
+            "appearances": {
+                "start_time": record['start_time'],
+                "end_time": record['end_time'],
+                "behaviors": behaviors
+            }
         }
 
         results.append(person_doc)
@@ -322,13 +273,6 @@ def detect_multi_task(frame):
                 list_id.append("PER005")
             else:
                 list_id.append("PER004")
-        
-        # print("---->", person_infos)
-        # person_infos = group_unique_actions_by_person(person_infos)
-        # print("---->", person_infos)
-        
-        
-
 
         return list_id, name_action_list, person_infos
     except Exception as e:
@@ -352,11 +296,9 @@ def upload_video(video_queue):
                     frames_with_ids = assign_unknown_ids(data_person_infos)
                     grouped_result = group_unique_actions_by_person(frames_with_ids)
                     transformed_data = transform_data(grouped_result, video_id)
-                    # print("---->", transformed_data)
 
-
-                    response = cloudinary.uploader.upload(video_path, resource_type="video")
-                    mp4_url = response["secure_url"].replace("/upload/", "/upload/f_auto/")
+                    cloudinary_response = cloudinary.uploader.upload(video_path, resource_type="video")
+                    mp4_url = cloudinary_response["secure_url"].replace("/upload/", "/upload/f_auto/")
                     
                     url = f"{NEXT_PUBLIC_API_BASE_URL}/videos/{video_id}/metadata"
 
@@ -377,8 +319,7 @@ def upload_video(video_queue):
 
                     url_person_appearance = f"{NEXT_PUBLIC_API_BASE_URL}/person-appearances/many"
 
-                    response = requests.post(url_person_appearance, json=transformed_data, headers=headers)
-                    
+                    person_appearances_response = requests.post(url_person_appearance, json=transformed_data, headers=headers)
 
                     print(f"✅ Upload thành công: {video_path} → {mp4_url}")
 
@@ -387,7 +328,7 @@ def upload_video(video_queue):
                         print(f"🧹 Xoá video: {video_path}")
 
                 except Exception as e:
-                    print(f"❌ Lỗi upload: {str(e)}")
+                    print(f"❌ Lỗi upload video {video_id}: {str(e)}")
 
                 finally:
                     video_queue.task_done()
@@ -423,14 +364,13 @@ def record_video(cap, video_queue, camera_id, duration):
             }
             headers = {
                 "Content-Type": "application/json",
-                # "Authorization": f"Bearer {your_access_token}"  # Nếu cần
+                # "Authorization": f"Bearer {your_access_token}"
             }
             response = requests.post(url, json=data, headers=headers)
             if response.status_code == 200:
                 video_id = response.json()["data"]["_id"]
                 print(f"✅ Video đã được tạo: {video_id}")
             else:
-                # Xử lý lỗi
                 print("Error:", response.text)
 
             video_path = os.path.join(VIDEO_DIR, f"segment_{index}.mp4")
@@ -447,7 +387,7 @@ def record_video(cap, video_queue, camera_id, duration):
                 ret, frame = cap.read()
                 if not ret:
                     print("⚠️ Lỗi đọc khung hình!")
-                    time.sleep(0.05)  # Đợi nhẹ cho đỡ spam read fail
+                    time.sleep(0.05)
                     break
 
                 timestamp = datetime.utcnow().replace(tzinfo=timezone.utc)
@@ -456,14 +396,7 @@ def record_video(cap, video_queue, camera_id, duration):
                     if person_ids is not None:
                         for person_id in person_ids:
                             seen.add(person_id)
-                    # person_ids, action_list = detect_multi_task(frame)
-                    # if person_ids is not None:
-                    #     for person_id in person_ids:
-                    #         if person_id not in seen:
-                    #             seen.add(person_id)
-                    #             person_list[person_id] = [timestamp]
-                    #         else:
-                    #             person_list[person_id].append(timestamp)
+
                     if person_infos is not None:
                         data_person_infos.append(person_infos)
 
@@ -475,10 +408,6 @@ def record_video(cap, video_queue, camera_id, duration):
                 frame_bytes = buffer.tobytes()
 
                 redis_client.set("latest_frame", frame_bytes)
-                redis_client.set(
-                    "latest_detection",
-                    json.dumps({"ids": person_ids, "timestamp": timestamp.isoformat()}),
-                )
 
                 out.write(frame)
 

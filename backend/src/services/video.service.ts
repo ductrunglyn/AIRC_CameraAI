@@ -7,7 +7,7 @@ import ConflictError from "../errors/conflict.error";
 import { VideoModel } from "../models/video.model";
 import { CameraModel } from "../models/camera.model";
 import { LocationModel } from "../models/location.model";
-import { CreateVideoSchema, UpdateVideoMetadataSchema } from "../validation/video.validation";
+import { CreateVideoSchema, UpdateVideoMetadataSchema, UpdateVideoSchema } from "../validation/video.validation";
 import { z } from "zod";
 import { Types } from "mongoose";
 import BadRequestError from "../errors/bad-request.error";
@@ -151,67 +151,70 @@ export class VideoService {
     });
   };
 
-  updateVideo = async (userId: any, id: string, videoData: any) => {
-    // 1. Resolve camera
-    let cameraData = videoData.camera;
-    if (cameraData && cameraData.camera_id) {
-      const fromDb = await CameraModel.findOne(
-        { camera_id: cameraData.camera_id },
-        { location: 1, updated_at: 1, camera_id: 1, _id: 0 }
-      ).lean();
-      if (fromDb) cameraData = { ...fromDb, ...cameraData };
-    }
-  
-    // 1.5. Lấy video gốc để giữ các trường output đặc biệt trong person_list
-    const oldVideo = await this.videoRepository.findById(id).lean(); // hoặc VideoModel.findById(id).lean();
-    const oldPersonList = oldVideo?.person_ids || [];
-  
-    // 2. Resolve person_list
-    let personListData = videoData.person_list;
-    if (Array.isArray(personListData) && personListData.length > 0) {
-      const newPersonList = [];
-      for (const person of personListData) {
-        let personFromDb = null;
-        if (person.person_id) {
-          personFromDb = await PersonModel.findOne(
-            { person_id: person.person_id },
-            { full_name: 1, position: 1, updated_at: 1, person_id: 1, _id: 0 }
-          ).lean();
-        } else if (person.full_name) {
-          personFromDb = await PersonModel.findOne(
-            { full_name: person.full_name },
-            { full_name: 1, position: 1, updated_at: 1, person_id: 1, _id: 0 }
-          ).lean();
-        }
+  updateVideo = async (userId: any, id: string, videoData: z.infer<typeof UpdateVideoSchema>) => {
+    const updateData: any = {};
 
-  
-        const mergedPerson = {
-          ...personFromDb,
-          // ...oldPerson, // behavior, timestamps cũ sẽ vào đây nếu không có ở person mới
-          ...person    // trường mới truyền lên sẽ ghi đè
-        };
-    
-          newPersonList.push(mergedPerson);
-        }
-        personListData = newPersonList;
+    if (videoData.video_url !== undefined) {
+      updateData.video_url = videoData.video_url;
     }
-    
-    // 3. Chuẩn bị dữ liệu update
-    const dataToUpdate = {
-      ...videoData,
-      // updatedBy: userId,
-      camera: cameraData,
-      person_list: personListData,
-    };
-  
-    console.log("dataToUpdate", dataToUpdate);
-  
-    const updatedVideo = await this.videoRepository.updateById(id, dataToUpdate);
-  
-    if (!updatedVideo) throw new Error("Video not found");
-  
-    return updatedVideo;
-  };
+
+    if (videoData.person_ids !== undefined) { 
+      updateData.person_ids = videoData.person_ids.map((id: string) => new Types.ObjectId(id));
+    }
+
+    if (videoData.start_time !== undefined) {
+      updateData.start_time = new Date(videoData.start_time);
+    }
+
+    if (videoData.end_time !== undefined) {
+      updateData.end_time = new Date(videoData.end_time);
+    }
+
+    if (videoData.camera?.camera_id !== undefined) {
+
+
+      const cameraId = videoData.camera?.camera_id;
+      if (!cameraId) {
+        throw new BadRequestError("Camera ID is required");
+      }
+
+      const camera = await CameraModel.findOne({ _id: new Types.ObjectId(cameraId) })
+      .select("_id camera_code camera_name location_id updated_at");
+      if (!camera) {
+        throw new NotFoundError("Camera not found");
+      }
+
+      const locationId = camera.location_id;
+      if (!locationId) {
+        throw new BadRequestError("Location not found in camera");
+      }
+
+      const location = await LocationModel.findOne({ _id: new Types.ObjectId(locationId) });
+      if (!location) {
+        throw new NotFoundError("Location not found");
+      }
+
+      const locationData = {
+        location_id: location?._id,
+        location_code: location?.location_code,
+        location_name: location?.location_name,
+        location_last_updated_at: location?.updated_at,
+      };
+
+      updateData.camera = {
+        camera_id: camera?._id,
+        camera_code: camera?.camera_code,
+        camera_name: camera?.camera_name,
+        camera_last_updated_at: camera?.updated_at,
+        location: locationData,
+      };
+    }
+
+    return await this.videoRepository.updateById(id, {
+      ...updateData,
+      updatedBy: userId,
+    });
+  }
 
   updateVideoMetadata = async (id: string, videoData: z.infer<typeof UpdateVideoMetadataSchema>) => {
     const { person_list, ...rest } = videoData;
