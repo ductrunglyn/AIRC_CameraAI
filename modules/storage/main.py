@@ -31,15 +31,6 @@ load_dotenv(dotenv_path=env_path)
 # Base URL của API Backend
 NEXT_PUBLIC_API_BASE_URL = os.getenv("NEXT_PUBLIC_API_BASE_URL")
 
-ACTION_CODE = {
-    "JUMPING" : "BEH001",
-    "JUMPING_JACKS" : "BEH002",
-    "BOXING" : "BEH003",
-    "WAVING_2HANDS" : "BEH004",
-    "WAVING_1HAND" : "BEH005",
-    "CLAPPING_HANDS" : "BEH006",
-}
-
 # Cấu hình Cloudinary
 cloudinary.config(
     cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
@@ -75,29 +66,6 @@ pose_detector = mp.solutions.pose.Pose(
 )
 mp_to_coco_map = config.MP_TO_COCO_MAP
 buffer_window = []
-
-
-# def detect_person(frame):
-#     try:
-#         list_id = []
-#         list_name = process_frame(frame, models)
-
-#         for name in list_name:
-#             if name == "Tong Cong Binh":
-#                 list_id.append("PER_1")
-#             elif name == "Hoang Duc Trung":
-#                 list_id.append("PER_2")
-#             elif name == "Le Hoang Son":
-#                 list_id.append("PER_3")
-#             elif name == "Unknown":
-#                 list_id.append("PER_5")
-#             else:
-#                 list_id.append("PER_4")
-
-#         return list_id
-#     except Exception as e:
-#         print(f"❌ Lỗi trong hàm detect_person: {str(e)}")
-#         return []
 
 def calculate_iou(boxA, boxB):
     # Unpack
@@ -237,7 +205,10 @@ def get_id_by_behavior_name(behavior_name):
         response = requests.get(f"{NEXT_PUBLIC_API_BASE_URL}/behaviors?behavior_name={behavior_name}")
         if response.status_code == 200:
             data = response.json()["data"]
-            return data[0]["_id"]
+            if not data:
+                return None
+            else:
+                return data[0]["_id"]
         else:
             return None
     except Exception as e:
@@ -249,7 +220,6 @@ def transform_data(raw_data, video_id):
 
     for person_name, records in raw_data.items():
         person_id = query_person_by_name(person_name)
-        appearances = []
 
         for record in records:
             behaviors = []
@@ -257,18 +227,16 @@ def transform_data(raw_data, video_id):
                 behavior_id = get_id_by_behavior_name(action)
                 if behavior_id:
                     behaviors.append(behavior_id)
-                
-            appearances.append({
-                "start_time": record['start_time'],
-                "end_time": record['end_time'],
-                "behaviors": behaviors
-            })
 
         person_doc = {
             "video_id": video_id,
             "person_id": person_id,
             "capture_image_ids": [],
-            "appearances": appearances
+            "appearances": {
+                "start_time": record['start_time'],
+                "end_time": record['end_time'],
+                "behaviors": behaviors
+            }
         }
 
         results.append(person_doc)
@@ -440,10 +408,6 @@ def record_video(cap, video_queue, camera_id, duration):
                 frame_bytes = buffer.tobytes()
 
                 redis_client.set("latest_frame", frame_bytes)
-                redis_client.set(
-                    "latest_detection",
-                    json.dumps({"ids": person_ids, "timestamp": timestamp.isoformat()}),
-                )
 
                 out.write(frame)
 
