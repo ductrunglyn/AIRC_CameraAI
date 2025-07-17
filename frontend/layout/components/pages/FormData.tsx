@@ -52,6 +52,7 @@ interface SearchSectionProps<T> {
     onSearch: () => void;
     openEditDialog: () => void;
     getAll: () => void;
+    openAdvancedQueryPanel?: () => void;
     t?: (key: string) => string;
     noAdd?: boolean;
     components?: React.ReactNode[];
@@ -70,7 +71,7 @@ interface SaveDialogProps<T> {
     saving?: boolean;
 }
 
-function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeywords, setSearchKeywords, onSearch, openEditDialog, getAll, t = (key: string) => key, noAdd, components }: SearchSectionProps<T>) {
+function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeywords, setSearchKeywords, onSearch, openEditDialog, getAll, openAdvancedQueryPanel, t = (key: string) => key, noAdd, components }: SearchSectionProps<T>) {
     const searchTriggerRef = useRef(false);
     useEffect(() => {
         if (searchTriggerRef.current === true) {
@@ -177,7 +178,7 @@ function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeyw
                     );
                 })}
             </div>
-            <SearchButtons noAdd={noAdd} label={label} openEditDialog={openEditDialog} getAll={getAll} onSearch={onSearch} t={t} />
+            <SearchButtons noAdd={noAdd} label={label} openEditDialog={openEditDialog} getAll={getAll} onSearch={onSearch} openAdvancedQueryPanel={openAdvancedQueryPanel} t={t} />
         </div>
     );
 }

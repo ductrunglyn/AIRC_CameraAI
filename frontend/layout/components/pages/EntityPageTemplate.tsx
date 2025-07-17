@@ -4,11 +4,13 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Toast } from 'primereact/toast';
+import { Button } from 'primereact/button';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { EntityTable } from '@/layout/components/pages/EntityTable';
 import { SearchSection, SaveDialog } from '@/layout/components/pages/FormData';
+import AdvancedQueryPanel from '@/layout/components/pages/AdvancedQueryPanel';
 import { DelDialog } from '@/layout/components/pages/DelDialog';
 import { useCrud } from '@/layout/hooks/useCrud';
 import { fetchForeignKeyDropdown } from '@/layout/hooks/useForeignKeyDropdown';
@@ -39,7 +41,7 @@ interface EntityPageTemplateProps<T extends { _id?: string }> {
     }[];
 }
 
-function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fields, endpoint, title, deleteIdentifier, foreignKeys}: EntityPageTemplateProps<T>){
+function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, fields, endpoint, title, deleteIdentifier, foreignKeys }: EntityPageTemplateProps<T>) {
     const { t } = useTranslation();
     const toast = useRef<any>(null);
     const [currentPage, setCurrentPage] = useState<number>(0);
@@ -54,6 +56,17 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [toDelete, setToDelete] = useState<T | null>(null);
 
+    const [isPanelOpen, setIsPanelOpen] = useState(false);
+    const [queryResults, setQueryResults] = useState<T[] | null>(null);
+
+    const handleRun = (sql: string) => {
+        console.log('Running SQL:', sql);
+        // TODO: call /api/advanced-query and integrate results into DataTable
+    };
+
+    // List of fields for autocomplete
+    const fieldSuggestions: (keyof T)[] = [...cols.map((col) => col.field as keyof T), 'created_at' as keyof T, 'updated_at' as keyof T];
+
     const crudOptions = {
         label: label,
         endpoint: endpoint,
@@ -62,29 +75,20 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
             read: `${t(plural || `${label}s`)} ${t('fetched successfully')}`,
             create: `${label} ${t('added successfully')}`,
             update: `${label} ${t('updated successfully')}`,
-            delete: `${label} ${t('deleted successfully')}`,
+            delete: `${label} ${t('deleted successfully')}`
         },
         errorMessage: {
             read: `${t('Failed to fetch')} ${t(plural || `${label}s`)}`,
             create: `${t('Failed to add')} ${t(label)}`,
             update: `${t('Failed to update')} ${t(label)}`,
-            delete: `${t('Failed to delete')} ${t(label)}`,
+            delete: `${t('Failed to delete')} ${t(label)}`
         },
         foreignKeys: foreignKeys || [],
         page: currentPage + 1,
         limit: rowsPerPage,
         keywords: searchKeywords
     };
-    const {
-        data,
-        loading,
-        totalRecords,
-        refetch,
-        saveData,
-        deleteData,
-        saving,
-        deleting,
-    } = useCrud<T>(crudOptions);
+    const { data, loading, totalRecords, refetch, saveData, deleteData, saving, deleting } = useCrud<T>(crudOptions);
 
     const onPageChange = (event: { page: number; rows: number }) => {
         setCurrentPage(event.page);
@@ -136,7 +140,7 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
             hideEditDialog();
         }
         setFormData({});
-    }
+    };
 
     const handleDelete = async () => {
         const success = await deleteData(toDelete?._id || '');
@@ -144,6 +148,10 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
             hideDeleteDialog();
         }
         setToDelete(null);
+    };
+
+    const openAdvancedQueryPanel = () => {
+        setIsPanelOpen(true);
     };
 
     const queryClient = useQueryClient();
@@ -154,7 +162,7 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
             queryClient.prefetchQuery({
                 queryKey: [endpoint, displayField, 'dropdown'],
                 queryFn: () => fetchForeignKeyDropdown(endpoint, displayField),
-                staleTime: 10 * 60 * 1000,
+                staleTime: 10 * 60 * 1000
             });
         });
     }, [foreignKeys, queryClient]);
@@ -164,7 +172,7 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
             <Toast ref={toast} />
             <h1 className="text-2xl font-bold mb-4">{t(title)}</h1>
             {/* Search Section Card */}
-            <SearchSection label={label} endpoint={endpoint} searchConfig={fields} localData={data} searchKeywords={searchInputs} setSearchKeywords={setSearchInputs} onSearch={onSearch} openEditDialog={openEditDialog} getAll={getAll} t={t} />
+            <SearchSection label={label} endpoint={endpoint} searchConfig={fields} localData={data} searchKeywords={searchInputs} setSearchKeywords={setSearchInputs} onSearch={onSearch} openEditDialog={openEditDialog} getAll={getAll} openAdvancedQueryPanel={openAdvancedQueryPanel} t={t} />
 
             {/* Data Table */}
             <EntityTable<T>
@@ -190,10 +198,11 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
                 t={t}
             />
             {/* Dialogs */}
-            <SaveDialog<T> label={label} saveConfig={fields} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={handleSave} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} saving={saving}/>
-            <DelDialog<T> label={label} display={displayDeleteDialog} toDelete={toDelete} identifier={deleteIdentifier} onCancel={hideDeleteDialog} onDelete={handleDelete} t={t} deleting={deleting}/>
+            <SaveDialog<T> label={label} saveConfig={fields} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={handleSave} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} saving={saving} />
+            <DelDialog<T> label={label} display={displayDeleteDialog} toDelete={toDelete} identifier={deleteIdentifier} onCancel={hideDeleteDialog} onDelete={handleDelete} t={t} deleting={deleting} />
+            <AdvancedQueryPanel isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} onRun={handleRun} fieldSuggestions={fieldSuggestions as string[]} t={t} />
         </div>
     );
-};
+}
 
 export default EntityPageTemplate;
