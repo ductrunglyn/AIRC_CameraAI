@@ -200,7 +200,7 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
             {/* Dialogs */}
             <SaveDialog<T> label={label} saveConfig={fields} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={handleSave} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} saving={saving} />
             <DelDialog<T> label={label} display={displayDeleteDialog} toDelete={toDelete} identifier={deleteIdentifier} onCancel={hideDeleteDialog} onDelete={handleDelete} t={t} deleting={deleting} />
-            <AdvancedQueryPanel isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} onRun={handleRun} fieldSuggestions={fieldSuggestions as string[]} />
+            <AdvancedQueryPanel isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} onRun={handleRun} fieldSuggestions={fieldSuggestions as string[]} t={t} />
         </div>
     );
 }

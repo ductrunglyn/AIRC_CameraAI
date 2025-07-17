@@ -12,11 +12,12 @@ interface AdvancedQueryPanelProps {
     onClose: () => void;
     onRun: (sql: string) => void;
     fieldSuggestions: string[];
+    t?: (key: string) => string; // Optional translation function
 }
 
 const DEFAULT_SQL = `SELECT * FROM `;
 
-const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({ isOpen, onClose, onRun, fieldSuggestions }) => {
+const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({ isOpen, onClose, onRun, fieldSuggestions, t = (key) => key }) => {
     const editorRef = useRef<any>(null);
     const [tabs, setTabs] = useState<{ id: string; title: string; content: string }[]>([]);
     const [activeIndex, setActiveIndex] = useState(0);
@@ -106,17 +107,6 @@ const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({ isOpen, onClose
         }
     };
 
-    const handleRenameTab = (index: number) => {
-        const newName = prompt('Enter new tab name', tabs[index].title);
-        if (newName) {
-            setTabs((prev) => {
-                const updated = [...prev];
-                updated[index] = { ...updated[index], title: newName };
-                return updated;
-            });
-        }
-    };
-
     // Rename dialog handlers
     const openRenameDialog = (i: number) => {
         setRenameIndex(i);
@@ -134,25 +124,25 @@ const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({ isOpen, onClose
     if (!isOpen) return null;
 
     const saveItems = [
-        { label: 'Save as .sql', command: () => handleSave('sql') },
-        { label: 'Save as .txt', command: () => handleSave('txt') }
+        { label: `${t('Save as')} .sql`, command: () => handleSave('sql') },
+        { label: `${t('Save as')} .txt`, command: () => handleSave('txt') }
     ];
 
     const dialogFooter = (
         <div className="p-dialog-footer p-flex p-flex-wrap p-jc-end">
             <input type="file" id="queryFileInput" accept=".sql,.txt" style={{ display: 'none' }} onChange={handleFileUpload} />
-            <Button label="New Tab" icon="pi pi-plus" className="p-button-text" onClick={handleNewTab} />
-            <Button label="Reset" icon="pi pi-refresh" className="p-button-text" onClick={handleReset} />
-            <SplitButton label="Save" icon="pi pi-save" className="p-button-text" model={saveItems} onClick={() => handleSave('sql')} />
-            <Button label="Upload" icon="pi pi-upload" className="p-button-text" onClick={() => document.getElementById('queryFileInput')?.click()} />
-            <Button label="Run" icon="pi pi-play" className="p-button-primary" onClick={handleRunClick} />
+            <Button label={t("New Tab")} icon="pi pi-plus" className="p-button-text" onClick={handleNewTab} />
+            <Button label={t("Reset")} icon="pi pi-refresh" className="p-button-text" onClick={handleReset} />
+            <SplitButton label={t("Save")} icon="pi pi-save" className="p-button-text" model={saveItems} onClick={() => handleSave('sql')} />
+            <Button label={t("Upload")} icon="pi pi-upload" className="p-button-text" onClick={() => document.getElementById('queryFileInput')?.click()} />
+            <Button label={t("Run")} icon="pi pi-play" className="p-button-primary" onClick={handleRunClick} />
         </div>
     );
 
     return (
         <>
             <Dialog
-                header="Advanced Query"
+                header={t("Advanced Query")}
                 visible={isOpen}
                 className="p-d-flex p-flex-column"
                 contentClassName="p-p-0 p-d-flex p-flex-column"
@@ -179,7 +169,7 @@ const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({ isOpen, onClose
                         <TabPanel
                             key={tab.id}
                             header={
-                                <span title="Double-click to edit tab name" onDoubleClick={() => openRenameDialog(idx)} style={{ cursor: 'pointer' }}>
+                                <span title={t("Double-click to edit tab name")} onDoubleClick={() => openRenameDialog(idx)} style={{ cursor: 'pointer' }}>
                                     {tab.title}
                                 </span>
                             }
@@ -194,20 +184,20 @@ const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({ isOpen, onClose
             </Dialog>
 
             <Dialog
-                header="Rename Tab"
+                header={t("Rename Tab")}
                 visible={renameDialogVisible}
                 onHide={() => setRenameDialogVisible(false)}
                 modal
                 footer={
                     <div className="p-dialog-footer">
-                        <Button label="Cancel" icon="pi pi-times" onClick={() => setRenameDialogVisible(false)} className="p-button-text" />
-                        <Button label="Save" icon="pi pi-check" onClick={confirmRename} />
+                        <Button label={t("Cancel")} icon="pi pi-times" onClick={() => setRenameDialogVisible(false)} className="p-button-text" />
+                        <Button label={t("Save")} icon="pi pi-check" onClick={confirmRename} />
                     </div>
                 }
             >
                 <div className="grid p-fluid">
                     <div className="col-12">
-                        <label htmlFor="tabName">Tab Name</label>
+                        <label htmlFor="tabName">{t("Tab Name")}</label>
                         <InputText id="tabName" value={renameValue} onChange={(e) => setRenameValue(e.target.value)} />
                     </div>
                 </div>
