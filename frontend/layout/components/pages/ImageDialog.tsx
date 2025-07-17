@@ -1,9 +1,8 @@
-// File: frontend/app/(main)/person_managements/components/ImageDialog.tsx
 'use client';
 import React, { useEffect, useState, ChangeEvent } from 'react';
 import { Dialog } from 'primereact/dialog';
 import { Dropdown } from 'primereact/dropdown';
-// import { Button } from 'primereact/button';
+import { Button } from 'primereact/button';
 import axios from 'axios';
 
 interface ImageData {

@@ -73,6 +73,7 @@ const PersonManagements = () => {
     ];
 
     const openImageDialog = (rowData: Person) => {
+        console.log('Opening image dialog for:', rowData);
         setDisplayImageDialog(true);
         setCurrentPerson(rowData);
     };
