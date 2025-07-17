@@ -4,12 +4,15 @@ import NotFoundError from "../errors/not-found.error";
 import { BehaviorRepository } from "../repositories/behavior.repository";
 import { CreateBehaviorSchema } from "../validation/behavior.validation";
 
+import { BehaviorModel } from "../models/behavior.model";
 const SQLParser = require("@synatic/noql");
 export class BehaviorService {
   private readonly behaviorRepository: BehaviorRepository;
+  private readonly behaviorModel: typeof BehaviorModel;
 
   constructor() {
     this.behaviorRepository = new BehaviorRepository();
+    this.behaviorModel = BehaviorModel;
   }
 
   getAllBehaviors = async (filterParams: any, page: number, limit: number) => {
@@ -92,11 +95,86 @@ export class BehaviorService {
   };
 
   advancedQuery = async (filter: any, page: number, limit: number) => {
-    // 1. Use @synatic/noql to parse SQL ➔ MQL (either a `find` filter or an aggregation pipeline)
-    const ast = SQLParser.parseSQL(filter.sql);
-    // 2. If ast.find: call repository.findAll(ast.find, page, limit);
-    //    If ast.pipeline: call repository.aggregate(ast.pipeline, page, limit);
-    // 3. Count via countDocuments(ast.find) or a $count aggregation.
-    return { total: 0, behaviors: ast };
+    const sql = filter.sql as string;
+    let parsed: ReturnType<typeof SQLParser.parseSQL>;
+    try {
+      parsed = SQLParser.parseSQL(sql);
+    } catch (err) {
+      throw new Error(`Invalid SQL: ${(err as Error).message}`);
+    }
+
+    if (parsed.collection !== "behaviors") {
+      throw new Error(`Invalid collection: ${parsed.collection}`);
+    }
+
+    // calculate skip for pagination
+    const skip = (page - 1) * limit;
+
+    let data: any[] = [];
+    let total: number = 0;
+
+    try {
+      if (parsed.type === "query") {
+        const maxLimit = parsed.limit ?? limit;
+        data = await this.behaviorRepository.findPaged(
+          parsed.query || {},
+          parsed.projection || {},
+          skip,
+          Math.min(maxLimit, limit)
+        );
+
+        total = await this.behaviorRepository.countDoc(parsed.query || {});
+
+        // const cursor = this.behaviorRepository.model
+        //   .find(parsed.query || {}, parsed.projection || {})
+        //   .skip(skip)
+        //   .limit(Math.min(maxLimit, limit));
+
+        // data = await cursor.exec();
+        // total = await this.behaviorRepository.model.countDocuments(
+        //   parsed.query || {}
+        // );
+
+        // data = await this.behaviorRepository
+        //   .findAll(parsed.query || {}, parsed.projection || {})
+        //   .limit(parsed.limit || 50);
+      } else if (parsed.type === "aggregate") {
+        // // parsed.pipeline  -> array of aggregation stages
+        // const basePipeline = Array.isArray(parsed.pipeline) ? parsed.pipeline.slice() : [];
+
+        // // count via aggregation
+        // const countPipeline = basePipeline.concat({ $count: "count" });
+        // const countResult = await this.behaviorRepository.model
+        //   .aggregate(countPipeline)
+        //   .exec();
+        // total = countResult[0]?.count ?? 0;
+
+        // // apply pagination
+        // const pagedPipeline = basePipeline.concat(
+        //   { $skip: skip },
+        //   { $limit: limit }
+        // );
+
+        // data = await this.behaviorRepository.model
+        //   .aggregate(pagedPipeline)
+        //   .exec();
+
+        data = await this.behaviorRepository.aggregate([
+          ...parsed.pipeline,
+          { $skip: skip },
+          { $limit: limit },
+        ]);
+        const [countObj] = await this.behaviorRepository.aggregate([
+          ...parsed.pipeline,
+          { $count: "count" },
+        ]);
+        total = countObj?.count || 0;
+      }
+    } catch (exp) {
+      console.error(exp);
+      return { total, sql: parsed, data };
+    } finally {
+      return { total, sql: parsed, data };
+    }
   };
 }

@@ -106,11 +106,11 @@ export class BehaviorController {
     });
   };
 
-  advancedQuery = async (req: Request, res: Response) => {
+  advancedQuery = async (req: Request, res: Response): Promise<void> => {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
     const filter = req.query;
-    const { total, behaviors } = await this.behaviorService.advancedQuery(
+    const { total, sql, data } = await this.behaviorService.advancedQuery(
       filter,
       page,
       limit
@@ -118,11 +118,12 @@ export class BehaviorController {
     res
       .status(200)
       .json({
-        page,
-        limit,
+        // page,
+        // limit,
+        // pages: Math.ceil(total / limit),
         total,
-        pages: Math.ceil(total / limit),
-        data: behaviors,
+        sql,
+        data: data,
         success: true,
       });
   };

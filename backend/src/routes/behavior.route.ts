@@ -26,6 +26,12 @@ behaviorRouter.get(
 );
 
 behaviorRouter.get(
+  "/advanced",
+  [],
+  asyncHandler(behaviorController.advancedQuery)
+);
+
+behaviorRouter.get(
   "/:id",
   [
     // authMiddleware,
@@ -65,14 +71,6 @@ behaviorRouter.delete(
   asyncHandler(behaviorController.deleteBehavior)
 );
 
-behaviorRouter.get(
-  "/advanced",
-  [
-    // authMiddleware,
-    // accessHistoryMiddleware,
-    // permissionMiddleware([Permissions.LIST_ALL_DEVICES]),
-  ],
-  asyncHandler(behaviorController.advancedQuery)
-);
+
 
 export default behaviorRouter;
