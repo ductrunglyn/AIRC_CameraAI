@@ -4,7 +4,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Toast } from 'primereact/toast';
-import { Button } from 'primereact/button';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -62,10 +61,11 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
     const handleRun = (sql: string) => {
         console.log('Running SQL:', sql);
         // TODO: call /api/advanced-query and integrate results into DataTable
+        // TODO: put in useCrud hook
     };
 
     // List of fields for autocomplete
-    const fieldSuggestions: (keyof T)[] = [...cols.map((col) => col.field as keyof T), 'created_at' as keyof T, 'updated_at' as keyof T];
+    const fieldSuggestions: (keyof T | string)[] = [...cols.map((col) => col.field as keyof T), 'created_at' as keyof T, 'updated_at' as keyof T, (plural?.toLowerCase() || `${label.toLowerCase()}s`)];
 
     const crudOptions = {
         label: label,
@@ -200,7 +200,7 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
             {/* Dialogs */}
             <SaveDialog<T> label={label} saveConfig={fields} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={handleSave} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} saving={saving} />
             <DelDialog<T> label={label} display={displayDeleteDialog} toDelete={toDelete} identifier={deleteIdentifier} onCancel={hideDeleteDialog} onDelete={handleDelete} t={t} deleting={deleting} />
-            <AdvancedQueryPanel isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} onRun={handleRun} fieldSuggestions={fieldSuggestions as string[]} t={t} />
+            <AdvancedQueryPanel name={plural?.toLowerCase() || `${label.toLowerCase()}s`} isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} onRun={handleRun} fieldSuggestions={fieldSuggestions as string[]} t={t} />
         </div>
     );
 }
