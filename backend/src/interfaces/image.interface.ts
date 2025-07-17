@@ -5,7 +5,7 @@ export interface IImage {
     person_id: string;
     version: number;
     public_id: string;
-    url: string;
+    image_url: string;
     created_by?: Types.ObjectId;
     updated_by?: Types.ObjectId;
     created_at?: Date;
