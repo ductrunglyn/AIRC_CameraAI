@@ -3,6 +3,7 @@
 import EntityPageTemplate from '@/layout/components/pages/EntityPageTemplate';
 import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
+import { Button } from 'primereact/button';
 
 interface Person {
     _id: string;
@@ -24,7 +25,6 @@ const PLURAL = 'People';
 const TITLE = 'Personnel Management';
 const endpoint = 'people';
 const DELETE_IDENTIFIER = 'person_code';
-
 
 const PersonManagements = () => {
     const { t } = useTranslation();

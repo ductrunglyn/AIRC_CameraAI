@@ -8,6 +8,7 @@ import { TabView, TabPanel } from 'primereact/tabview';
 import { nanoid } from 'nanoid';
 
 interface AdvancedQueryPanelProps {
+    name: string;
     isOpen: boolean;
     onClose: () => void;
     onRun: (sql: string) => void;
@@ -15,16 +16,16 @@ interface AdvancedQueryPanelProps {
     t?: (key: string) => string; // Optional translation function
 }
 
-const DEFAULT_SQL = `SELECT * FROM `;
 
-const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({ isOpen, onClose, onRun, fieldSuggestions, t = (key) => key }) => {
-    const editorRef = useRef<any>(null);
-    const [tabs, setTabs] = useState<{ id: string; title: string; content: string }[]>([]);
-    const [activeIndex, setActiveIndex] = useState(0);
-    const [renameDialogVisible, setRenameDialogVisible] = useState(false);
-    const [renameValue, setRenameValue] = useState('');
-    const [renameIndex, setRenameIndex] = useState<number | null>(null);
-
+const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({name, isOpen, onClose, onRun, fieldSuggestions, t = (key) => key }) => {
+  const editorRef = useRef<any>(null);
+  const [tabs, setTabs] = useState<{ id: string; title: string; content: string }[]>([]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [renameDialogVisible, setRenameDialogVisible] = useState(false);
+  const [renameValue, setRenameValue] = useState('');
+  const [renameIndex, setRenameIndex] = useState<number | null>(null);
+  
+  const DEFAULT_SQL = `SELECT * FROM ${name};`;
     // Load tabs from localStorage or initialize default
     useEffect(() => {
         const stored = localStorage.getItem('advancedQueryTabs');
