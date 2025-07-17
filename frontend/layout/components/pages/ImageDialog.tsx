@@ -2,12 +2,13 @@
 import React, { useEffect, useState, ChangeEvent } from 'react';
 import { Dialog } from 'primereact/dialog';
 import { Dropdown } from 'primereact/dropdown';
-import { Button } from 'primereact/button';
 import axios from 'axios';
+
+const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 interface ImageData {
   _id: string;
-  url: string;
+  image_url: string;
 }
 
 interface ImageDialogProps {
@@ -34,7 +35,7 @@ export default function ImageDialog({ visible, onHide, personId, latestVersion }
   useEffect(() => {
     if (!visible) return;
     axios
-      .get(`/api/images`, {
+      .get(`${NEXT_PUBLIC_API_BASE_URL}/images`, {
         params: { person_id: personId, version: selectedVersion }
       })
       .then(res => setImages(res.data.data))
@@ -54,7 +55,7 @@ export default function ImageDialog({ visible, onHide, personId, latestVersion }
       })
       .then(() => {
         // refetch images
-        return axios.get(`/api/images`, {
+        return axios.get(`${NEXT_PUBLIC_API_BASE_URL}/images`, {
           params: { person_id: personId, version: selectedVersion }
         });
       })
@@ -94,7 +95,7 @@ export default function ImageDialog({ visible, onHide, personId, latestVersion }
       <div className="grid grid-nogutter gap-4">
         {images.map(img => (
           <div key={img._id} className="col-3">
-            <img src={img.url} alt="Person" className="w-full h-auto rounded shadow" />
+            <img src={img.image_url} alt="Person" className="w-full h-auto rounded shadow" />
           </div>
         ))}
       </div>
