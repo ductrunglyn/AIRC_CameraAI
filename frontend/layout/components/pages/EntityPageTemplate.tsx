@@ -38,9 +38,13 @@ interface EntityPageTemplateProps<T extends { _id?: string }> {
         endpoint: string;
         displayField: string;
     }[];
+    customActions?: {
+        mode: 'replace' | 'add';
+        buttons: ((rowData: T) => React.ReactNode)[];
+    };
 }
 
-function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, fields, endpoint, title, deleteIdentifier, foreignKeys }: EntityPageTemplateProps<T>) {
+function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, fields, endpoint, title, deleteIdentifier, foreignKeys, customActions }: EntityPageTemplateProps<T>) {
     const { t } = useTranslation();
     const toast = useRef<any>(null);
     const [currentPage, setCurrentPage] = useState<number>(0);
@@ -54,8 +58,8 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
     const [displayEditDialog, setDisplayEditDialog] = useState(false);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [toDelete, setToDelete] = useState<T | null>(null);
-
     const [isPanelOpen, setIsPanelOpen] = useState(false);
+
     const [queryResults, setQueryResults] = useState<T[] | null>(null);
 
     const handleRun = (sql: string) => {
@@ -65,7 +69,7 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
     };
 
     // List of fields for autocomplete
-    const fieldSuggestions: (keyof T | string)[] = [...cols.map((col) => col.field as keyof T), 'created_at' as keyof T, 'updated_at' as keyof T, (plural?.toLowerCase() || `${label.toLowerCase()}s`)];
+    const fieldSuggestions: (keyof T | string)[] = [...cols.map((col) => col.field as keyof T), 'created_at' as keyof T, 'updated_at' as keyof T, plural?.toLowerCase() || `${label.toLowerCase()}s`];
 
     const crudOptions = {
         label: label,
@@ -172,7 +176,19 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
             <Toast ref={toast} />
             <h1 className="text-2xl font-bold mb-4">{t(title)}</h1>
             {/* Search Section Card */}
-            <SearchSection label={label} endpoint={endpoint} searchConfig={fields} localData={data} searchKeywords={searchInputs} setSearchKeywords={setSearchInputs} onSearch={onSearch} openEditDialog={openEditDialog} getAll={getAll} openAdvancedQueryPanel={openAdvancedQueryPanel} t={t} />
+            <SearchSection
+                label={label}
+                endpoint={endpoint}
+                searchConfig={fields}
+                localData={data}
+                searchKeywords={searchInputs}
+                setSearchKeywords={setSearchInputs}
+                onSearch={onSearch}
+                openEditDialog={openEditDialog}
+                getAll={getAll}
+                openAdvancedQueryPanel={openAdvancedQueryPanel}
+                t={t}
+            />
 
             {/* Data Table */}
             <EntityTable<T>
@@ -196,6 +212,7 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
                 label={label}
                 plural={plural}
                 t={t}
+                customActions={customActions}
             />
             {/* Dialogs */}
             <SaveDialog<T> label={label} saveConfig={fields} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={handleSave} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} saving={saving} />

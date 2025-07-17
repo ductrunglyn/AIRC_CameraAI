@@ -269,26 +269,6 @@ function VideoManagement() {
         );
     };
 
-    const actionTemplate = (rowData: Video) => {
-        return (
-            <div className="flex justify-content-center">
-                <Button icon="pi pi-video" rounded text disabled={!rowData.video_url} onClick={() => openVideoPlayerDialog(rowData)} tooltip={t('Watch')} />
-                <Button icon="pi pi-info-circle" rounded text onClick={() => openVideoDialog(rowData)} tooltip={t('Details')} />
-                <Button
-                    icon="pi pi-trash"
-                    rounded
-                    text
-                    className="p-button-danger"
-                    onClick={() => {
-                        setVideoToDelete(rowData);
-                        setDisplayDeleteDialog(true);
-                    }}
-                    tooltip={t('Delete')}
-                />
-            </div>
-        );
-    };
-
     // Fetching data
     const fetchPeople = async () => {
         let peopleArray: IDPerson[] = [];
@@ -546,7 +526,7 @@ function VideoManagement() {
                         <label className="font-bold block mb-2">{t('Start Time')}</label>
                         <Calendar
                             value={editingAppearance.appearances.start_time ? new Date(editingAppearance.appearances.start_time) : null}
-                            onChange={(e) => setEditingAppearance({ ...editingAppearance, appearances: { ...editingAppearance.appearances, start_time: e.value as Date ?? '' } })}
+                            onChange={(e) => setEditingAppearance({ ...editingAppearance, appearances: { ...editingAppearance.appearances, start_time: (e.value as Date) ?? '' } })}
                             showTime
                             showSeconds
                             hourFormat="24"
@@ -562,7 +542,7 @@ function VideoManagement() {
                         <label className="font-bold block mb-2">{t('End Time')}</label>
                         <Calendar
                             value={editingAppearance.appearances.end_time ? new Date(editingAppearance.appearances.end_time) : null}
-                            onChange={(e) => setEditingAppearance({ ...editingAppearance, appearances: { ...editingAppearance.appearances, end_time: e.value as Date ?? '' } })}
+                            onChange={(e) => setEditingAppearance({ ...editingAppearance, appearances: { ...editingAppearance.appearances, end_time: (e.value as Date) ?? '' } })}
                             showTime
                             showSeconds
                             hourFormat="24"
@@ -1115,7 +1095,27 @@ function VideoManagement() {
                 onEdit={openVideoDialog}
                 onDelete={() => setDisplayDeleteDialog(true)}
                 label={LABEL}
-                actionBody={actionTemplate}
+                customActions={{
+                    mode: 'replace',
+                    buttons: [
+                        (rowData: Video) => <Button key="watch" icon="pi pi-video" rounded text disabled={!rowData.video_url} onClick={() => openVideoPlayerDialog(rowData)} tooltip={t('Watch')} />,
+                        (rowData: Video) => <Button key="details" icon="pi pi-info-circle" rounded text onClick={() => openVideoDialog(rowData)} tooltip={t('Details')} />,
+                        (rowData: Video) => (
+                            <Button
+                                key="delete"
+                                icon="pi pi-trash"
+                                rounded
+                                text
+                                className="p-button-danger"
+                                onClick={() => {
+                                    setVideoToDelete(rowData);
+                                    setDisplayDeleteDialog(true);
+                                }}
+                                tooltip={t('Delete')}
+                            />
+                        )
+                    ]
+                }}
                 t={t}
             />
 
