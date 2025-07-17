@@ -72,8 +72,8 @@ export function EntityTable<T>({
 
     const actionTemplate = (rowData: T) => {
         let buttons: React.ReactNode[] = [
-                <Button icon="pi pi-pencil" onClick={() => onEdit && onEdit(rowData)} text rounded className="mr-2" tooltip="Edit" />,
-                <Button icon="pi pi-trash" onClick={() => onDelete && onDelete(rowData)} text rounded severity="danger" tooltip="Delete" />
+                <Button key="edit_button" icon="pi pi-pencil" onClick={() => onEdit && onEdit(rowData)} text rounded className="mr-2" tooltip="Edit" />,
+                <Button key="delete_button" icon="pi pi-trash" onClick={() => onDelete && onDelete(rowData)} text rounded severity="danger" tooltip="Delete" />
             ];
         if (customActions) {
             if (customActions.mode === 'replace') {
