@@ -97,13 +97,8 @@ export class ImageService {
             person_id: personId,
             version: finalVersion,
             public_id: uploadResult.public_id,
-            url: uploadResult.secure_url,
+            image_url: uploadResult.secure_url,
           });
-    
-          // return {
-          //   url: uploadResult.secure_url,
-          //   public_id: uploadResult.public_id,
-          // };
         }));
     
         return { version: finalVersion, uploaded: results };

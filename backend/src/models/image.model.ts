@@ -7,7 +7,7 @@ const ImageSchema = new Schema<IImage>(
         person_id: { type: String, ref: "Person", required: true },
         version: { type: Number, required: true }, 
         public_id: { type: String, required: true },
-        url: { type: String, required: true },
+        image_url: { type: String, required: true },
         created_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
         updated_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
     },
