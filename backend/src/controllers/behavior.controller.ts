@@ -118,9 +118,9 @@ export class BehaviorController {
     res
       .status(200)
       .json({
-        // page,
-        // limit,
-        // pages: Math.ceil(total / limit),
+        page,
+        limit,
+        pages: Math.ceil(total / limit),
         total,
         sql,
         data: data,
