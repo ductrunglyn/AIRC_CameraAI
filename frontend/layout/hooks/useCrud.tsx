@@ -16,7 +16,6 @@ interface ApiResponse<T> {
 }
 
 interface useCrudOptions {
-    label: string;
     endpoint: string;
     toastRef?: React.RefObject<Toast>;
     successMessage?: {
@@ -39,9 +38,10 @@ interface useCrudOptions {
     page: number; // <-- add
     limit: number; // <-- add
     keywords?: Record<string, any>; // <-- add
+    sql?: string; // <-- add
 }
 
-export function useCrud<T extends Record<string, any>>({ label, endpoint, toastRef = { current: null }, successMessage = {}, errorMessage = {}, foreignKeys, page, limit, keywords = {} }: useCrudOptions) {
+export function useCrud<T extends Record<string, any>>({ endpoint, toastRef = { current: null }, successMessage = {}, errorMessage = {}, foreignKeys, page, limit, keywords = {}, sql }: useCrudOptions) {
     const { t } = useTranslation();
     const { showSuccess, showError } = useToast({ toastRef, t });
     const queryClient = useQueryClient();
@@ -142,10 +142,36 @@ export function useCrud<T extends Record<string, any>>({ label, endpoint, toastR
         }
     });
 
+    const fetchBySQL = async (): Promise<{ data: T[]; total: number }> => {
+        if (!sql) {
+            return fetchEntityList(); // Fallback to normal fetch if no SQL
+        }
+        let url = `${NEXT_PUBLIC_API_BASE_URL}/${endpoint}/advanced?page=${page}&limit=${limit}`;
+        url += `&sql=${encodeURIComponent(sql as string)}`;
+        const response = await axios.get<ApiResponse<T>>(url);
+ 
+        if (!response.data.success) {
+            throw new Error(response.data.message || t('Fetch failed'));
+        }
+
+        return {
+            data: response.data.data,
+            total: response.data.total
+        };
+    };
+
+    // --- React Query for main entity list ---
+    const { data: sqlData, refetch: refetchBySQL } = useQuery({
+        queryKey: [endpoint, page, limit, sql], // Query is unique per param set
+        queryFn: fetchBySQL,
+        placeholderData: (prev) => prev,
+        staleTime: 3 * 60 * 1000 // 3 min
+    });
+
     return {
-        data: data?.data || [],
+        data: (sql? sqlData?.data : data?.data) || [],
         loading: isLoading,
-        totalRecords: data?.total || 0,
+        totalRecords: (sql? sqlData?.total : data?.total) || 0,
         error,
         refetch, // For manual refresh if needed
         saveData: saveMutation.mutateAsync,

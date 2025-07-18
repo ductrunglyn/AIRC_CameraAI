@@ -24,6 +24,7 @@ import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
 import '../../../styles/layout/layout.scss';
+import { set } from 'date-fns';
 
 interface EntityPageTemplateProps<T extends { _id?: string }> {
     label: string;
@@ -60,19 +61,16 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
     const [toDelete, setToDelete] = useState<T | null>(null);
     const [isPanelOpen, setIsPanelOpen] = useState(false);
 
-    const [queryResults, setQueryResults] = useState<T[] | null>(null);
+    const [sqlQuery, setSqlQuery] = useState<string | undefined>(undefined);
 
     const handleRun = (sql: string) => {
-        console.log('Running SQL:', sql);
-        // TODO: call /api/advanced-query and integrate results into DataTable
-        // TODO: put in useCrud hook
+        setSqlQuery(sql);
     };
 
     // List of fields for autocomplete
     const fieldSuggestions: (keyof T | string)[] = [...cols.map((col) => col.field as keyof T), 'created_at' as keyof T, 'updated_at' as keyof T, plural?.toLowerCase() || `${label.toLowerCase()}s`];
 
     const crudOptions = {
-        label: label,
         endpoint: endpoint,
         toastRef: toast,
         successMessage: {
@@ -90,7 +88,8 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
         foreignKeys: foreignKeys || [],
         page: currentPage + 1,
         limit: rowsPerPage,
-        keywords: searchKeywords
+        keywords: searchKeywords,
+        sql: sqlQuery
     };
     const { data, loading, totalRecords, refetch, saveData, deleteData, saving, deleting } = useCrud<T>(crudOptions);
 
@@ -107,6 +106,7 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
     const getAll = () => {
         setSortField(undefined);
         setSortOrder(undefined);
+        setSqlQuery(undefined);
         setCurrentPage(0);
         setSearchInputs({});
         setSearchKeywords({});

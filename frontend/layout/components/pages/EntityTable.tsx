@@ -63,6 +63,7 @@ export function EntityTable<T>({
     t = (key: string) => key
 }: EntityTableProps<T>) {
     const formatDateTime = (dateTimeStr: string) => {
+        if (!dateTimeStr) return '';
         try {
             return format(new Date(dateTimeStr), 'dd/MM/yyyy HH:mm:ss');
         } catch (error) {
