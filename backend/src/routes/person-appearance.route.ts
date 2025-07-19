@@ -27,6 +27,12 @@ personAppearanceRouter.get(
     asyncHandler(personAppearanceController.getPersonAppearanceById)
 );
 
+personAppearanceRouter.get(
+    "/advanced",
+    [],
+    asyncHandler(personAppearanceController.advancedQuery)
+);
+
 personAppearanceRouter.post(
     "/",
     [

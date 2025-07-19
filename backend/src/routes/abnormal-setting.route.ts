@@ -29,6 +29,11 @@ abnormalSettingRouter.get(
     asyncHandler(abnormalSettingController.getAbnormalSettingById)
 );
 
+abnormalSettingRouter.get(
+    "/advanced",
+    [],
+    asyncHandler(abnormalSettingController.advancedQuery)
+);
 
 abnormalSettingRouter.post(
     "/",

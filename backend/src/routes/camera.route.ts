@@ -39,6 +39,12 @@ cameraRouter.get(
 );
 
 cameraRouter.get(
+    "/advanced",
+    [],
+    asyncHandler(cameraController.advancedQuery)
+);
+
+cameraRouter.get(
     "/:id",
     [
         // authMiddleware,
@@ -47,7 +53,6 @@ cameraRouter.get(
     ],
     asyncHandler(cameraController.getCameraById)
 );
-
 
 cameraRouter.post(
     "/",

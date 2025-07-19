@@ -25,6 +25,12 @@ locationRouter.get(
 );
 
 locationRouter.get(
+    "/advanced",
+    [],
+    asyncHandler(locationController.advancedQuery)
+);
+
+locationRouter.get(
     "/:id",
     [
         // authMiddleware,
@@ -33,7 +39,6 @@ locationRouter.get(
     ],
     asyncHandler(locationController.getLocationById)
 );
-
 
 locationRouter.post(
     "/",

@@ -25,6 +25,12 @@ positionRouter.get(
 );
 
 positionRouter.get(
+    "/advanced",
+    [],
+    asyncHandler(positionController.advancedQuery)
+);
+
+positionRouter.get(
     "/:id",
     [
         // authMiddleware,
@@ -33,7 +39,6 @@ positionRouter.get(
     ],
     asyncHandler(positionController.getPositionById)
 );
-
 
 positionRouter.post(
     "/",

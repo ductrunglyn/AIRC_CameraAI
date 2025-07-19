@@ -19,6 +19,12 @@ videoRouter.get(
 );
 
 videoRouter.get(
+    "/advanced",
+    [],
+    asyncHandler(videoController.advancedQuery)
+);
+
+videoRouter.get(
     "/:id",
     [
         // authMiddleware, accessHistoryMiddleware,

@@ -6,6 +6,7 @@ import {
 } from "../validation/behavior.validation";
 import NotFoundError from "../errors/not-found.error";
 import { idSchema } from "../validation/objectid.validation";
+import { mongo } from "mongoose";
 
 export class BehaviorController {
   private readonly behaviorService: BehaviorService;
@@ -110,7 +111,7 @@ export class BehaviorController {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
     const filter = req.query;
-    const { total, sql, data } = await this.behaviorService.advancedQuery(
+    const { total, data } = await this.behaviorService.advancedQuery(
       filter,
       page,
       limit
@@ -122,7 +123,6 @@ export class BehaviorController {
         limit,
         pages: Math.ceil(total / limit),
         total,
-        sql,
         data: data,
         success: true,
       });

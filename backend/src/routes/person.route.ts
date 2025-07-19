@@ -39,6 +39,11 @@ personRouter.get(
     asyncHandler(personController.getPersonById)
 );
 
+personRouter.get(
+    "/advanced",
+    [],
+    asyncHandler(personController.advancedQuery)
+);
 
 personRouter.post(
     "/",

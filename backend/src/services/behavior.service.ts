@@ -124,41 +124,7 @@ export class BehaviorService {
         );
 
         total = await this.behaviorRepository.countDoc(parsed.query || {});
-
-        // const cursor = this.behaviorRepository.model
-        //   .find(parsed.query || {}, parsed.projection || {})
-        //   .skip(skip)
-        //   .limit(Math.min(maxLimit, limit));
-
-        // data = await cursor.exec();
-        // total = await this.behaviorRepository.model.countDocuments(
-        //   parsed.query || {}
-        // );
-
-        // data = await this.behaviorRepository
-        //   .findAll(parsed.query || {}, parsed.projection || {})
-        //   .limit(parsed.limit || 50);
       } else if (parsed.type === "aggregate") {
-        // // parsed.pipeline  -> array of aggregation stages
-        // const basePipeline = Array.isArray(parsed.pipeline) ? parsed.pipeline.slice() : [];
-
-        // // count via aggregation
-        // const countPipeline = basePipeline.concat({ $count: "count" });
-        // const countResult = await this.behaviorRepository.model
-        //   .aggregate(countPipeline)
-        //   .exec();
-        // total = countResult[0]?.count ?? 0;
-
-        // // apply pagination
-        // const pagedPipeline = basePipeline.concat(
-        //   { $skip: skip },
-        //   { $limit: limit }
-        // );
-
-        // data = await this.behaviorRepository.model
-        //   .aggregate(pagedPipeline)
-        //   .exec();
-
         data = await this.behaviorRepository.aggregate([
           ...parsed.pipeline,
           { $skip: skip },
@@ -172,9 +138,9 @@ export class BehaviorService {
       }
     } catch (exp) {
       console.error(exp);
-      return { total, sql: parsed, data };
+      return { total, data };
     } finally {
-      return { total, sql: parsed, data };
+      return { total, data };
     }
   };
 }
