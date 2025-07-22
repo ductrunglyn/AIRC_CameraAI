@@ -181,8 +181,10 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
                 endpoint={endpoint}
                 searchConfig={fields}
                 localData={data}
-                searchKeywords={searchInputs}
-                setSearchKeywords={setSearchInputs}
+                searchKeywords={searchKeywords}
+                setSearchKeywords={setSearchKeywords}
+                searchInputs={searchInputs}
+                setSearchInputs={setSearchInputs}
                 onSearch={onSearch}
                 openEditDialog={openEditDialog}
                 getAll={getAll}

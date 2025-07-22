@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useRef, use } from 'react';
-import { parseISO, format, parse, isValid, set } from 'date-fns';
+import React, { useEffect, useState, useRef } from 'react';
+import { parseISO, format, parse, isValid } from 'date-fns';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { Dropdown } from 'primereact/dropdown';
@@ -13,6 +13,7 @@ import { FormButtons } from './FormButtons';
 import { ForeignKeySelect } from './fields/ForeignKeySelect';
 import { HybridDateInput } from './fields/CalendarSearch';
 import { SearchableAutoComplete } from './fields/SearchableAutoComplete';
+import { on } from 'events';
 
 interface FieldConfig<T> {
     key: keyof T;
@@ -49,6 +50,8 @@ interface SearchSectionProps<T> {
     localData?: T[];
     searchKeywords: Partial<T>;
     setSearchKeywords: React.Dispatch<React.SetStateAction<Partial<T>>>;
+    searchInputs: Partial<T>;
+    setSearchInputs: React.Dispatch<React.SetStateAction<Partial<T>>>;
     onSearch: () => void;
     openEditDialog: () => void;
     getAll: () => void;
@@ -71,14 +74,30 @@ interface SaveDialogProps<T> {
     saving?: boolean;
 }
 
-function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeywords, setSearchKeywords, onSearch, openEditDialog, getAll, openAdvancedQueryPanel, t = (key: string) => key, noAdd, components }: SearchSectionProps<T>) {
+function SearchSection<T>({
+    label,
+    endpoint,
+    searchConfig,
+    localData,
+    searchKeywords,
+    setSearchKeywords,
+    searchInputs,
+    setSearchInputs,
+    onSearch,
+    openEditDialog,
+    getAll,
+    openAdvancedQueryPanel,
+    t = (key: string) => key,
+    noAdd,
+    components
+}: SearchSectionProps<T>) {
     const searchTriggerRef = useRef(false);
     useEffect(() => {
         if (searchTriggerRef.current === true) {
             onSearch();
             searchTriggerRef.current = false;
         }
-    }, [searchKeywords]);
+    }, [searchInputs]);
 
     const handleEnterKey = (e: React.KeyboardEvent<HTMLInputElement | HTMLDivElement | HTMLTextAreaElement | any>) => {
         if (e.key === 'Enter') {
@@ -92,7 +111,8 @@ function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeyw
                 {components && components.map((component) => component)}
                 {searchConfig.map((config, index) => {
                     const kw = config.key as keyof T;
-                    const value = searchKeywords[kw];
+                    const value = searchInputs[kw];
+                    const activated = searchKeywords[kw] !== undefined && searchKeywords[kw] !== '';
                     return (
                         <div className={config.searchClassNames?.join(' ')} key={index}>
                             <label>
@@ -101,15 +121,16 @@ function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeyw
                             </label>
                             {config.type === 'dropdown' && (
                                 <Dropdown
-                                    onKeyDown={handleEnterKey}
                                     value={value || ''}
                                     options={config.options?.map((opt) => ({ label: t(opt.label), value: opt.value })) || []}
                                     onChange={(e) => {
                                         searchTriggerRef.current = true;
-                                        setSearchKeywords({ ...searchKeywords, [kw]: e.value });
+                                        setSearchInputs({ ...searchInputs, [kw]: e.value });
                                     }}
+                                    showClear={value !== undefined && value !== ''}
                                     placeholder={t(config.placeholder || 'Select an option')}
                                     style={config.searchStyle}
+                                    className={activated ? 'highlight-active' : ''}
                                 />
                             )}
                             {config.type === 'calendar' &&
@@ -129,9 +150,9 @@ function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeyw
                                                     searchStyle: config.searchStyle
                                                 }}
                                                 fetchSuggestions={fetchSuggestions}
-                                                setSearchKeywords={(newKeywords) => {
+                                                setSearchInputs={(newKeywords) => {
                                                     // Update the parent state with selected value
-                                                    setSearchKeywords((prev) => ({
+                                                    setSearchInputs((prev) => ({
                                                         ...prev,
                                                         ...newKeywords
                                                     }));
@@ -140,6 +161,8 @@ function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeyw
                                                 onSelect={(e) => {
                                                     searchTriggerRef.current = true;
                                                 }}
+                                                onClear={() => setSearchKeywords({ ...searchKeywords, [kw]: undefined })}
+                                                className={activated ? 'highlight-active' : ''}
                                             />
                                         </div>
                                     );
@@ -153,25 +176,29 @@ function SearchSection<T>({ label, endpoint, searchConfig, localData, searchKeyw
                                     debounceTime={config.debounceTime}
                                     subtype={config.subtype as any}
                                     endpoint={endpoint || String(label).toLowerCase()}
-                                    onChange={(val) => setSearchKeywords({ ...searchKeywords, [kw]: val })}
+                                    onChange={(val) => setSearchInputs({ ...searchInputs, [kw]: val })}
                                     onSelect={() => {
                                         searchTriggerRef.current = true;
                                     }}
                                     onKeyDown={handleEnterKey}
+                                    onClear={() => setSearchKeywords({ ...searchKeywords, [kw]: undefined })}
                                     searchStyle={config.searchStyle}
+                                    className={activated ? 'highlight-active' : ''}
                                 />
                             )}
                             {config.type === 'foreignkey' && (
                                 <ForeignKeySelect
                                     value={String(value ?? '')}
                                     onKeyDown={handleEnterKey}
-                                    onChange={(val) => setSearchKeywords({ ...searchKeywords, [kw]: val })}
+                                    onChange={(val) => setSearchInputs({ ...searchInputs, [kw]: val })}
                                     onSelect={() => {
                                         searchTriggerRef.current = true;
                                     }}
+                                    onClear={() => setSearchKeywords({ ...searchKeywords, [kw]: undefined })}
                                     endpoint={config.endpoint || `${String(kw).replace('_id', 's')}`}
                                     displayField={config.displayField || `${String(kw).replace('_id', 'display')}`}
                                     placeholder={config.placeholder || t('Select an option')}
+                                    className={activated ? 'highlight-active' : ''}
                                 />
                             )}
                         </div>

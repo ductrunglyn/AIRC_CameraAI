@@ -13,9 +13,11 @@ interface HybridDateInputProps {
         searchStyle?: React.CSSProperties;
     };
     fetchSuggestions: (keyword: string) => Promise<{ label: string; value: any }[] | undefined>;
-    setSearchKeywords: (val: Record<string, any>) => void;
+    setSearchInputs: (val: Record<string, any>) => void;
     onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
     onSelect?: (e: { value: any }) => void;
+    onClear?: () => void;
+    className?: string;
 }
 
 const formatRegexMap: Record<string, RegExp> = {
@@ -38,11 +40,12 @@ const parseFlexibleDate = (input: string, fmt: string): Date | null => {
     }
 };
 
-export const HybridDateInput: React.FC<HybridDateInputProps> = ({ kw, value, config, fetchSuggestions, setSearchKeywords, onKeyDown = () => {}, onSelect = () => {} }) => {
+export const HybridDateInput: React.FC<HybridDateInputProps> = ({ kw, value, config, fetchSuggestions, setSearchInputs, onKeyDown = () => {}, onSelect = () => {}, onClear = () => {}, className }) => {
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<any[]>([]);
     const [isDirty, setIsDirty] = useState(false);
     const [timer, setTimer] = useState<NodeJS.Timeout>();
+    const inputRef = useRef<HTMLInputElement>(null);
     const calendarRef = useRef<any>(null);
 
     useEffect(() => {
@@ -75,7 +78,7 @@ export const HybridDateInput: React.FC<HybridDateInputProps> = ({ kw, value, con
     };
 
     return (
-        <div className="flex align-items-center gap-2">
+        <div className="relative w-full flex align-items-center gap-2">
             <AutoComplete
                 value={query}
                 onKeyDown={onKeyDown}
@@ -84,19 +87,43 @@ export const HybridDateInput: React.FC<HybridDateInputProps> = ({ kw, value, con
                 onChange={(e) => {
                     setQuery(e.value);
                     setIsDirty(true);
-                    setSearchKeywords({ [kw]: e.value });
+                    setSearchInputs({ [kw]: e.value });
                 }}
                 onSelect={(e) => {
                     setQuery(e.value.value);
-                    setSearchKeywords({ [kw]: e.value.value });
+                    setSearchInputs({ [kw]: e.value.value });
                     onSelect?.(e);
                 }}
                 field="label"
+                inputRef={inputRef}
                 placeholder={config.placeholder}
-                className={`flex-grow-1 ${!isValidFmt(query) && isDirty ? 'p-invalid' : ''}`}
+                className={`flex-grow-1 ${!isValidFmt(query) && isDirty ? 'p-invalid' : ''} ${className || ''}`}
                 style={config.searchStyle}
                 itemTemplate={(item) => <span dangerouslySetInnerHTML={{ __html: item.label }} />}
             />
+            {query && inputRef.current && (
+                <button
+                    type="button"
+                    className="absolute text-gray-500 hover:text-black"
+                    style={{
+                        top: inputRef.current.offsetTop + inputRef.current.offsetHeight / 2 - 8,
+                        left: inputRef.current.offsetLeft + inputRef.current.offsetWidth - 24,
+                        transform: 'translateX(-50%)',
+                        background: 'transparent',
+                        border: 'none',
+                        cursor: 'pointer',
+                        zIndex: 10
+                    }}
+                    onClick={() => {
+                        setQuery('');
+                        setIsDirty(false);
+                        setSearchInputs({ [kw]: '' });
+                        onClear?.();
+                    }}
+                >
+                    <i className="pi pi-times text-sm" />
+                </button>
+            )}
             <button onClick={() => calendarRef.current?.show()} className="p-button p-component p-button-icon-only" type="button">
                 <i className="pi pi-calendar" />
             </button>
@@ -106,7 +133,7 @@ export const HybridDateInput: React.FC<HybridDateInputProps> = ({ kw, value, con
                 onChange={(e) => {
                     const formatted = format(e.value as Date, 'dd/MM/yyyy');
                     setQuery(formatted);
-                    setSearchKeywords({ [kw]: formatted });
+                    setSearchInputs({ [kw]: formatted });
                 }}
                 onSelect={onSelect}
                 // showIcon

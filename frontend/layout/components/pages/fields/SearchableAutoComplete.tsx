@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { AutoComplete } from 'primereact/autocomplete';
 import { useSuggestions } from '../../../hooks/useSuggestions'; // Adjust the import path as needed
 import { formatMatchPreview } from '../../../utils/highlightUtils';
+import { Button } from 'primereact/button';
+import { on } from 'events';
 
 interface SearchableAutoCompleteProps<T> {
     kw: keyof T;
@@ -16,10 +18,26 @@ interface SearchableAutoCompleteProps<T> {
     onChange: (value: any) => void;
     onSelect?: (e: { value: any }) => void;
     onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+    onClear?: () => void;
     searchStyle?: React.CSSProperties;
+    className?: string;
 }
 
-export function SearchableAutoComplete<T>({ kw, value, localData, placeholder = '', debounceTime = 300, subtype = 'text', endpoint, onChange, onSelect = () => {}, onKeyDown = () => {}, searchStyle }: SearchableAutoCompleteProps<T>) {
+export function SearchableAutoComplete<T>({
+    kw,
+    value,
+    localData,
+    placeholder = '',
+    debounceTime = 300,
+    subtype = 'text',
+    endpoint,
+    onChange,
+    onSelect = () => {},
+    onKeyDown = () => {},
+    onClear = () => {},
+    searchStyle,
+    className
+}: SearchableAutoCompleteProps<T>) {
     const { getSuggestions } = useSuggestions({
         endpoint,
         searchKey: kw,
@@ -31,6 +49,7 @@ export function SearchableAutoComplete<T>({ kw, value, localData, placeholder = 
     const [isDirty, setIsDirty] = useState(false);
     const [localResults, setLocalResults] = useState<any[]>([]);
     const [timer, setTimer] = useState<NodeJS.Timeout>();
+    const inputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         if (value === '' || value === undefined) {
@@ -82,7 +101,7 @@ export function SearchableAutoComplete<T>({ kw, value, localData, placeholder = 
     };
 
     return (
-        <div>
+        <div className="relative w-full" style={searchStyle}>
             <AutoComplete
                 value={query}
                 suggestions={localResults}
@@ -101,10 +120,32 @@ export function SearchableAutoComplete<T>({ kw, value, localData, placeholder = 
                 field="label"
                 placeholder={placeholder}
                 forceSelection={false}
-                className={`${!isValidInput(query) && isDirty ? 'p-invalid' : ''}`}
-                style={searchStyle}
+                inputRef={inputRef}
+                className={`${!isValidInput(query) && isDirty ? 'p-invalid' : ''} ${className || ''}`}
                 itemTemplate={(item) => <span dangerouslySetInnerHTML={{ __html: item.label }} />}
             />
+            {query && inputRef.current && (
+                <button
+                    type="button"
+                    className="absolute text-gray-500 hover:text-black"
+                    style={{
+                        top: inputRef.current.offsetTop + inputRef.current.offsetHeight / 2 - 8,
+                        left: inputRef.current.offsetLeft + inputRef.current.offsetWidth - 24,
+                        transform: 'translateX(-50%)',
+                        background: 'transparent',
+                        border: 'none',
+                        cursor: 'pointer',
+                        zIndex: 10
+                    }}
+                    onClick={() => {
+                        setQuery('');
+                        onChange('');
+                        onClear?.();
+                    }}
+                >
+                    <i className="pi pi-times text-sm" />
+                </button>
+            )}
             {!isValidInput(query) && isDirty && <small className="p-error">{subtype === 'number' ? 'Please enter a valid number.' : 'Invalid format.'}</small>}
         </div>
     );
