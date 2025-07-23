@@ -33,7 +33,7 @@ export class ImageService {
       }
 
       if (filterParams.url) {
-        filter["url"] = filterParams.url;
+        filter["image_url"] = filterParams.url;
       }
 
       const total = await this.imageRepository.count(filter);
@@ -58,7 +58,8 @@ export class ImageService {
     
         const personCode = person.person_code;
     
-        let finalVersion = version;
+        let targetVersion = version;
+
         const folderPath = `people_images/${personCode}`;
     
         if (!version || version < 1) {
@@ -70,19 +71,20 @@ export class ImageService {
               .filter((v: number) => !isNaN(v));
     
             const max = versionNumbers.length > 0 ? Math.max(...versionNumbers) : 0;
-            finalVersion = max + 1;
+            targetVersion = max + 1;
+
+            await updateLatestImageVersion(personId, targetVersion);
+            
           } catch (error: any) {
             if (error?.error?.http_code === 404) {
-              finalVersion = 1;
+              targetVersion = 1;
             } else {
               throw error;
             }
           }
         }
-
-        await updateLatestImageVersion(personId, finalVersion);
     
-        const targetPath = `people_images/${personCode}/${finalVersion}`;
+        const targetPath = `people_images/${personCode}/${targetVersion}`;
         const results = await Promise.all(files.map(async (file) => {
           const uploadResult = await cloudinary.uploader.upload(file.path, {
             folder: targetPath,
@@ -95,13 +97,30 @@ export class ImageService {
 
           return await this.imageRepository.create({
             person_id: personId,
-            version: finalVersion,
+            version: targetVersion,
             public_id: uploadResult.public_id,
             image_url: uploadResult.secure_url,
           });
         }));
     
-        return { version: finalVersion, uploaded: results };
+        return { version: targetVersion, uploaded: results };
+      };
+
+      deleteImageByVersion = async (personId: string, version: number) => {
+        const images = await this.imageRepository.findAll({ person_id: personId, version: version });
+
+        if (!images || images.length === 0) {
+          return { success: false, message: "No images found for this version" };
+        }
+
+        const publicIds = images.map(img => img.image_url);
+        if (publicIds.length) {
+          await cloudinary.api.delete_resources(publicIds);
+        }
+
+        await this.imageRepository.deleteMany({ person_id: personId, version: version });
+
+        return { success: true, deleted: publicIds.length };
       };
 }
 

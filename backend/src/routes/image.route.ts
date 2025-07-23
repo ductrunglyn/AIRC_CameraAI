@@ -37,4 +37,14 @@ imageRouter.post(
     asyncHandler(imageController.uploadImage)
 );
 
+imageRouter.delete(
+    "/:id/:version",
+    [
+        // authMiddleware,
+        // accessHistoryMiddleware,
+        // permissionMiddleware([Permissions.DELETE_IMAGE]),
+    ],
+    asyncHandler(imageController.deleteImageByVersion)
+);
+
 export default imageRouter;
