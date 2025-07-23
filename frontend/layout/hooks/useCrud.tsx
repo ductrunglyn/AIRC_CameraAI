@@ -46,6 +46,30 @@ export function useCrud<T extends Record<string, any>>({ endpoint, toastRef = { 
     const { showSuccess, showError } = useToast({ toastRef, t });
     const queryClient = useQueryClient();
 
+    const enrichForeignKeys = (data: T[]) => {
+        // Foreign key enrichment (if needed)
+        if (foreignKeys && foreignKeys.length > 0) {
+            data = data.map((item) => {
+                const clone = { ...item };
+                for (const { key, endpoint, displayField } of foreignKeys) {
+                    if (clone[displayField]) continue;
+                    const cacheKey = [endpoint, displayField, 'dropdown'];
+                    // Get the dropdown data from React Query cache
+                    const dropdownData = queryClient.getQueryData(cacheKey) as { map: Record<string, string> } | undefined;
+                    const id = item[key];
+                    if (dropdownData && id && dropdownData.map[id]) {
+                        (clone as Record<string, any>)[`${displayField}`] = dropdownData.map[id];
+                    } else if (id) {
+                        // Optional: fallback to showing raw ID if not found
+                        (clone as Record<string, any>)[`${displayField}`] = id;
+                    }
+                }
+                return clone;
+            });
+        }
+        return data;
+    }
+
     // --- Fetch List Function, including foreign key enrichment ---
     const fetchEntityList = async (): Promise<{ data: T[]; total: number }> => {
         let url = `${NEXT_PUBLIC_API_BASE_URL}/${endpoint}?page=${page}&limit=${limit}`;
@@ -62,27 +86,7 @@ export function useCrud<T extends Record<string, any>>({ endpoint, toastRef = { 
             throw new Error(response.data.message || t('Fetch failed'));
         }
 
-        let enrichedData = response.data.data;
-
-        // Foreign key enrichment (if needed)
-        if (foreignKeys && foreignKeys.length > 0) {
-            enrichedData = enrichedData.map((item) => {
-                const clone = { ...item };
-                for (const { key, endpoint, displayField } of foreignKeys) {
-                    const cacheKey = [endpoint, displayField, 'dropdown'];
-                    // Get the dropdown data from React Query cache
-                    const dropdownData = queryClient.getQueryData(cacheKey) as { map: Record<string, string> } | undefined;
-                    const id = item[key];
-                    if (dropdownData && id && dropdownData.map[id]) {
-                        (clone as Record<string, any>)[`${key}_display`] = dropdownData.map[id];
-                    } else if (id) {
-                        // Optional: fallback to showing raw ID if not found
-                        (clone as Record<string, any>)[`${key}_display`] = id;
-                    }
-                }
-                return clone;
-            });
-        }
+        const enrichedData = enrichForeignKeys(response.data.data);
 
         return {
             data: enrichedData,
@@ -154,8 +158,11 @@ export function useCrud<T extends Record<string, any>>({ endpoint, toastRef = { 
             throw new Error(response.data.message || t('Fetch failed'));
         }
 
+        const enrichedData = enrichForeignKeys(response.data.data);
+        console.log('SQL Fetch Response:', enrichedData);
+
         return {
-            data: response.data.data,
+            data: enrichedData,
             total: response.data.total
         };
     };

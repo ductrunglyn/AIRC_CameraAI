@@ -197,7 +197,7 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
             <h1 className="text-2xl font-bold mb-4">{t(title)}</h1>
             {/* Search Section Card */}
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
-                <BlockUI blocked={isQueryRunning} style={{zIndex: 0}} template={advancedQueryBlockTemplate}>
+                <BlockUI blocked={isQueryRunning} autoZIndex={false} baseZIndex={0} template={advancedQueryBlockTemplate}>
                     <SearchSection
                         label={label}
                         endpoint={endpoint}
@@ -208,9 +208,6 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
                         searchInputs={searchInputs}
                         setSearchInputs={setSearchInputs}
                         onSearch={onSearch}
-                        openEditDialog={openEditDialog}
-                        getAll={getAll}
-                        openAdvancedQueryPanel={openAdvancedQueryPanel}
                         t={t}
                     />
                 </BlockUI>
@@ -244,7 +241,7 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
             {/* Dialogs */}
             <SaveDialog<T> label={label} saveConfig={fields} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={handleSave} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} saving={saving} />
             <DelDialog<T> label={label} display={displayDeleteDialog} toDelete={toDelete} identifier={deleteIdentifier} onCancel={hideDeleteDialog} onDelete={handleDelete} t={t} deleting={deleting} />
-            <AdvancedQueryPanel name={tableName} isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} onRun={handleRun} fieldSuggestions={fieldSuggestions as string[]} t={t}/>
+            <AdvancedQueryPanel name={tableName} isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} onRun={handleRun} fieldSuggestions={fieldSuggestions as string[]} t={t} style={{ zIndex: 1000 }} />
         </div>
     );
 }

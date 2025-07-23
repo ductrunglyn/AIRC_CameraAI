@@ -986,17 +986,14 @@ function VideoManagement() {
             <h1 className="text-3xl font-bold mb-4">{TITLE}</h1>
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
             <SearchSection
-                noAdd={true}
                 label={'Video'}
                 endpoint={'videos'}
-                openEditDialog={() => {}}
                 searchConfig={fields}
                 searchKeywords={searchKeywords}
                 setSearchKeywords={setSearchKeywords}
                 searchInputs={searchInputs}
                 setSearchInputs={setSearchInputs}
                 onSearch={onSearch}
-                getAll={getAll}
                 t={t}
                 components={[
                     <div className="col-6" key="video_code">
