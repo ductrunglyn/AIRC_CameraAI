@@ -4,11 +4,14 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Toast } from 'primereact/toast';
+import { BlockUI } from 'primereact/blockui';
+import { Button } from 'primereact/button';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { EntityTable } from '@/layout/components/pages/EntityTable';
 import { SearchSection, SaveDialog } from '@/layout/components/pages/FormData';
+import { SearchButtons } from '@/layout/components/pages/SearchButtons';
 import AdvancedQueryPanel from '@/layout/components/pages/AdvancedQueryPanel';
 import { DelDialog } from '@/layout/components/pages/DelDialog';
 import { useCrud } from '@/layout/hooks/useCrud';
@@ -58,15 +61,18 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
     const [displayEditDialog, setDisplayEditDialog] = useState(false);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [toDelete, setToDelete] = useState<T | null>(null);
-    const [isPanelOpen, setIsPanelOpen] = useState(false);
 
+    const [isPanelOpen, setIsPanelOpen] = useState(false);
+    const [isQueryRunning, setIsQueryRunning] = useState(false);
     const [sqlQuery, setSqlQuery] = useState<string | undefined>(undefined);
 
     const handleRun = (sql: string) => {
+        setIsQueryRunning(true);
         setSqlQuery(sql);
+        // setIsPanelOpen(false);
     };
 
-    const tableName = `${(plural ?? `${label}s`).toLowerCase().split(' ').join('_')}`
+    const tableName = `${(plural ?? `${label}s`).toLowerCase().split(' ').join('_')}`;
     const fieldSuggestions: (keyof T | string)[] = [...cols.map((col) => col.field as keyof T), 'created_at' as keyof T, 'updated_at' as keyof T, tableName];
 
     const crudOptions = {
@@ -157,6 +163,21 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
         setIsPanelOpen(true);
     };
 
+    const advancedQueryBlockTemplate = () => {
+        return (
+            <Button label={t('Advanced Query Running')} icon="pi pi-cog pi-spin" onClick={() => setSqlQuery(undefined)} outlined className="bg-white p-button">
+                <i className="ml-2 pi pi-times" />
+            </Button>
+        );
+    };
+
+    useEffect(() => {
+        // once the query has kicked off and `loading` goes false, clear the flag
+        if (!sqlQuery && !loading) {
+            setIsQueryRunning(false);
+        }
+    }, [sqlQuery, loading]);
+
     const queryClient = useQueryClient();
     useEffect(() => {
         // Prefetch foreign key dropdowns
@@ -175,21 +196,26 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
             <Toast ref={toast} />
             <h1 className="text-2xl font-bold mb-4">{t(title)}</h1>
             {/* Search Section Card */}
-            <SearchSection
-                label={label}
-                endpoint={endpoint}
-                searchConfig={fields}
-                localData={data}
-                searchKeywords={searchKeywords}
-                setSearchKeywords={setSearchKeywords}
-                searchInputs={searchInputs}
-                setSearchInputs={setSearchInputs}
-                onSearch={onSearch}
-                openEditDialog={openEditDialog}
-                getAll={getAll}
-                openAdvancedQueryPanel={openAdvancedQueryPanel}
-                t={t}
-            />
+            <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
+                <BlockUI blocked={isQueryRunning} style={{zIndex: 0}} template={advancedQueryBlockTemplate}>
+                    <SearchSection
+                        label={label}
+                        endpoint={endpoint}
+                        searchConfig={fields}
+                        localData={data}
+                        searchKeywords={searchKeywords}
+                        setSearchKeywords={setSearchKeywords}
+                        searchInputs={searchInputs}
+                        setSearchInputs={setSearchInputs}
+                        onSearch={onSearch}
+                        openEditDialog={openEditDialog}
+                        getAll={getAll}
+                        openAdvancedQueryPanel={openAdvancedQueryPanel}
+                        t={t}
+                    />
+                </BlockUI>
+                <SearchButtons label={label} openEditDialog={openEditDialog} getAll={getAll} onSearch={onSearch} openAdvancedQueryPanel={openAdvancedQueryPanel} t={t} />
+            </div>
 
             {/* Data Table */}
             <EntityTable<T>
@@ -218,7 +244,7 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
             {/* Dialogs */}
             <SaveDialog<T> label={label} saveConfig={fields} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={handleSave} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} saving={saving} />
             <DelDialog<T> label={label} display={displayDeleteDialog} toDelete={toDelete} identifier={deleteIdentifier} onCancel={hideDeleteDialog} onDelete={handleDelete} t={t} deleting={deleting} />
-            <AdvancedQueryPanel name={tableName} isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} onRun={handleRun} fieldSuggestions={fieldSuggestions as string[]} t={t} />
+            <AdvancedQueryPanel name={tableName} isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} onRun={handleRun} fieldSuggestions={fieldSuggestions as string[]} t={t}/>
         </div>
     );
 }

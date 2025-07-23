@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { EntityTable } from '@/layout/components/pages/EntityTable';
 import { SearchSection, SaveDialog } from '@/layout/components/pages/FormData';
+import { SearchButtons } from '@/layout/components/pages/SearchButtons';
 import { useCrud } from '@/layout/hooks/useCrud';
 import { useQuery } from '@tanstack/react-query';
 import { useToast } from '@/layout/hooks/useToast';
@@ -983,6 +984,7 @@ function VideoManagement() {
             <Toast ref={toast} />
 
             <h1 className="text-3xl font-bold mb-4">{TITLE}</h1>
+            <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
             <SearchSection
                 noAdd={true}
                 label={'Video'}
@@ -1077,6 +1079,8 @@ function VideoManagement() {
                     </div>
                 ]}
             />
+            <SearchButtons noAdd={true} label={"Video"} openEditDialog={() => {}} getAll={getAll} onSearch={onSearch} t={t} />
+        </div>
 
             <EntityTable
                 data={data}
