@@ -53,11 +53,7 @@ interface SearchSectionProps<T> {
     searchInputs: Partial<T>;
     setSearchInputs: React.Dispatch<React.SetStateAction<Partial<T>>>;
     onSearch: () => void;
-    openEditDialog: () => void;
-    getAll: () => void;
-    openAdvancedQueryPanel?: () => void;
     t?: (key: string) => string;
-    noAdd?: boolean;
     components?: React.ReactNode[];
 }
 
@@ -84,11 +80,7 @@ function SearchSection<T>({
     searchInputs,
     setSearchInputs,
     onSearch,
-    openEditDialog,
-    getAll,
-    openAdvancedQueryPanel,
     t = (key: string) => key,
-    noAdd,
     components
 }: SearchSectionProps<T>) {
     const searchTriggerRef = useRef(false);
@@ -171,7 +163,7 @@ function SearchSection<T>({
                                 kw={kw}
                                 value={value ?? ''}
                                 localData={config.subtype === 'number' ? localData?.map((item) => item[kw]) || [] : undefined}
-                                placeholder={config.placeholder}
+                                placeholder={config.placeholder || t('Enter...')}
                                 debounceTime={config.debounceTime}
                                 subtype={config.subtype as any}
                                 endpoint={endpoint || String(label).toLowerCase()}

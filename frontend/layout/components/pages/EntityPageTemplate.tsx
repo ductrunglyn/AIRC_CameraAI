@@ -208,9 +208,6 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
                         searchInputs={searchInputs}
                         setSearchInputs={setSearchInputs}
                         onSearch={onSearch}
-                        openEditDialog={openEditDialog}
-                        getAll={getAll}
-                        openAdvancedQueryPanel={openAdvancedQueryPanel}
                         t={t}
                     />
                 </BlockUI>
