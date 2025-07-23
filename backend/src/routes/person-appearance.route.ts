@@ -19,18 +19,18 @@ personAppearanceRouter.get(
 );
 
 personAppearanceRouter.get(
+    "/advanced",
+    [],
+    asyncHandler(personAppearanceController.advancedQuery)
+);
+
+personAppearanceRouter.get(
     "/:id",
     [
         // authMiddleware, accessHistoryMiddleware,
         // permissionMiddleware([Permissions.GET_SAMPLE_TYPE]),
     ],
     asyncHandler(personAppearanceController.getPersonAppearanceById)
-);
-
-personAppearanceRouter.get(
-    "/advanced",
-    [],
-    asyncHandler(personAppearanceController.advancedQuery)
 );
 
 personAppearanceRouter.post(
