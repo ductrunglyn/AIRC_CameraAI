@@ -41,7 +41,7 @@ const PersonManagements = () => {
         { field: 'phone_number', header: `${t('Phone Number')}`, style: { minWidth: '10rem' } },
         { field: 'address', header: `${t('Address')}`, style: { minWidth: '14rem' } },
         { field: 'position_display', header: `${t('Position')}`, style: { minWidth: '10rem' } },
-        { field: 'latest_image_version', header: `${t('Image Version')}`, sortable: true, style: { minWidth: '5rem' }, className: 'text-center' }
+        { field: 'latest_image_version', header: `${t('Latest Image Version')}`, sortable: true, style: { minWidth: '5rem' }, className: 'text-center' }
     ];
     const genderOptions = [
         { label: `${t('Male')}`, value: 'Male' },
@@ -69,7 +69,7 @@ const PersonManagements = () => {
         { key: 'phone_number' as keyof Person, label: `${t('Phone Number')}`, type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
         { key: 'address' as keyof Person, label: `${t('Address')}`, type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
         { key: 'position_id' as keyof Person, label: `${t('Position')}`, type: 'foreignkey', searchClassNames: ['col-9'], saveClassNames: ['col-12'], endpoint: 'positions', displayField: 'position_display' },
-        { key: 'latest_image_version' as keyof Person, label: `${t('Image Version')}`, type: 'text', subtype: 'number', searchClassNames: ['col-3'], saveClassNames: ['col-12'] }
+        { key: 'latest_image_version' as keyof Person, label: `${t('Latest Image Version')}`, type: 'text', subtype: 'number', searchClassNames: ['col-3'], saveClassNames: ['col-12'] }
     ];
 
     const openImageDialog = (rowData: Person) => {
