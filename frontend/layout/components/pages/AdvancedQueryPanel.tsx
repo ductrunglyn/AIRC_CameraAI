@@ -133,10 +133,10 @@ const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({name, isOpen, on
     const dialogFooter = (
         <div className="p-dialog-footer p-flex p-flex-wrap p-jc-end">
             <input type="file" id="queryFileInput" accept=".sql,.txt" style={{ display: 'none' }} onChange={handleFileUpload} />
-            <Button label={t("New Tab")} icon="pi pi-plus" className="p-button-text" onClick={handleNewTab} />
-            <Button label={t("Reset")} icon="pi pi-refresh" className="p-button-text" onClick={handleReset} />
-            <SplitButton label={t("Save")} icon="pi pi-save" className="p-button-text" model={saveItems} onClick={() => handleSave('sql')} />
-            <Button label={t("Upload")} icon="pi pi-upload" className="p-button-text" onClick={() => document.getElementById('queryFileInput')?.click()} />
+            <Button label={t("New Tab")} icon="pi pi-plus" outlined className="p-button" onClick={handleNewTab} />
+            <Button label={t("Reset")} icon="pi pi-refresh" outlined className="p-button" onClick={handleReset} />
+            <SplitButton label={t("Save")} icon="pi pi-save" outlined className="" model={saveItems} onClick={() => handleSave('sql')} />
+            <Button label={t("Upload")} icon="pi pi-upload" outlined className="p-button" onClick={() => document.getElementById('queryFileInput')?.click()} />
             <Button label={t("Run")} icon="pi pi-play" className="p-button-primary" onClick={handleRunClick} />
         </div>
     );
