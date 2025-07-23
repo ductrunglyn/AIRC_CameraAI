@@ -24,7 +24,6 @@ import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
 import '../../../styles/layout/layout.scss';
-import { set } from 'date-fns';
 
 interface EntityPageTemplateProps<T extends { _id?: string }> {
     label: string;
@@ -67,8 +66,8 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
         setSqlQuery(sql);
     };
 
-    // List of fields for autocomplete
-    const fieldSuggestions: (keyof T | string)[] = [...cols.map((col) => col.field as keyof T), 'created_at' as keyof T, 'updated_at' as keyof T, plural?.toLowerCase() || `${label.toLowerCase()}s`];
+    const tableName = `${(plural ?? `${label}s`).toLowerCase().split(' ').join('_')}`
+    const fieldSuggestions: (keyof T | string)[] = [...cols.map((col) => col.field as keyof T), 'created_at' as keyof T, 'updated_at' as keyof T, tableName];
 
     const crudOptions = {
         endpoint: endpoint,
@@ -91,7 +90,7 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
         keywords: searchKeywords,
         sql: sqlQuery
     };
-    const { data, loading, totalRecords, refetch, saveData, deleteData, saving, deleting } = useCrud<T>(crudOptions);
+    const { data, loading, totalRecords, saveData, deleteData, saving, deleting } = useCrud<T>(crudOptions);
 
     const onPageChange = (event: { page: number; rows: number }) => {
         setCurrentPage(event.page);
@@ -219,7 +218,7 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
             {/* Dialogs */}
             <SaveDialog<T> label={label} saveConfig={fields} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={handleSave} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} saving={saving} />
             <DelDialog<T> label={label} display={displayDeleteDialog} toDelete={toDelete} identifier={deleteIdentifier} onCancel={hideDeleteDialog} onDelete={handleDelete} t={t} deleting={deleting} />
-            <AdvancedQueryPanel name={plural?.toLowerCase() || `${label.toLowerCase()}s`} isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} onRun={handleRun} fieldSuggestions={fieldSuggestions as string[]} t={t} />
+            <AdvancedQueryPanel name={tableName} isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} onRun={handleRun} fieldSuggestions={fieldSuggestions as string[]} t={t} />
         </div>
     );
 }

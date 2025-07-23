@@ -989,8 +989,10 @@ function VideoManagement() {
                 endpoint={'videos'}
                 openEditDialog={() => {}}
                 searchConfig={fields}
-                searchKeywords={searchInputs}
-                setSearchKeywords={setSearchInputs}
+                searchKeywords={searchKeywords}
+                setSearchKeywords={setSearchKeywords}
+                searchInputs={searchInputs}
+                setSearchInputs={setSearchInputs}
                 onSearch={onSearch}
                 getAll={getAll}
                 t={t}
