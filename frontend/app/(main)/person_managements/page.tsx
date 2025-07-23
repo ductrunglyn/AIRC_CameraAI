@@ -36,7 +36,20 @@ const PersonManagements = () => {
         { field: 'person_code', header: `${t('Code')}`, sortable: true, style: { minWidth: '5rem' } },
         { field: 'full_name', header: `${t('Name')}`, sortable: true, style: { minWidth: '14rem' } },
         { field: 'gender', header: `${t('Gender')}`, sortable: true, style: { minWidth: '5rem' } },
-        { field: 'birth_date', header: `${t('Birth Date')}`, sortable: true, style: { minWidth: '10rem' }, body: (rowData: Person) => format(new Date(rowData.birth_date), 'dd/MM/yyyy') },
+        {
+            field: 'birth_date',
+            header: `${t('Birth Date')}`,
+            sortable: true,
+            style: { minWidth: '10rem' },
+            body: (rowData: Person) => {
+                if (!rowData.birth_date) return '';
+                try {
+                    return format(new Date(rowData.birth_date ?? ''), 'dd/MM/yyyy');
+                } catch (error) {
+                    return `${t('Invalid Date format')}`;
+                }
+            }
+        },
         { field: 'email', header: `${t('Email')}`, style: { minWidth: '14rem' } },
         { field: 'phone_number', header: `${t('Phone Number')}`, style: { minWidth: '10rem' } },
         { field: 'address', header: `${t('Address')}`, style: { minWidth: '14rem' } },
