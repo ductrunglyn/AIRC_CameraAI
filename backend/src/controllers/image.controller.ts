@@ -74,4 +74,17 @@ export class ImageController {
             });
         }
     };
+
+    deleteImageByVersion = async (req: Request, res: Response): Promise<void> => {
+        const personId = req.params.id;
+        const version = parseInt(req.params.version) || 0;
+
+        const result = await this.imageService.deleteImageByVersion(personId, version);
+
+        res.status(200).json({
+            message: `Xoá ảnh trong version ${version} thành công`,
+            success: true,
+            data: result,
+        });
+    }
 }

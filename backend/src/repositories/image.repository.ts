@@ -6,4 +6,8 @@ export class ImageRepository extends BaseRepository<IImage> {
     constructor() {
         super(ImageModel);
     }
+
+    deleteMany(filter: object) {
+        return ImageModel.deleteMany(filter);
+    }
 }
