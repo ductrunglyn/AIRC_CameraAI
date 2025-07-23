@@ -106,106 +106,103 @@ function SearchSection<T>({
     };
 
     return (
-        <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
-            <div className="grid p-fluid">
-                {components && components.map((component) => component)}
-                {searchConfig.map((config, index) => {
-                    const kw = config.key as keyof T;
-                    const value = searchInputs[kw];
-                    const activated = searchKeywords[kw] !== undefined && searchKeywords[kw] !== '';
-                    return (
-                        <div className={config.searchClassNames?.join(' ')} key={index}>
-                            <label>
-                                {t(config.label)}
-                                {config.tooltip && <i className="pi pi-info-circle text-sm text-primary" title={t(config.tooltip)} style={{ cursor: 'help' }} />}
-                            </label>
-                            {config.type === 'dropdown' && (
-                                <Dropdown
-                                    value={value || ''}
-                                    options={config.options?.map((opt) => ({ label: t(opt.label), value: opt.value })) || []}
-                                    onChange={(e) => {
-                                        searchTriggerRef.current = true;
-                                        setSearchInputs({ ...searchInputs, [kw]: e.value });
-                                    }}
-                                    showClear={value !== undefined && value !== ''}
-                                    placeholder={t(config.placeholder || 'Select an option')}
-                                    style={config.searchStyle}
-                                    className={activated ? 'highlight-active' : ''}
-                                />
-                            )}
-                            {config.type === 'calendar' &&
-                                (() => {
-                                    const { getSuggestions: fetchSuggestions } = useSuggestions({
-                                        endpoint: endpoint || String(label).toLowerCase(),
-                                        searchKey: kw
-                                    });
-                                    return (
-                                        <div>
-                                            <HybridDateInput
-                                                kw={String(kw)}
-                                                value={value}
-                                                config={{
-                                                    placeholder: config.placeholder || t('Enter date'),
-                                                    debounceTime: config.debounceTime || 300,
-                                                    searchStyle: config.searchStyle
-                                                }}
-                                                fetchSuggestions={fetchSuggestions}
-                                                setSearchInputs={(newKeywords) => {
-                                                    // Update the parent state with selected value
-                                                    setSearchInputs((prev) => ({
-                                                        ...prev,
-                                                        ...newKeywords
-                                                    }));
-                                                }}
-                                                onKeyDown={handleEnterKey}
-                                                onSelect={(e) => {
-                                                    searchTriggerRef.current = true;
-                                                }}
-                                                onClear={() => setSearchKeywords({ ...searchKeywords, [kw]: undefined })}
-                                                className={activated ? 'highlight-active' : ''}
-                                            />
-                                        </div>
-                                    );
-                                })()}
-                            {(config.type === 'text' || config.type === 'textarea' || config.type === 'autocomplete') && (
-                                <SearchableAutoComplete
-                                    kw={kw}
-                                    value={value ?? ''}
-                                    localData={config.subtype === 'number' ? localData?.map((item) => item[kw]) || [] : undefined}
-                                    placeholder={config.placeholder}
-                                    debounceTime={config.debounceTime}
-                                    subtype={config.subtype as any}
-                                    endpoint={endpoint || String(label).toLowerCase()}
-                                    onChange={(val) => setSearchInputs({ ...searchInputs, [kw]: val })}
-                                    onSelect={() => {
-                                        searchTriggerRef.current = true;
-                                    }}
-                                    onKeyDown={handleEnterKey}
-                                    onClear={() => setSearchKeywords({ ...searchKeywords, [kw]: undefined })}
-                                    searchStyle={config.searchStyle}
-                                    className={activated ? 'highlight-active' : ''}
-                                />
-                            )}
-                            {config.type === 'foreignkey' && (
-                                <ForeignKeySelect
-                                    value={String(value ?? '')}
-                                    onKeyDown={handleEnterKey}
-                                    onChange={(val) => setSearchInputs({ ...searchInputs, [kw]: val })}
-                                    onSelect={() => {
-                                        searchTriggerRef.current = true;
-                                    }}
-                                    onClear={() => setSearchKeywords({ ...searchKeywords, [kw]: undefined })}
-                                    endpoint={config.endpoint || `${String(kw).replace('_id', 's')}`}
-                                    displayField={config.displayField || `${String(kw).replace('_id', 'display')}`}
-                                    placeholder={config.placeholder || t('Select an option')}
-                                    className={activated ? 'highlight-active' : ''}
-                                />
-                            )}
-                        </div>
-                    );
-                })}
-            </div>
-            <SearchButtons noAdd={noAdd} label={label} openEditDialog={openEditDialog} getAll={getAll} onSearch={onSearch} openAdvancedQueryPanel={openAdvancedQueryPanel} t={t} />
+        <div className="grid p-fluid">
+            {components && components.map((component) => component)}
+            {searchConfig.map((config, index) => {
+                const kw = config.key as keyof T;
+                const value = searchInputs[kw];
+                const activated = searchKeywords[kw] !== undefined && searchKeywords[kw] !== '';
+                return (
+                    <div className={config.searchClassNames?.join(' ')} key={index}>
+                        <label>
+                            {t(config.label)}
+                            {config.tooltip && <i className="pi pi-info-circle text-sm text-primary" title={t(config.tooltip)} style={{ cursor: 'help' }} />}
+                        </label>
+                        {config.type === 'dropdown' && (
+                            <Dropdown
+                                value={value || ''}
+                                options={config.options?.map((opt) => ({ label: t(opt.label), value: opt.value })) || []}
+                                onChange={(e) => {
+                                    searchTriggerRef.current = true;
+                                    setSearchInputs({ ...searchInputs, [kw]: e.value });
+                                }}
+                                showClear={value !== undefined && value !== ''}
+                                placeholder={t(config.placeholder || 'Select an option')}
+                                style={config.searchStyle}
+                                className={activated ? 'highlight-active' : ''}
+                            />
+                        )}
+                        {config.type === 'calendar' &&
+                            (() => {
+                                const { getSuggestions: fetchSuggestions } = useSuggestions({
+                                    endpoint: endpoint || String(label).toLowerCase(),
+                                    searchKey: kw
+                                });
+                                return (
+                                    <div>
+                                        <HybridDateInput
+                                            kw={String(kw)}
+                                            value={value}
+                                            config={{
+                                                placeholder: config.placeholder || t('Enter date'),
+                                                debounceTime: config.debounceTime || 300,
+                                                searchStyle: config.searchStyle
+                                            }}
+                                            fetchSuggestions={fetchSuggestions}
+                                            setSearchInputs={(newKeywords) => {
+                                                // Update the parent state with selected value
+                                                setSearchInputs((prev) => ({
+                                                    ...prev,
+                                                    ...newKeywords
+                                                }));
+                                            }}
+                                            onKeyDown={handleEnterKey}
+                                            onSelect={(e) => {
+                                                searchTriggerRef.current = true;
+                                            }}
+                                            onClear={() => setSearchKeywords({ ...searchKeywords, [kw]: undefined })}
+                                            className={activated ? 'highlight-active' : ''}
+                                        />
+                                    </div>
+                                );
+                            })()}
+                        {(config.type === 'text' || config.type === 'textarea' || config.type === 'autocomplete') && (
+                            <SearchableAutoComplete
+                                kw={kw}
+                                value={value ?? ''}
+                                localData={config.subtype === 'number' ? localData?.map((item) => item[kw]) || [] : undefined}
+                                placeholder={config.placeholder}
+                                debounceTime={config.debounceTime}
+                                subtype={config.subtype as any}
+                                endpoint={endpoint || String(label).toLowerCase()}
+                                onChange={(val) => setSearchInputs({ ...searchInputs, [kw]: val })}
+                                onSelect={() => {
+                                    searchTriggerRef.current = true;
+                                }}
+                                onKeyDown={handleEnterKey}
+                                onClear={() => setSearchKeywords({ ...searchKeywords, [kw]: undefined })}
+                                searchStyle={config.searchStyle}
+                                className={activated ? 'highlight-active' : ''}
+                            />
+                        )}
+                        {config.type === 'foreignkey' && (
+                            <ForeignKeySelect
+                                value={String(value ?? '')}
+                                onKeyDown={handleEnterKey}
+                                onChange={(val) => setSearchInputs({ ...searchInputs, [kw]: val })}
+                                onSelect={() => {
+                                    searchTriggerRef.current = true;
+                                }}
+                                onClear={() => setSearchKeywords({ ...searchKeywords, [kw]: undefined })}
+                                endpoint={config.endpoint || `${String(kw).replace('_id', 's')}`}
+                                displayField={config.displayField || `${String(kw).replace('_id', 'display')}`}
+                                placeholder={config.placeholder || t('Select an option')}
+                                className={activated ? 'highlight-active' : ''}
+                            />
+                        )}
+                    </div>
+                );
+            })}
         </div>
     );
 }

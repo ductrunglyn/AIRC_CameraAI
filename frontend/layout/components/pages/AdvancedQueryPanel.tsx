@@ -14,10 +14,11 @@ interface AdvancedQueryPanelProps {
     onRun: (sql: string) => void;
     fieldSuggestions: string[];
     t?: (key: string) => string; // Optional translation function
+    style?: React.CSSProperties;
 }
 
 
-const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({name, isOpen, onClose, onRun, fieldSuggestions, t = (key) => key }) => {
+const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({name, isOpen, onClose, onRun, fieldSuggestions, t = (key) => key, style }) => {
   const editorRef = useRef<any>(null);
   const [tabs, setTabs] = useState<{ id: string; title: string; content: string }[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -147,7 +148,7 @@ const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({name, isOpen, on
                 visible={isOpen}
                 className="p-d-flex p-flex-column"
                 contentClassName="p-p-0 p-d-flex p-flex-column"
-                style={{ width: '80vw', height: '80vh' }}
+                style={{ width: '80vw', height: '80vh', ...style }}
                 modal
                 onHide={onClose}
                 footer={dialogFooter}
