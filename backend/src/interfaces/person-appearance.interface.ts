@@ -38,7 +38,7 @@ export interface IPersonAppearance {
     _id: Types.ObjectId;
     video_id: Types.ObjectId;
     person_id?: Types.ObjectId;
-    capture_image_ids?: Types.ObjectId[];
+    capture_image_url?: string;
     created_at?: Date;
     updated_at?: Date;
     person_info?: IPersonInfo;

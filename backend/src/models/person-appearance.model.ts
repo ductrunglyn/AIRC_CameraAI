@@ -49,7 +49,7 @@ const PersonAppearanceSchema = new Schema<IPersonAppearance>(
     _id: { type: Schema.Types.ObjectId, auto: true },
     video_id: { type: Schema.Types.ObjectId, ref: "Video" },
     person_id: { type: Schema.Types.ObjectId, ref: "Person" },
-    capture_image_ids: { type: [Schema.Types.ObjectId], ref: "Image", default: [] },
+    capture_image_url: { type: String, default: null },
     person_info: PersonSchema,
     appearances: AppearanceSchema,
     created_by: { type: Schema.Types.ObjectId, ref: "User", default: null },

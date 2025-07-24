@@ -1,12 +1,25 @@
 from collections import defaultdict
 from datetime import datetime
 import requests
+import cloudinary
+import cloudinary.uploader
+import io
+import cv2
 
 def group_unique_actions_by_person(data_frames, gap_threshold=2):
     # Bước 1: Flatten frames: List[List[Dict]] → List[Dict]
+    # data = []
+    # for data_frame in data_frames:
+
+    #     data.extend(data_frame)
+
     data = []
-    for data_frame in data_frames:
-        data.extend(data_frame)
+    for frame in data_frames:
+        image = frame['image']
+        for info in frame['person_infos']:
+            item = info.copy()
+            item['image'] = image
+            data.append(item)
 
     # Bước 2: Gom theo name
     person_data = defaultdict(list)
@@ -23,7 +36,8 @@ def group_unique_actions_by_person(data_frames, gap_threshold=2):
         current_group = {
             "start_time": None,
             "end_time": None,
-            "actions": []
+            "actions": [],
+            "image": None
         }
 
         seen_actions = set()
@@ -43,7 +57,8 @@ def group_unique_actions_by_person(data_frames, gap_threshold=2):
                 current_group = {
                     "start_time": entry["timestamp"],
                     "end_time": entry["timestamp"],
-                    "actions": []
+                    "actions": [],
+                    "image": entry["image"]
                 }
                 seen_actions = set()
 
@@ -95,6 +110,18 @@ def get_id_by_behavior_name(base_url, behavior_name):
     except Exception as e:
         print(f"❌ Lỗi trong hàm get_id_by_behavior_name: {str(e)}")
         return None
+    
+def upload_image(img):
+    _, buffer = cv2.imencode('.jpg', img)
+    img_bytes = buffer.tobytes()
+
+    folder_name = "capture_images"
+    result = cloudinary.uploader.upload(
+        io.BytesIO(img_bytes),
+        folder=folder_name,
+        resource_type='image'
+    )
+    return result["secure_url"]
 
 def transform_data(raw_data, video_id, base_url):
     results = []
@@ -116,10 +143,12 @@ def transform_data(raw_data, video_id, base_url):
                 if behavior_id:
                     behaviors.append(behavior_id)
 
+        image_url = upload_image(record['image'])
+
         person_doc = {
             "video_id": video_id,
             "person_id": person_id,
-            "capture_image_ids": [],
+            "capture_image_url": image_url,
             "appearances": {
                 "start_time": record['start_time'],
                 "end_time": record['end_time'],
