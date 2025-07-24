@@ -430,3 +430,4 @@ db/sessions/
 .bashrc
 .nvmrc
 .python-version
+terminals.cmd
