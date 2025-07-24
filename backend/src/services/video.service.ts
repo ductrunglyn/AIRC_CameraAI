@@ -11,6 +11,7 @@ import { CreateVideoSchema, UpdateVideoMetadataSchema, UpdateVideoSchema } from 
 import { z } from "zod";
 import { Types } from "mongoose";
 import BadRequestError from "../errors/bad-request.error";
+import { PersonAppearanceModel } from "../models/person-appearance.model";
 
 const SQLParser = require("@synatic/noql");
 
@@ -52,6 +53,15 @@ export class VideoService {
 
       if (filterParams.location_id) {
         filter["camera.location.location_id"] = filterParams.location_id;
+      }
+
+      if (filterParams.behavior_ids) {
+        const behaviorIds = filterParams.behavior_ids.split(",").map((id: string) => new Types.ObjectId(id.trim()));
+        const videoIds = await PersonAppearanceModel.distinct("video_id", { 
+          "appearances.behaviors.behavior_id": { $all: behaviorIds }
+        });
+
+        filter["_id"] = { $in: videoIds };
       }
 
       const total = await this.videoRepository.count(filter);
