@@ -193,6 +193,10 @@ export class PersonAppearanceService {
       updateData.person_id = new Types.ObjectId(personAppearanceData.person_id);
     }
 
+    if (personAppearanceData.capture_image_url) {
+      updateData.capture_image_url = personAppearanceData.capture_image_url;
+    }
+
     if (personAppearanceData.appearances) {
       const currentPersonAppearance = await this.personAppearanceRepository.findById(id);
       if (!currentPersonAppearance) throw new Error("Person appearance not found");
