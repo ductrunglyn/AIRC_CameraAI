@@ -26,8 +26,13 @@ def assign_unknown_ids(frame_data_sequence, iou_threshold=0.5):
 
     for frame in frame_data_sequence:
         current_frame_output = []
+        
+        image = frame["image"]
+        person_infos = frame["person_infos"]
+        if isinstance(person_infos, dict):
+            person_infos = [person_infos]
 
-        for entry in frame:
+        for entry in person_infos:
             if entry["name"] != "Unknown":
                 current_frame_output.append(entry)
                 continue
@@ -48,6 +53,6 @@ def assign_unknown_ids(frame_data_sequence, iou_threshold=0.5):
             entry["name"] = matched_id
             current_frame_output.append(entry)
 
-        output.append(current_frame_output)
+        output.append({"image": image, "person_infos": current_frame_output})
 
     return output

@@ -80,7 +80,7 @@ export class PersonAppearanceService {
 
   createPersonAppearance = async (userId: any, personAppearanceData: z.infer<typeof CreatePersonAppearanceSchema>) => {
 
-    const { video_id, person_id, capture_image_ids, appearances } = personAppearanceData;
+    const { video_id, person_id, capture_image_url, appearances } = personAppearanceData;
 
     const rawPersonInfo = person_id ? await PersonModel.findById(person_id) : undefined;
 
@@ -153,7 +153,7 @@ export class PersonAppearanceService {
     return await this.personAppearanceRepository.create({
         video_id: new Types.ObjectId(video_id),
         person_id: new Types.ObjectId(person_id),
-        capture_image_ids: capture_image_ids?.map((id: string) => new Types.ObjectId(id)),
+        capture_image_url: capture_image_url,
         person_info: person_info,
         appearances: convertedAppearances,
         created_by: userId,

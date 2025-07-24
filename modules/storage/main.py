@@ -85,7 +85,7 @@ def detect_multi_task(frame):
             )
         )
 
-        return name_action_list, person_infos
+        return out, person_infos
     except Exception as e:
         print(f"❌ Lỗi trong hàm detect_multi_task: {str(e)}")
         return None, None
@@ -139,10 +139,10 @@ def record_video(cap, video_queue, camera_id, duration):
                     time.sleep(0.05)
                     break
                 
-                name_action_list, person_infos = detect_multi_task(frame)
+                frame_save, person_infos = detect_multi_task(frame)
                 
                 if person_infos:
-                    data_person_infos.append(person_infos)
+                    data_person_infos.append({"image": frame_save, "person_infos": person_infos})
 
                 _, buffer = cv2.imencode(".jpg", frame)
                 frame_bytes = buffer.tobytes()
