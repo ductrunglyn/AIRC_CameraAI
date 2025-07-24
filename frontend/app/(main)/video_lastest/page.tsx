@@ -155,7 +155,7 @@ function VideoManagement() {
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [videoToDelete, setVideoToDelete] = useState<Video | null>(null);
     const [videoCodeSuggestions, setVideoCodeSuggestions] = useState<any[]>([]);
-    const [searchInputs, setSearchInputs] = useState<Partial<Video>>({});
+    const [searchInputs, setSearchInputs] = useState<Partial<Video> extends {behavior_ids: string[]} ? Partial<Video> : any>({});
     const [videoCodeQuery, setVideoCodeQuery] = useState<string>('');
 
     const [displayAddAppearanceDialog, setDisplayAddAppearanceDialog] = useState(false);
@@ -1025,7 +1025,7 @@ function VideoManagement() {
                         onSearch={onSearch}
                         t={t}
                         components={[
-                            <div className="col-6" key="video_code">
+                            <div className="col-12" key="video_code">
                                 <label>{t('Video Code')}</label>
                                 <AutoComplete
                                     value={searchInputs.video_code || ''}
@@ -1060,6 +1060,20 @@ function VideoManagement() {
                                     onChange={(e) => setSearchInputs({ ...searchInputs, person_ids: e.value as string[] })}
                                     placeholder={t('Select People')}
                                     filter
+                                    display="chip"
+                                    className="w-full"
+                                    onKeyDown={(e) => e.key === 'Enter' && onSearch()}
+                                />
+                            </div>,
+                            <div className="col-6" key="behaviors">
+                                <label>{t('Behavior')}</label>
+                                <MultiSelect
+                                    value={searchInputs.behavior_ids || []}
+                                    options={behaviorsData?.options ?? []}
+                                    optionLabel="label" 
+                                    optionValue="value"
+                                    onChange={(e) => setSearchInputs({ ...searchInputs, behavior_ids: e.value as string[] })}
+                                    placeholder={t('Choose behavior(s)')}
                                     display="chip"
                                     className="w-full"
                                     onKeyDown={(e) => e.key === 'Enter' && onSearch()}
