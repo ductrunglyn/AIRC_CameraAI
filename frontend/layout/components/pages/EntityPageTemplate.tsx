@@ -69,7 +69,6 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
     const handleSqlRun = (sql: string) => {
         setIsQueryRunning(true);
         setSqlQuery(sql);
-        // setIsPanelOpen(false);
     };
 
     const handleSqlCancel = () => {
