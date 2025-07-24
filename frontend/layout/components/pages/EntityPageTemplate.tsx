@@ -66,10 +66,15 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
     const [isQueryRunning, setIsQueryRunning] = useState(false);
     const [sqlQuery, setSqlQuery] = useState<string | undefined>(undefined);
 
-    const handleRun = (sql: string) => {
+    const handleSqlRun = (sql: string) => {
         setIsQueryRunning(true);
         setSqlQuery(sql);
         // setIsPanelOpen(false);
+    };
+
+    const handleSqlCancel = () => {
+        setIsQueryRunning(false);
+        setSqlQuery(undefined);
     };
 
     const tableName = `${(plural ?? `${label}s`).toLowerCase().split(' ').join('_')}`;
@@ -165,7 +170,7 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
 
     const advancedQueryBlockTemplate = () => {
         return (
-            <Button label={t('Advanced Query Running')} icon="pi pi-cog pi-spin" onClick={() => setSqlQuery(undefined)} outlined className="bg-white p-button">
+            <Button label={t('Advanced Query Running')} icon="pi pi-cog pi-spin" onClick={() => handleSqlCancel()} outlined className="bg-white p-button">
                 <i className="ml-2 pi pi-times" />
             </Button>
         );
@@ -241,7 +246,7 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
             {/* Dialogs */}
             <SaveDialog<T> label={label} saveConfig={fields} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={handleSave} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} saving={saving} />
             <DelDialog<T> label={label} display={displayDeleteDialog} toDelete={toDelete} identifier={deleteIdentifier} onCancel={hideDeleteDialog} onDelete={handleDelete} t={t} deleting={deleting} />
-            <AdvancedQueryPanel name={tableName} isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} onRun={handleRun} fieldSuggestions={fieldSuggestions as string[]} t={t} style={{ zIndex: 1000 }} />
+            <AdvancedQueryPanel name={tableName} isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} onRun={handleSqlRun} onCancel={handleSqlCancel} fieldSuggestions={fieldSuggestions as string[]} result={isQueryRunning ? data : null} loading={loading} t={t} />
         </div>
     );
 }
