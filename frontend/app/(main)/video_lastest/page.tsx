@@ -5,8 +5,9 @@ import { Toast } from 'primereact/toast';
 import { useTranslation } from 'react-i18next';
 
 import { EntityTable } from '@/layout/components/pages/EntityTable';
-import { SearchSection, SaveDialog } from '@/layout/components/pages/FormData';
+import { SearchSection } from '@/layout/components/pages/FormData';
 import { SearchButtons } from '@/layout/components/pages/SearchButtons';
+import AdvancedQueryPanel from '@/layout/components/pages/AdvancedQueryPanel';
 import { useCrud } from '@/layout/hooks/useCrud';
 import { useQuery } from '@tanstack/react-query';
 import { useToast } from '@/layout/hooks/useToast';
@@ -20,11 +21,12 @@ import { Dialog } from 'primereact/dialog';
 import { Card } from 'primereact/card';
 import { Tag } from 'primereact/tag';
 import axios from 'axios';
-import { format, set } from 'date-fns';
+import { format } from 'date-fns';
 import { Dropdown } from 'primereact/dropdown';
 import { MultiSelect } from 'primereact/multiselect';
 import { AutoComplete } from 'primereact/autocomplete';
 import { Calendar } from 'primereact/calendar';
+import { BlockUI } from 'primereact/blockui';
 import { formatMatchPreview } from '@/layout/utils/highlightUtils';
 
 // Import styles
@@ -33,16 +35,6 @@ import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
 import '../../../styles/layout/layout.scss';
-
-// Define labels for behaviors
-const LABELS_ACTION = {
-    0: 'JUMPING',
-    1: 'JUMPING_JACKS',
-    2: 'BOXING',
-    3: 'WAVING_2HANDS',
-    4: 'WAVING_1HAND',
-    5: 'CLAPPING_HANDS'
-};
 
 interface Person {
     person_code: string;
@@ -175,6 +167,20 @@ function VideoManagement() {
 
     const [displayDeleteAppearanceDialog, setDisplayDeleteAppearanceDialog] = useState<boolean>(false);
     const [appearanceToDelete, setAppearanceToDelete] = useState<PersonAppearance | null>(null);
+
+    const [isPanelOpen, setIsPanelOpen] = useState(false);
+    const [isQueryRunning, setIsQueryRunning] = useState(false);
+    const [sqlQuery, setSqlQuery] = useState<string | undefined>(undefined);
+
+    const handleSqlRun = (sql: string) => {
+        setIsQueryRunning(true);
+        setSqlQuery(sql);
+    };
+
+    const handleSqlCancel = () => {
+        setIsQueryRunning(false);
+        setSqlQuery(undefined);
+    };
 
     const LABEL = `${t('Video')}`;
     const TITLE = `${t('Video Management System')}`;
@@ -968,6 +974,28 @@ function VideoManagement() {
         { key: 'location_id' as keyof Video, label: t('Location'), type: 'foreignkey', endpoint: 'locations', displayField: 'location_display', searchClassNames: ['col-6'] }
     ];
 
+    const tableName = `${LABEL}s`.toLowerCase().split(' ').join('_');
+    const fieldSuggestions: (keyof Video | string)[] = [...cols.map((col) => col.field as keyof Video), 'created_at' as keyof Video, 'updated_at' as keyof Video, tableName];
+
+    const openAdvancedQueryPanel = () => {
+        setIsPanelOpen(true);
+    };
+
+    const advancedQueryBlockTemplate = () => {
+        return (
+            <Button label={t('Advanced Query Running')} icon="pi pi-cog pi-spin" onClick={() => handleSqlCancel()} outlined className="bg-white p-button">
+                <i className="ml-2 pi pi-times" />
+            </Button>
+        );
+    };
+
+    useEffect(() => {
+        // once the query has kicked off and `loading` goes false, clear the flag
+        if (!sqlQuery && !loading) {
+            setIsQueryRunning(false);
+        }
+    }, [sqlQuery, loading]);
+
     const getAll = () => {
         setCurrentPage(0);
         setSearchInputs({});
@@ -985,99 +1013,101 @@ function VideoManagement() {
 
             <h1 className="text-3xl font-bold mb-4">{TITLE}</h1>
             <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
-            <SearchSection
-                label={'Video'}
-                endpoint={'videos'}
-                searchConfig={fields}
-                searchKeywords={searchKeywords}
-                setSearchKeywords={setSearchKeywords}
-                searchInputs={searchInputs}
-                setSearchInputs={setSearchInputs}
-                onSearch={onSearch}
-                t={t}
-                components={[
-                    <div className="col-6" key="video_code">
-                        <label>{t('Video Code')}</label>
-                        <AutoComplete
-                            value={searchInputs.video_code || ''}
-                            suggestions={videoCodeSuggestions}
-                            completeMethod={(e) => {
-                                const q = e.query.toLowerCase();
-                                setVideoCodeQuery(e.query);
-                                const filtered = data.filter((v) => v.video_code.toLowerCase().includes(q)).map((v) => v.video_code);
-                                setVideoCodeSuggestions(filtered);
-                            }}
-                            onChange={(e) => setSearchInputs({ ...searchInputs, video_code: e.value })}
-                            onSelect={(e) => {
-                                const nextKeywords = { ...searchInputs, video_code: e.value };
-                                setSearchKeywords(nextKeywords);
-                                refetch();
-                            }}
-                            placeholder={t('Search by Video Code')}
-                            itemTemplate={(item) => (
-                                <span
-                                    dangerouslySetInnerHTML={{
-                                        __html: formatMatchPreview(item, videoCodeQuery)
+                <BlockUI blocked={isQueryRunning} autoZIndex={false} baseZIndex={0} template={advancedQueryBlockTemplate}>
+                    <SearchSection
+                        label={'Video'}
+                        endpoint={'videos'}
+                        searchConfig={fields}
+                        searchKeywords={searchKeywords}
+                        setSearchKeywords={setSearchKeywords}
+                        searchInputs={searchInputs}
+                        setSearchInputs={setSearchInputs}
+                        onSearch={onSearch}
+                        t={t}
+                        components={[
+                            <div className="col-6" key="video_code">
+                                <label>{t('Video Code')}</label>
+                                <AutoComplete
+                                    value={searchInputs.video_code || ''}
+                                    suggestions={videoCodeSuggestions}
+                                    completeMethod={(e) => {
+                                        const q = e.query.toLowerCase();
+                                        setVideoCodeQuery(e.query);
+                                        const filtered = data.filter((v) => v.video_code.toLowerCase().includes(q)).map((v) => v.video_code);
+                                        setVideoCodeSuggestions(filtered);
                                     }}
+                                    onChange={(e) => setSearchInputs({ ...searchInputs, video_code: e.value })}
+                                    onSelect={(e) => {
+                                        const nextKeywords = { ...searchInputs, video_code: e.value };
+                                        setSearchKeywords(nextKeywords);
+                                        refetch();
+                                    }}
+                                    placeholder={t('Search by Video Code')}
+                                    itemTemplate={(item) => (
+                                        <span
+                                            dangerouslySetInnerHTML={{
+                                                __html: formatMatchPreview(item, videoCodeQuery)
+                                            }}
+                                        />
+                                    )}
                                 />
-                            )}
-                        />
-                    </div>,
-                    <div className="col-6" key="people">
-                        <label>{t('People')}</label>
-                        <MultiSelect
-                            value={searchInputs.person_ids || []}
-                            options={(peopleData ?? []).map((p) => ({ label: p.full_name, value: p._id }))}
-                            onChange={(e) => setSearchInputs({ ...searchInputs, person_ids: e.value as string[] })}
-                            placeholder={t('Select People')}
-                            filter
-                            display="chip"
-                            className="w-full"
-                            onKeyDown={(e) => e.key === 'Enter' && onSearch()}
-                        />
-                    </div>,
-                    <div className="col-6" key="start">
-                        <label>{t('Start Time')}</label>
-                        <Calendar
-                            value={searchInputs.start_time ? new Date(searchInputs.start_time) : null}
-                            onChange={(e) =>
-                                setSearchInputs({
-                                    ...searchInputs,
-                                    start_time: (e.value as Date).toISOString()
-                                })
-                            }
-                            showIcon
-                            showTime
-                            hourFormat="24"
-                            showSeconds
-                            dateFormat="dd/mm/yy"
-                            placeholder={t('Select start time')}
-                            className="w-full"
-                        />
-                    </div>,
-                    <div className="col-6" key="end">
-                        <label>{t('End Time')}</label>
-                        <Calendar
-                            value={searchInputs.end_time ? new Date(searchInputs.end_time) : null}
-                            onChange={(e) =>
-                                setSearchInputs({
-                                    ...searchInputs,
-                                    end_time: (e.value as Date).toISOString()
-                                })
-                            }
-                            showIcon
-                            showTime
-                            hourFormat="24"
-                            showSeconds
-                            dateFormat="dd/mm/yy"
-                            placeholder={t('Select end time')}
-                            className="w-full"
-                        />
-                    </div>
-                ]}
-            />
-            <SearchButtons noAdd={true} label={"Video"} openEditDialog={() => {}} getAll={getAll} onSearch={onSearch} t={t} />
-        </div>
+                            </div>,
+                            <div className="col-6" key="people">
+                                <label>{t('People')}</label>
+                                <MultiSelect
+                                    value={searchInputs.person_ids || []}
+                                    options={(peopleData ?? []).map((p) => ({ label: p.full_name, value: p._id }))}
+                                    onChange={(e) => setSearchInputs({ ...searchInputs, person_ids: e.value as string[] })}
+                                    placeholder={t('Select People')}
+                                    filter
+                                    display="chip"
+                                    className="w-full"
+                                    onKeyDown={(e) => e.key === 'Enter' && onSearch()}
+                                />
+                            </div>,
+                            <div className="col-6" key="start">
+                                <label>{t('Start Time')}</label>
+                                <Calendar
+                                    value={searchInputs.start_time ? new Date(searchInputs.start_time) : null}
+                                    onChange={(e) =>
+                                        setSearchInputs({
+                                            ...searchInputs,
+                                            start_time: (e.value as Date).toISOString()
+                                        })
+                                    }
+                                    showIcon
+                                    showTime
+                                    hourFormat="24"
+                                    showSeconds
+                                    dateFormat="dd/mm/yy"
+                                    placeholder={t('Select start time')}
+                                    className="w-full"
+                                />
+                            </div>,
+                            <div className="col-6" key="end">
+                                <label>{t('End Time')}</label>
+                                <Calendar
+                                    value={searchInputs.end_time ? new Date(searchInputs.end_time) : null}
+                                    onChange={(e) =>
+                                        setSearchInputs({
+                                            ...searchInputs,
+                                            end_time: (e.value as Date).toISOString()
+                                        })
+                                    }
+                                    showIcon
+                                    showTime
+                                    hourFormat="24"
+                                    showSeconds
+                                    dateFormat="dd/mm/yy"
+                                    placeholder={t('Select end time')}
+                                    className="w-full"
+                                />
+                            </div>
+                        ]}
+                    />
+                </BlockUI>
+                <SearchButtons noAdd={true} label={'Video'} openEditDialog={() => {}} getAll={getAll} onSearch={onSearch} openAdvancedQueryPanel={openAdvancedQueryPanel} t={t} />
+            </div>
 
             <EntityTable
                 data={data}
@@ -1128,6 +1158,17 @@ function VideoManagement() {
             {renderAddAppearanceDialog()}
             {renderDeleteAppearanceDialog()}
             {renderDeleteDialog()}
+            <AdvancedQueryPanel
+                name={tableName}
+                isOpen={isPanelOpen}
+                onClose={() => setIsPanelOpen(false)}
+                onRun={handleSqlRun}
+                onCancel={handleSqlCancel}
+                fieldSuggestions={fieldSuggestions as string[]}
+                result={isQueryRunning ? data : null}
+                loading={loading}
+                t={t}
+            />
         </div>
     );
 }

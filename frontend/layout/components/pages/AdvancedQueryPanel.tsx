@@ -54,15 +54,11 @@ const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({ name, isOpen, o
     useEffect(() => {
         if (result !== null) {
             setActiveIndex(tabs.length); // results tab is always at index = tabs.length
+        } else {
+            setRunningIndex(undefined);
+            setChangedRunning(false);
         }
     }, [result, tabs.length]);
-
-    useEffect(() => {
-        if (runningIndex === undefined) {
-            setChangedRunning(false);
-            onCancel();
-        }
-    }, [runningIndex]);
 
     const handleEditorMount = (editor: any, monaco: any) => {
         if (!editorRef.current) {
@@ -183,9 +179,7 @@ const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({ name, isOpen, o
                     label={t('Cancel')}
                     icon="pi pi-times"
                     className="p-button-danger"
-                    onClick={() => {
-                        setRunningIndex(undefined);
-                    }}
+                    onClick={onCancel}
                 />
             )}
         </div>
@@ -214,7 +208,7 @@ const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({ name, isOpen, o
                     onTabClose={(e) => {
                         handleCloseTab(e.index);
                         if (e.index === runningIndex) {
-                            setRunningIndex(undefined);
+                            onCancel();
                         }
                     }}
                     renderActiveOnly={false}
