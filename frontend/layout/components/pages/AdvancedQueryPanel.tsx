@@ -258,7 +258,7 @@ const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({ name, isOpen, o
                                 </div>
                             ) : (
                                 <div style={{ height: '42vh', overflow: 'auto', padding: '1rem', backgroundColor: '#0E0832' }}>
-                                    <JsonView src={result} enableClipboard collapsed={1} theme="default" displaySize={true} collapseStringMode="word" collapseStringsAfterLength={30} />
+                                    <JsonView src={result} enableClipboard collapsed={2} theme="default" displaySize={true} collapseStringMode="word" collapseStringsAfterLength={30} />
                                 </div>
                             )}
                         </TabPanel>
