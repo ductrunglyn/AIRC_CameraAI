@@ -75,9 +75,21 @@ export class ImageController {
         }
     };
 
+    deleteImage = async (req: Request, res: Response): Promise<void> => {
+        const image_id = req.params.image_id;
+
+        const result = await this.imageService.deleteImage(image_id);
+
+        res.status(200).json({
+            message: `Xoá ảnh thành công`,
+            success: true,
+            data: result,
+        });
+    }
+
     deleteImageByVersion = async (req: Request, res: Response): Promise<void> => {
-        const personId = req.params.id;
-        const version = parseInt(req.params.version) || 0;
+        const personId = req.query.personId as string;
+        const version = parseInt(req.query.version as string) || 0;
 
         const result = await this.imageService.deleteImageByVersion(personId, version);
 

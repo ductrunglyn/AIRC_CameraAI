@@ -7,6 +7,10 @@ export class ImageRepository extends BaseRepository<IImage> {
         super(ImageModel);
     }
 
+    findByPublicId(public_id: string) {
+        return ImageModel.findOne({ public_id });
+    }
+
     deleteMany(filter: object) {
         return ImageModel.deleteMany(filter);
     }

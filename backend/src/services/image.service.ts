@@ -106,6 +106,18 @@ export class ImageService {
         return { version: targetVersion, uploaded: results };
       };
 
+      deleteImage = async (image_id: string) => {
+        const image = await this.imageRepository.findById(image_id);
+
+        if (!image) {
+          throw new NotFoundError("Image not found");
+        }
+        
+        await cloudinary.uploader.destroy(image.public_id);
+
+        return this.imageRepository.deleteById(image_id);
+      }
+
       deleteImageByVersion = async (personId: string, version: number) => {
         const images = await this.imageRepository.findAll({ person_id: personId, version: version });
 
