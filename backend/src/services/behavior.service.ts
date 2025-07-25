@@ -4,15 +4,12 @@ import NotFoundError from "../errors/not-found.error";
 import { BehaviorRepository } from "../repositories/behavior.repository";
 import { CreateBehaviorSchema } from "../validation/behavior.validation";
 
-import { BehaviorModel } from "../models/behavior.model";
 const SQLParser = require("@synatic/noql");
 export class BehaviorService {
   private readonly behaviorRepository: BehaviorRepository;
-  private readonly behaviorModel: typeof BehaviorModel;
 
   constructor() {
     this.behaviorRepository = new BehaviorRepository();
-    this.behaviorModel = BehaviorModel;
   }
 
   getAllBehaviors = async (filterParams: any, page: number, limit: number) => {
