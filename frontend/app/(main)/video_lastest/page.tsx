@@ -75,7 +75,7 @@ interface PersonAppearance {
     _id: string;
     video_id: string;
     person_id: string;
-    capture_image_ids: string[];
+    capture_image_url: string;
     updated_at: string;
     created_at: string;
     person_info: Person;
@@ -155,7 +155,7 @@ function VideoManagement() {
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [videoToDelete, setVideoToDelete] = useState<Video | null>(null);
     const [videoCodeSuggestions, setVideoCodeSuggestions] = useState<any[]>([]);
-    const [searchInputs, setSearchInputs] = useState<Partial<Video> extends {behavior_ids: string[]} ? Partial<Video> : any>({});
+    const [searchInputs, setSearchInputs] = useState<Partial<Video> extends { behavior_ids: string[] } ? Partial<Video> : any>({});
     const [videoCodeQuery, setVideoCodeQuery] = useState<string>('');
 
     const [displayAddAppearanceDialog, setDisplayAddAppearanceDialog] = useState(false);
@@ -836,9 +836,19 @@ function VideoManagement() {
                                         <Column field="person_info.person_code" header={t('Person Code')} sortable style={{ minWidth: '5rem' }} />
                                         <Column field="person_info.full_name" header={t('Full Name')} sortable style={{ minWidth: '5rem' }} />
                                         <Column field="person_info.position_display" header={t('Position')} sortable style={{ minWidth: '10rem' }} />
+                                        <Column
+                                            header={t('Capture Image')}
+                                            body={(rowData) => {
+                                                const imageUrl = rowData?.capture_image_url;
+                                                if (!imageUrl) return <span>--</span>;
+
+                                                return <img src={imageUrl} alt="capture" style={{ width: '60px', height: 'auto', cursor: 'zoom-in', borderRadius: '4px' }} onClick={() => window.open(imageUrl, '_blank')} />;
+                                            }}
+                                            style={{ minWidth: '5rem' }}
+                                        />
                                         <Column field="appearances.start_time" header={t('Start Time')} body={(rowData) => formatDateTime(rowData.appearances?.start_time)} sortable style={{ minWidth: '8rem' }} />
                                         <Column
-                                            header={t('Appearance Duration')}
+                                            header={t('Duration')}
                                             style={{ minWidth: '5rem' }}
                                             body={(rowData) => {
                                                 try {
@@ -1070,7 +1080,7 @@ function VideoManagement() {
                                 <MultiSelect
                                     value={searchInputs.behavior_ids || []}
                                     options={behaviorsData?.options ?? []}
-                                    optionLabel="label" 
+                                    optionLabel="label"
                                     optionValue="value"
                                     onChange={(e) => setSearchInputs({ ...searchInputs, behavior_ids: e.value as string[] })}
                                     placeholder={t('Choose behavior(s)')}
