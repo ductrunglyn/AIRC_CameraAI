@@ -136,22 +136,15 @@ function VideoManagement() {
     const [displayVideoPlayerDialog, setDisplayVideoPlayerDialog] = useState<boolean>(false);
     const [isEditing, setIsEditing] = useState<boolean>(false);
     const [editedVideo, setEditedVideo] = useState<Video | null>(null);
-    // const [availablePeople, setAvailablePeople] = useState<Person[]>([]);
-    // const [selectedPeople, setSelectedPeople] = useState<Person[]>([]);
-    // const [availableCameras, setAvailableCameras] = useState<Camera[]>([]);
-    // const [selectedCamera, setSelectedCamera] = useState<Camera | null>(null);
-    // const [loadingPeople, setLoadingPeople] = useState<boolean>(false);
+    const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
 
     const [appearancesVideoID, setAppearancesVideoID] = useState<string>('');
     const [editingAppearance, setEditingAppearance] = useState<PersonAppearance | null>(null);
 
-    // const [editingPerson, setEditingPerson] = useState<Person | null>(null);
     const [displayPersonEditDialog, setDisplayPersonEditDialog] = useState<boolean>(false);
 
     const [selectedBehaviorIDs, setSelectedBehaviorIDs] = useState<string[]>([]);
-    // const [behaviorOptions, setBehaviorOptions] = useState<{ label: string; value: string }[]>([]);
 
-    // const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [videoToDelete, setVideoToDelete] = useState<Video | null>(null);
     const [videoCodeSuggestions, setVideoCodeSuggestions] = useState<any[]>([]);
@@ -743,160 +736,172 @@ function VideoManagement() {
         };
 
         return (
-            <Dialog header={`Video details from ${selectedVideo.camera.camera_name} - ${selectedVideo.camera.location.location_name}`} visible={displayVideoDialog} style={{ width: '70vw' }} footer={videoFooter} onHide={hideVideoDialog} maximizable>
-                <div className="grid">
-                    <div className="col-12 mt-3">
-                        <Card title={t('Video Information')}>
-                            <div className="grid">
-                                <div className="col-6">
-                                    <h4>{t('Basic Information')}</h4>
-                                    <div className="field">
-                                        <label className="font-bold">{t('Video ID')}:</label>
-                                        <div>{selectedVideo._id}</div>
-                                    </div>
-                                    <div className="field">
-                                        <label className="font-bold">{t('Camera')}:</label>
-                                        {isEditing ? (
-                                            <Dropdown
-                                                value={editedVideo.camera.camera_id}
-                                                options={camerasData?.options ?? []}
-                                                onChange={(e) => setEditedVideo((v) => (v ? { ...v, camera: { ...v.camera, camera_id: e.value } } : v))}
-                                                optionLabel={'label'}
-                                                optionValue={'value'}
-                                                placeholder={t('Choose a camera')}
-                                                className="w-full"
-                                            />
-                                        ) : (
-                                            <div>{`${selectedVideo.camera.camera_code} - ${selectedVideo.camera.camera_name} (${selectedVideo.camera.location.location_code} - ${selectedVideo.camera.location.location_name})`}</div>
-                                        )}
-                                    </div>
-                                    <div className="field">
-                                        <label className="font-bold">{t('Start Time')}:</label>
-                                        {isEditing ? (
-                                            <Calendar
-                                                value={editedVideo?.start_time ? new Date(editedVideo.start_time) : new Date(selectedVideo.start_time)}
-                                                onChange={(e) => setEditedVideo((v) => (v ? { ...v, start_time: (e.value as Date).toISOString() } : v))}
-                                                showTime
-                                                showSeconds
-                                                viewDate={new Date(selectedVideo.start_time)}
-                                                hourFormat="24"
-                                                dateFormat="dd/mm/yy"
-                                                className="w-full"
-                                            />
-                                        ) : (
-                                            <div>{formatDateTime(isEditing ? editedVideo!.start_time : selectedVideo.start_time)}</div>
-                                        )}
-                                    </div>
-                                    <div className="field">
-                                        <label className="font-bold">{t('End Time')}:</label>
-                                        {isEditing ? (
-                                            <Calendar
-                                                value={editedVideo?.end_time ? new Date(editedVideo.end_time) : new Date(selectedVideo.end_time)}
-                                                onChange={(e) => setEditedVideo((v) => (v ? { ...v, end_time: (e.value as Date).toISOString() } : v))}
-                                                showTime
-                                                showSeconds
-                                                viewDate={new Date(selectedVideo.end_time)}
-                                                hourFormat="24"
-                                                dateFormat="dd/mm/yy"
-                                                className="w-full"
-                                            />
-                                        ) : (
-                                            <div>{formatDateTime(isEditing ? editedVideo!.end_time : selectedVideo.end_time)}</div>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="col-6">
-                                    <h4>{t('Other Information')}</h4>
-                                    <div className="field">
-                                        <label className="font-bold">{t('Status')}:</label>
-                                        <div>{selectedVideo.video_url ? <Tag severity="success" value={t('Available')} /> : <Tag severity="danger" value={t('Unavailable')} />}</div>
-                                    </div>
-                                    <div className="field">
-                                        <label className="font-bold">{t('Duration')}:</label>
-                                        <div>
-                                            {isEditing
-                                                ? editedVideo.start_time && editedVideo.end_time && editedVideo.start_time !== editedVideo.end_time
-                                                    ? `${Math.floor((new Date(editedVideo.end_time).getTime() - new Date(editedVideo.start_time).getTime()) / 1000)} sec(s)`
-                                                    : 'N/A'
-                                                : selectedVideo.start_time && selectedVideo.end_time && selectedVideo.start_time !== selectedVideo.end_time
-                                                ? `${Math.floor((new Date(selectedVideo.end_time).getTime() - new Date(selectedVideo.start_time).getTime()) / 1000)} sec(s)`
-                                                : 'N/A'}
+            <>
+                <Dialog
+                    header={`Video details from ${selectedVideo.camera.camera_name} - ${selectedVideo.camera.location.location_name}`}
+                    visible={displayVideoDialog}
+                    style={{ width: '70vw' }}
+                    footer={videoFooter}
+                    onHide={hideVideoDialog}
+                    maximizable
+                >
+                    <div className="grid">
+                        <div className="col-12 mt-3">
+                            <Card title={t('Video Information')}>
+                                <div className="grid">
+                                    <div className="col-6">
+                                        <h4>{t('Basic Information')}</h4>
+                                        <div className="field">
+                                            <label className="font-bold">{t('Video ID')}:</label>
+                                            <div>{selectedVideo._id}</div>
+                                        </div>
+                                        <div className="field">
+                                            <label className="font-bold">{t('Camera')}:</label>
+                                            {isEditing ? (
+                                                <Dropdown
+                                                    value={editedVideo.camera.camera_id}
+                                                    options={camerasData?.options ?? []}
+                                                    onChange={(e) => setEditedVideo((v) => (v ? { ...v, camera: { ...v.camera, camera_id: e.value } } : v))}
+                                                    optionLabel={'label'}
+                                                    optionValue={'value'}
+                                                    placeholder={t('Choose a camera')}
+                                                    className="w-full"
+                                                />
+                                            ) : (
+                                                <div>{`${selectedVideo.camera.camera_code} - ${selectedVideo.camera.camera_name} (${selectedVideo.camera.location.location_code} - ${selectedVideo.camera.location.location_name})`}</div>
+                                            )}
+                                        </div>
+                                        <div className="field">
+                                            <label className="font-bold">{t('Start Time')}:</label>
+                                            {isEditing ? (
+                                                <Calendar
+                                                    value={editedVideo?.start_time ? new Date(editedVideo.start_time) : new Date(selectedVideo.start_time)}
+                                                    onChange={(e) => setEditedVideo((v) => (v ? { ...v, start_time: (e.value as Date).toISOString() } : v))}
+                                                    showTime
+                                                    showSeconds
+                                                    viewDate={new Date(selectedVideo.start_time)}
+                                                    hourFormat="24"
+                                                    dateFormat="dd/mm/yy"
+                                                    className="w-full"
+                                                />
+                                            ) : (
+                                                <div>{formatDateTime(isEditing ? editedVideo!.start_time : selectedVideo.start_time)}</div>
+                                            )}
+                                        </div>
+                                        <div className="field">
+                                            <label className="font-bold">{t('End Time')}:</label>
+                                            {isEditing ? (
+                                                <Calendar
+                                                    value={editedVideo?.end_time ? new Date(editedVideo.end_time) : new Date(selectedVideo.end_time)}
+                                                    onChange={(e) => setEditedVideo((v) => (v ? { ...v, end_time: (e.value as Date).toISOString() } : v))}
+                                                    showTime
+                                                    showSeconds
+                                                    viewDate={new Date(selectedVideo.end_time)}
+                                                    hourFormat="24"
+                                                    dateFormat="dd/mm/yy"
+                                                    className="w-full"
+                                                />
+                                            ) : (
+                                                <div>{formatDateTime(isEditing ? editedVideo!.end_time : selectedVideo.end_time)}</div>
+                                            )}
                                         </div>
                                     </div>
-                                    {/* <div className="field">
+
+                                    <div className="col-6">
+                                        <h4>{t('Other Information')}</h4>
+                                        <div className="field">
+                                            <label className="font-bold">{t('Status')}:</label>
+                                            <div>{selectedVideo.video_url ? <Tag severity="success" value={t('Available')} /> : <Tag severity="danger" value={t('Unavailable')} />}</div>
+                                        </div>
+                                        <div className="field">
+                                            <label className="font-bold">{t('Duration')}:</label>
+                                            <div>
+                                                {isEditing
+                                                    ? editedVideo.start_time && editedVideo.end_time && editedVideo.start_time !== editedVideo.end_time
+                                                        ? `${Math.floor((new Date(editedVideo.end_time).getTime() - new Date(editedVideo.start_time).getTime()) / 1000)} sec(s)`
+                                                        : 'N/A'
+                                                    : selectedVideo.start_time && selectedVideo.end_time && selectedVideo.start_time !== selectedVideo.end_time
+                                                    ? `${Math.floor((new Date(selectedVideo.end_time).getTime() - new Date(selectedVideo.start_time).getTime()) / 1000)} sec(s)`
+                                                    : 'N/A'}
+                                            </div>
+                                        </div>
+                                        {/* <div className="field">
                                         <label className="font-bold">{t('Update Camera At:')}</label>
                                         <div>{formatDateTime(selectedVideo.camera.camera_last_update_at)}</div>
                                     </div> */}
-                                </div>
+                                    </div>
 
-                                <div className="col-12">
-                                    <h4>{t('Appearances List')}</h4>
-                                    <DataTable value={personAppearancesData} stripedRows showGridlines size="small" emptyMessage={t('No Appearances Found in Video')} scrollable scrollHeight="400px">
-                                        <Column field="person_info.person_code" header={t('Person Code')} sortable style={{ minWidth: '5rem' }} />
-                                        <Column field="person_info.full_name" header={t('Full Name')} sortable style={{ minWidth: '5rem' }} />
-                                        <Column field="person_info.position_display" header={t('Position')} sortable style={{ minWidth: '10rem' }} />
-                                        <Column
-                                            header={t('Capture Image')}
-                                            body={(rowData) => {
-                                                const imageUrl = rowData?.capture_image_url;
-                                                if (!imageUrl) return <span>--</span>;
+                                    <div className="col-12">
+                                        <h4>{t('Appearances List')}</h4>
+                                        <DataTable value={personAppearancesData} stripedRows showGridlines size="small" emptyMessage={t('No Appearances Found in Video')} scrollable scrollHeight="400px">
+                                            <Column field="person_info.person_code" header={t('Person Code')} sortable style={{ minWidth: '5rem' }} />
+                                            <Column field="person_info.full_name" header={t('Full Name')} sortable style={{ minWidth: '5rem' }} />
+                                            <Column field="person_info.position_display" header={t('Position')} sortable style={{ minWidth: '10rem' }} />
+                                            <Column
+                                                header={t('Capture Image')}
+                                                body={(rowData) => {
+                                                    const imageUrl = rowData?.capture_image_url;
+                                                    if (!imageUrl) return <span>--</span>;
 
-                                                return <img src={imageUrl} alt="capture" style={{ width: '60px', height: 'auto', cursor: 'zoom-in', borderRadius: '4px' }} onClick={() => window.open(imageUrl, '_blank')} />;
-                                            }}
-                                            style={{ minWidth: '5rem' }}
-                                        />
-                                        <Column field="appearances.start_time" header={t('Start Time')} body={(rowData) => formatDateTime(rowData.appearances?.start_time)} sortable style={{ minWidth: '8rem' }} />
-                                        <Column
-                                            header={t('Duration')}
-                                            style={{ minWidth: '5rem' }}
-                                            body={(rowData) => {
-                                                try {
-                                                    const start = new Date(rowData.appearances.start_time).getTime();
-                                                    const end = new Date(rowData.appearances.end_time).getTime();
-                                                    const seconds = Math.floor((end - start) / 1000);
-                                                    return <span>{seconds} sec(s)</span>;
-                                                } catch {
-                                                    return <span>--</span>;
-                                                }
-                                            }}
-                                        />
-                                        <Column
-                                            header={t('Status')}
-                                            body={(rowData) => <Tag value={rowData.full_name === 'Unknown' ? 'Undetermined' : 'Identified'} severity={rowData.full_name === 'Unknown' ? 'warning' : 'success'} />}
-                                            style={{ minWidth: '5rem' }}
-                                        />
-                                        <Column header={<HeaderWithLegend labelKey={t('Behavior')} legendText={t('Severity Level: 0=Green, 1=Cyan, 2=Blue, 3=Orange, 4+=Red')} />} body={behaviorTemplate} style={{ minWidth: '10rem' }} />
-                                        <Column header={t('Highest Severity Level')} body={severityTagTemplate} style={{ maxWidth: '5rem', justifyContent: 'center', textAlign: 'center' }} />
-                                        <Column
-                                            header={t('Actions')}
-                                            headerClassName="center-datatable-header"
-                                            body={(rowData) => (
-                                                <div className="flex justify-content-center">
-                                                    <Button icon="pi pi-pencil" onClick={() => openPersonEditDialog(rowData as PersonAppearance)} disabled={!isEditing} text rounded />
-                                                    <Button
-                                                        icon="pi pi-trash"
-                                                        className="p-button-danger"
-                                                        onClick={() => {
-                                                            setAppearanceToDelete(rowData as PersonAppearance);
-                                                            setDisplayDeleteAppearanceDialog(true);
-                                                        }}
-                                                        disabled={!isEditing}
-                                                        text
-                                                        rounded
-                                                    />
-                                                </div>
-                                            )}
-                                            style={{ minWidth: '5rem' }}
-                                        />
-                                    </DataTable>
-                                    {isEditing && <Button icon="pi pi-plus" label={t('Add Appearance')} className="p-button mt-3" onClick={openAddAppearanceDialog} />}
+                                                    return <img src={imageUrl} alt="capture" style={{ width: '60px', height: 'auto', cursor: 'zoom-in', borderRadius: '4px' }} onClick={() => setZoomImageUrl(imageUrl)} />;
+                                                }}
+                                                style={{ minWidth: '5rem' }}
+                                            />
+                                            <Column field="appearances.start_time" header={t('Start Time')} body={(rowData) => formatDateTime(rowData.appearances?.start_time)} sortable style={{ minWidth: '8rem' }} />
+                                            <Column
+                                                header={t('Duration')}
+                                                style={{ minWidth: '5rem' }}
+                                                body={(rowData) => {
+                                                    try {
+                                                        const start = new Date(rowData.appearances.start_time).getTime();
+                                                        const end = new Date(rowData.appearances.end_time).getTime();
+                                                        const seconds = Math.floor((end - start) / 1000);
+                                                        return <span>{seconds} sec(s)</span>;
+                                                    } catch {
+                                                        return <span>--</span>;
+                                                    }
+                                                }}
+                                            />
+                                            <Column
+                                                header={t('Status')}
+                                                body={(rowData) => <Tag value={rowData.full_name === 'Unknown' ? 'Undetermined' : 'Identified'} severity={rowData.full_name === 'Unknown' ? 'warning' : 'success'} />}
+                                                style={{ minWidth: '5rem' }}
+                                            />
+                                            <Column header={<HeaderWithLegend labelKey={t('Behavior')} legendText={t('Severity Level: 0=Green, 1=Cyan, 2=Blue, 3=Orange, 4+=Red')} />} body={behaviorTemplate} style={{ minWidth: '10rem' }} />
+                                            <Column header={t('Highest Severity Level')} body={severityTagTemplate} style={{ maxWidth: '5rem', justifyContent: 'center', textAlign: 'center' }} />
+                                            <Column
+                                                header={t('Actions')}
+                                                headerClassName="center-datatable-header"
+                                                body={(rowData) => (
+                                                    <div className="flex justify-content-center">
+                                                        <Button icon="pi pi-pencil" onClick={() => openPersonEditDialog(rowData as PersonAppearance)} disabled={!isEditing} text rounded />
+                                                        <Button
+                                                            icon="pi pi-trash"
+                                                            className="p-button-danger"
+                                                            onClick={() => {
+                                                                setAppearanceToDelete(rowData as PersonAppearance);
+                                                                setDisplayDeleteAppearanceDialog(true);
+                                                            }}
+                                                            disabled={!isEditing}
+                                                            text
+                                                            rounded
+                                                        />
+                                                    </div>
+                                                )}
+                                                style={{ minWidth: '5rem' }}
+                                            />
+                                        </DataTable>
+                                        {isEditing && <Button icon="pi pi-plus" label={t('Add Appearance')} className="p-button mt-3" onClick={openAddAppearanceDialog} />}
+                                    </div>
                                 </div>
-                            </div>
-                        </Card>
+                            </Card>
+                        </div>
                     </div>
-                </div>
-            </Dialog>
+                </Dialog>
+                <Dialog header={t('Preview')} visible={!!zoomImageUrl} style={{ width: '60vw' }} onHide={() => setZoomImageUrl(null)} modal>
+                    {zoomImageUrl && <img src={zoomImageUrl} alt="Zoomed" style={{ width: '100%', height: 'auto' }} />}
+                </Dialog>
+            </>
         );
     };
 
