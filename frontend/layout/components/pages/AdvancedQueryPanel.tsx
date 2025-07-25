@@ -233,8 +233,8 @@ const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({ name, isOpen, o
                                     defaultLanguage="sql"
                                     language="sql"
                                     value={tab.content}
-                                    onChange={() => {
-                                        handleContentChange(tab.content);
+                                    onChange={(val) => {
+                                        handleContentChange(val);
                                         idx === runningIndex && setChangedRunning(true);
                                     }}
                                     onMount={handleEditorMount}
