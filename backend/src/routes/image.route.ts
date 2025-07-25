@@ -38,13 +38,23 @@ imageRouter.post(
 );
 
 imageRouter.delete(
-    "/:id/:version",
+    "/",
     [
         // authMiddleware,
         // accessHistoryMiddleware,
         // permissionMiddleware([Permissions.DELETE_IMAGE]),
     ],
     asyncHandler(imageController.deleteImageByVersion)
+);
+
+imageRouter.delete(
+    "/:image_id",
+    [
+        // authMiddleware,
+        // accessHistoryMiddleware,
+        // permissionMiddleware([Permissions.DELETE_IMAGE]),
+    ],
+    asyncHandler(imageController.deleteImage)
 );
 
 export default imageRouter;
