@@ -12,7 +12,7 @@ const PersonSchema = new Schema<IPerson>(
         phone_number: { type: String, required: true, unique: true },
         email: { type: String, required: true, unique: true },
         address: { type: String, required: true },
-        latest_image_version: { type: Number, required: true },
+        latest_image_version: { type: Number, default: 0 },
         created_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
         updated_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
     },  
