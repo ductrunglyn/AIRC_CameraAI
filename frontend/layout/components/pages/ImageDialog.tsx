@@ -11,6 +11,7 @@ const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 interface ImageData {
     _id: string;
+    public_id: string;
     image_url: string;
 }
 
