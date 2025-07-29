@@ -88,7 +88,7 @@ export class ImageController {
     }
 
     deleteImageByVersion = async (req: Request, res: Response): Promise<void> => {
-        const personId = req.query.personId as string;
+        const personId = req.query.person_id as string;
         const version = parseInt(req.query.version as string) || 0;
 
         const result = await this.imageService.deleteImageByVersion(personId, version);
