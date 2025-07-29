@@ -60,6 +60,6 @@
         "typescript": "^5.8.3"
     },
     "bin": {
-        "lis-translate": "public/locales/translate.ts"
+        "translate": "public/locales/translate.ts"
     }
 }
