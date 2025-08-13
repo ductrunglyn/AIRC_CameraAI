@@ -2,9 +2,9 @@ import { NextFunction, Request, Response } from "express";
 
 import UAParser from "ua-parser-js";
 
-import { IAccessHistory } from "../interfaces/access-history.interface";
+import { IAccessHistory } from "../modules/access-history/access-history.interface";
 
-import { AccessHistoryService } from "../services/access-history.service";
+import { AccessHistoryService } from "../modules/access-history/access-history.service";
 
 import redactLogData from "../utils/redact-logs";
 

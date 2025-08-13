@@ -1,14 +1,14 @@
 import { z } from "zod";
 import axios from "axios";
-import { ImageRepository } from "../repositories/image.repository";
-import ConflictError from "../errors/conflict.error";
-import NotFoundError from "../errors/not-found.error";
-import BadGatewayError from "../errors/bad-gateway.error";
-import BadRequestError from "../errors/bad-request.error";
-import cloudinary from "../config/cloudinary.config";
+import { ImageRepository } from "./image.repository";
+import ConflictError from "../../errors/conflict.error";
+import NotFoundError from "../../errors/not-found.error";
+import BadGatewayError from "../../errors/bad-gateway.error";
+import BadRequestError from "../../errors/bad-request.error";
+import cloudinary from "../../config/cloudinary.config";
 import fs from "fs";
-import { PersonModel } from "../models/person.model";
-import { CreateImageSchema } from "../validation/image.validation";
+import { PersonModel } from "../../modules/person/person.model";
+import { CreateImageSchema } from "./image.validation";
 
 export class ImageService {
     private readonly imageRepository: ImageRepository;

@@ -7,12 +7,12 @@ import UnAuthenticatedError from "../errors/unauthenticated.error";
 import ForbiddenError from "../errors/forbidden.error";
 import NotFoundError from "../errors/not-found.error";
 
-import { IUser } from "../interfaces/user.interface";
-import { IRole } from "../interfaces/role.interface";
-import { IPermission } from "../interfaces/permission.interface";
+import { IUser } from "../modules/user/user.interface";
+import { IRole } from "../modules/role/role.interface";
+import { IPermission } from "../modules/permission/permission.interface";
 
-import { PermissionService } from "../services/permission.service";
-import { UserRepository } from "../repositories/user.repository";
+import { PermissionService } from "../modules/permission/permission.service";
+import { UserRepository } from "../modules/user/user.repository";
 
 import { extractTokenFromHeader } from "../utils/util";
 import { UserDataType } from "../types/express";

@@ -1,7 +1,7 @@
 import { ObjectId } from "bson";
 import { v4 as uuidv4 } from "uuid";
 import NotFoundError from "../../errors/not-found.error";
-import { VideoRepository } from "../../repositories/video.repository";
+import { VideoRepository } from "../video/video.repository";
 import ConflictError from "../../errors/conflict.error";
 import { z } from "zod";
 import { Types } from "mongoose";

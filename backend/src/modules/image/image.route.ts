@@ -1,12 +1,11 @@
 import { Router } from "express";
-import { PersonController } from "../controllers/person.controller";
-import { permissionMiddleware } from "../middleware/permission.middleware";
-import { Permissions } from "../enums/permissions.enum";
+import { permissionMiddleware } from "../../middleware/permission.middleware";
+import { Permissions } from "../../enums/permissions.enum";
 import asyncHandler from "express-async-handler";
-import { authMiddleware } from "../middleware/auth.middleware";
-import accessHistoryMiddleware from "../middleware/access_log.middleware";
-import uploadImage from "../middleware/image-upload.middleware";
-import { ImageController } from "../controllers/image.controller";
+import { authMiddleware } from "../../middleware/auth.middleware";
+import accessHistoryMiddleware from "../../middleware/access_log.middleware";
+import uploadImage from "../../middleware/image-upload.middleware";
+import { ImageController } from "./image.controller";
 
 const imageRouter: Router = Router();
 const imageController = new ImageController();

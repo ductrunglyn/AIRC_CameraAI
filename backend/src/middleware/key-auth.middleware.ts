@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import UnauthenticatedError from "../errors/unauthenticated.error";
-import { KeyRepository } from "../repositories/key.repository";
+import { KeyRepository } from "../modules/key/key.repository";
 import { extractKeyFromHeader } from "../utils/util";
 import { validate as validateUUID } from "uuid";
 import { KeyStatus } from "../enums/key.enum";

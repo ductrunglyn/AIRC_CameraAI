@@ -1,7 +1,7 @@
 import { raw, Request, Response } from "express";
-import { ImageService } from "../services/image.service";
-import NotFoundError from "../errors/not-found.error";
-import { CreateImageSchema } from "../validation/image.validation";
+import { ImageService } from "./image.service";
+import NotFoundError from "../../errors/not-found.error";
+import { CreateImageSchema } from "./image.validation";
 
 
 export class ImageController {
