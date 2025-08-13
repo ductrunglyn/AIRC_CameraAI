@@ -1,0 +1,49 @@
+import { Types } from "mongoose";
+import { object, string, TypeOf, array, number, boolean } from "zod";
+
+// Person Schema
+const PersonSchema = object({
+  person_code: string().optional(),
+  full_name: string().optional(),
+  position_id: string().optional(),
+  latest_image_version: number().optional(),
+  person_last_updated_at: string().datetime().optional(),
+});
+
+// Severity Schema
+const SeveritySchema = object({
+  severity_id: string().optional(),
+  severity_code: string().optional(),
+  severity_name: string().optional(),
+  level: number().optional(),
+  severity_last_updated_at: string().datetime().optional(),
+});
+
+// Behavior Schema
+const BehaviorSchema = object({
+  behavior_id: string().optional(),
+  behavior_code: string().optional(),
+  behavior_name: string().optional(),
+  behavior_last_updated_at: string().datetime().optional(),
+  severity: SeveritySchema.optional(),
+});
+
+// Appearance Schema
+const AppearanceSchema = object({
+  start_time: string().datetime().optional(),
+  end_time: string().datetime().optional(),
+  behaviors: array(string()).optional(),
+});
+
+// Person Appearance Create Schema
+export const CreatePersonAppearanceSchema = object({
+  video_id: string().optional(),
+  person_id: string().optional(),
+  capture_image_url: string().optional(),
+  person_info: PersonSchema.optional(),
+  appearances: AppearanceSchema.optional(),
+});
+
+export const UpdatePersonAppearanceSchema = CreatePersonAppearanceSchema;
+
+
