@@ -295,6 +295,7 @@ const Dashboard = () => {
             hourFormat="24"
             placeholder="From"
             showIcon
+            dateFormat='dd/mm/yy'
           />
           <Calendar
             value={to}
@@ -303,6 +304,7 @@ const Dashboard = () => {
             hourFormat="24"
             placeholder="To"
             showIcon
+            dateFormat='dd/mm/yy'
           />
         </>
       )}
