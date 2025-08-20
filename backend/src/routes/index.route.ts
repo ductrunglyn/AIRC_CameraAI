@@ -17,6 +17,7 @@ import positionRouter from "./position.route";
 import personAppearanceRouter from "./person-appearance.route";
 import abnormalSettingRouter from "./abnormal-setting.route";
 import imageRouter from "./image.route";
+import reportRouter from "../modules/report/routes/report.route";
 
 const rootRouter: Router = Router();
 
@@ -49,5 +50,7 @@ rootRouter.use("/positions", positionRouter);
 rootRouter.use("/person-appearances", personAppearanceRouter);
 rootRouter.use("/abnormal-settings", abnormalSettingRouter);
 rootRouter.use("/images", imageRouter);
+
+rootRouter.use("/reports", reportRouter);
 
 export default rootRouter;
