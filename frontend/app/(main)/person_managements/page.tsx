@@ -1,19 +1,20 @@
 'use client';
 import React, { useMemo, useRef, useState } from 'react';
 import { format } from 'date-fns';
-import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
 import { Dropdown } from 'primereact/dropdown';
 import { Calendar } from 'primereact/calendar';
 import { Button } from 'primereact/button';
 import { Toast } from 'primereact/toast';
+
 import EntityPageTemplate from '@/layout/components/pages/EntityPageTemplate';
+import ImageDialog from '@/layout/components/pages/ImageDialog';
 
 interface Person {
   _id?: string;
   person_code: string;
   full_name: string;
-  birth_date: string;          // ISO string
+  birth_date: string; // ISO string
   gender: 'Male' | 'Female' | 'Other' | '';
   position_id?: string;
   phone_number: string;
@@ -103,7 +104,7 @@ function parseCCCD(parsedText: string): Partial<Person> {
     }
   }
 
-  // --- Gender: chỉ check ngay dòng có label ---
+  // --- Gender: CHỈ check ngay dòng có label ---
   let gender: Person['gender'] = 'Other';
   {
     const labelIdx = normLines.findIndex(
@@ -113,8 +114,8 @@ function parseCCCD(parsedText: string): Partial<Person> {
     if (labelIdx >= 0) {
       const raw = origLines[labelIdx] || '';
       const seg = norm(raw)
-        .replace(/\bviet\s+nam\b/g, ' ')
-        .replace(/\bha\s+nam\b/g, ' ');
+        .replace(/\bviet\s+nam\b/g, ' ') // tránh ăn "nam" trong "Viet Nam"
+        .replace(/\bha\s+nam\b/g, ' ');  // tránh "Ha Nam"
 
       if (/\bfemale\b|\bnu\b/.test(seg)) gender = 'Female';
       else if (/\bmale\b|\bnam\b/.test(seg)) gender = 'Male';
@@ -152,24 +153,21 @@ function parseCCCD(parsedText: string): Partial<Person> {
   };
 }
 
-
-
-
 // ===== Component =============================================================
 const PersonManagements: React.FC = () => {
-  const [showAdd, setShowAdd] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState<Person>({
-    person_code: '',
-    full_name: '',
-    birth_date: '',
-    gender: '',
-    phone_number: '',
-    email: '',
-    address: '',
-    position_id: '',
-    latest_image_version: 0,
-  });
+  // Image dialog state
+  const [displayImageDialog, setDisplayImageDialog] = useState(false);
+  const [currentPerson, setCurrentPerson] = useState<Person | null>(null);
+
+  const openImageDialog = (row: Person) => {
+    setCurrentPerson(row);
+    setDisplayImageDialog(true);
+  };
+  const hideImageDialog = () => {
+    setDisplayImageDialog(false);
+    setCurrentPerson(null);
+  };
+
   const toast = useRef<Toast>(null);
 
   const genderOptions = useMemo(
@@ -195,6 +193,13 @@ const PersonManagements: React.FC = () => {
     { field: 'email', header: 'Email', style: { minWidth: '14rem' } },
     { field: 'phone_number', header: 'Phone Number', style: { minWidth: '10rem' } },
     { field: 'address', header: 'Address', style: { minWidth: '14rem' } },
+    {
+      field: 'latest_image_version',
+      header: 'Latest Image Version',
+      sortable: true,
+      style: { minWidth: '5rem' },
+      className: 'text-center',
+    },
   ];
 
   const fields = [
@@ -216,7 +221,6 @@ const PersonManagements: React.FC = () => {
     { key: 'latest_image_version' as const, label: 'Latest Image Version', type: 'text', subtype: 'number', searchClassNames: ['col-3'], saveClassNames: ['col-12'] },
   ];
 
-
   return (
     <>
       <Toast ref={toast} />
@@ -232,23 +236,32 @@ const PersonManagements: React.FC = () => {
         foreignKeys={[
           { key: 'position_id', endpoint: 'positions', displayField: 'position_display' },
         ]}
+        // Thêm Upload CCCD ngay đầu form Add (không ảnh hưởng Edit)
         addDialogExtras={({ formData, setFormData, isEditing }) => {
-          if (isEditing) return null; // chỉ hiện khi Add
+          if (isEditing) return null;
 
           const handleCccdUpload = async (file: File) => {
-            const apiKey = 'K87644001088957';
-            const fd = new FormData();
-            fd.append('language', 'auto');
-            fd.append('ocrengine', '2');
-            fd.append('file', file);
-            fd.append('apikey', apiKey);
+            try {
+              const apiKey = 'K87644001088957';
+              const fd = new FormData();
+              fd.append('language', 'auto');
+              fd.append('ocrengine', '2');
+              fd.append('file', file);
+              fd.append('apikey', apiKey);
 
-            const res = await fetch('https://api.ocr.space/parse/image', { method: 'POST', body: fd });
-            const data = await res.json();
-            const parsedText: string = data?.ParsedResults?.[0]?.ParsedText ?? '';
-            if (!parsedText) return;
-            const info = parseCCCD(parsedText);
-            setFormData(prev => ({ ...prev, ...info }));
+              const res = await fetch('https://api.ocr.space/parse/image', { method: 'POST', body: fd });
+              const data = await res.json();
+              const parsedText: string = data?.ParsedResults?.[0]?.ParsedText ?? '';
+              if (!parsedText) {
+                toast.current?.show({ severity: 'warn', summary: 'OCR', detail: 'No text recognized.' });
+                return;
+              }
+              const info = parseCCCD(parsedText);
+              setFormData((prev) => ({ ...prev, ...info }));
+              toast.current?.show({ severity: 'success', summary: 'OCR', detail: 'Parsed ID card successfully.' });
+            } catch (e: any) {
+              toast.current?.show({ severity: 'error', summary: 'OCR failed', detail: e?.message || 'Unknown error' });
+            }
           };
 
           return (
@@ -262,12 +275,42 @@ const PersonManagements: React.FC = () => {
             </div>
           );
         }}
-        beforeSaveTransform={(data, isEditing) => ({
+        // Chuẩn hoá dữ liệu trước khi lưu
+        beforeSaveTransform={(data) => ({
           ...data,
           full_name: data.full_name ? toTitle(data.full_name) : data.full_name,
           address: data.address ? stripDiacritics(data.address) : data.address,
+          gender:
+            data.gender === 'Male' || data.gender === 'Female' || data.gender === 'Other'
+              ? data.gender
+              : 'Other',
         })}
+        // Nút xem ảnh từng dòng
+        customActions={{
+          mode: 'add',
+          buttons: [
+            (row: Person) => (
+              <Button
+                key="image"
+                icon="pi pi-image"
+                className="p-button-text"
+                onClick={() => openImageDialog(row)}
+                tooltip="View Images"
+              />
+            ),
+          ],
+        }}
       />
+
+      {/* Image viewer dialog */}
+      {currentPerson && (
+        <ImageDialog
+          visible={displayImageDialog}
+          onHide={hideImageDialog}
+          personId={currentPerson._id!}
+          latestVersion={currentPerson.latest_image_version || 0}
+        />
+      )}
     </>
   );
 };
