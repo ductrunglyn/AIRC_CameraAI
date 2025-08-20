@@ -1,24 +1,27 @@
 'use client';
-import React, { useState } from 'react';
-import EntityPageTemplate from '@/layout/components/pages/EntityPageTemplate';
-import { useTranslation } from 'react-i18next';
+import React, { useMemo, useRef, useState } from 'react';
 import { format } from 'date-fns';
+import { Dialog } from 'primereact/dialog';
+import { InputText } from 'primereact/inputtext';
+import { Dropdown } from 'primereact/dropdown';
+import { Calendar } from 'primereact/calendar';
 import { Button } from 'primereact/button';
-import ImageDialog from '@/layout/components/pages/ImageDialog';
+import { Toast } from 'primereact/toast';
+import EntityPageTemplate from '@/layout/components/pages/EntityPageTemplate';
 
 interface Person {
-    _id: string;
-    person_code: string;
-    full_name: string;
-    birth_date: string;
-    gender: string;
-    position_id: string;
-    phone_number: string;
-    email: string;
-    address: string;
-    latest_image_version: number;
-    created_at: string;
-    updated_at: string;
+  _id?: string;
+  person_code: string;
+  full_name: string;
+  birth_date: string;          // ISO string
+  gender: 'Male' | 'Female' | 'Other' | '';
+  position_id?: string;
+  phone_number: string;
+  email: string;
+  address: string;
+  latest_image_version?: number;
+  created_at?: string;
+  updated_at?: string;
 }
 
 const LABEL = 'Person';
@@ -27,100 +30,246 @@ const TITLE = 'Personnel Management';
 const endpoint = 'people';
 const DELETE_IDENTIFIER = 'person_code';
 
-const PersonManagements = () => {
-    const { t } = useTranslation();
-    const [displayImageDialog, setDisplayImageDialog] = useState(false);
-    const [currentPerson, setCurrentPerson] = useState<Person | null>(null);
+// ===== Helpers ===============================================================
+const stripDiacritics = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D');
 
-    const cols = [
-        { field: 'person_code', header: `${t('Code')}`, sortable: true, style: { minWidth: '5rem' } },
-        { field: 'full_name', header: `${t('Name')}`, sortable: true, style: { minWidth: '14rem' } },
-        { field: 'gender', header: `${t('Gender')}`, sortable: true, style: { minWidth: '5rem' } },
-        {
-            field: 'birth_date',
-            header: `${t('Birth Date')}`,
-            sortable: true,
-            style: { minWidth: '10rem' },
-            body: (rowData: Person) => {
-                if (!rowData.birth_date) return '';
-                try {
-                    return format(new Date(rowData.birth_date ?? ''), 'dd/MM/yyyy');
-                } catch (error) {
-                    return `${t('Invalid Date format')}`;
-                }
-            }
-        },
-        { field: 'email', header: `${t('Email')}`, style: { minWidth: '14rem' } },
-        { field: 'phone_number', header: `${t('Phone Number')}`, style: { minWidth: '10rem' } },
-        { field: 'address', header: `${t('Address')}`, style: { minWidth: '14rem' } },
-        { field: 'position_display', header: `${t('Position')}`, style: { minWidth: '10rem' } },
-        { field: 'latest_image_version', header: `${t('Latest Image Version')}`, sortable: true, style: { minWidth: '5rem' }, className: 'text-center' }
-    ];
-    const genderOptions = [
-        { label: `${t('Male')}`, value: 'Male' },
-        { label: `${t('Female')}`, value: 'Female' },
-        { label: `${t('Other')}`, value: 'Other' }
-    ];
+const toTitle = (s: string) =>
+  stripDiacritics(s)
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 
-    const fields = [
-        { key: 'person_code' as keyof Person, label: `${t('Person Code')}`, type: 'text', searchClassNames: ['col-4'], saveClassNames: ['col-6'] },
-        { key: 'gender' as keyof Person, label: `${t('Gender')}`, type: 'dropdown', options: genderOptions, searchClassNames: ['col-4'], saveClassNames: ['col-6'] },
-        {
-            key: 'birth_date' as keyof Person,
-            label: `${t('Birth Date')}`,
-            type: 'calendar',
-            searchClassNames: ['col-4'],
-            saveClassNames: ['col-12'],
-            tooltip: `Supported formats: 
-    dd/MM/yyyy, 
-    dd/MM, 
-    MM/yyyy, 
-    yyyy`
-        },
-        { key: 'full_name' as keyof Person, label: `${t('Full Name')}`, type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
-        { key: 'email' as keyof Person, label: `${t('Email')}`, type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
-        { key: 'phone_number' as keyof Person, label: `${t('Phone Number')}`, type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
-        { key: 'address' as keyof Person, label: `${t('Address')}`, type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
-        { key: 'position_id' as keyof Person, label: `${t('Position')}`, type: 'foreignkey', searchClassNames: ['col-9'], saveClassNames: ['col-12'], endpoint: 'positions', displayField: 'position_display' },
-        { key: 'latest_image_version' as keyof Person, label: `${t('Latest Image Version')}`, type: 'text', subtype: 'number', searchClassNames: ['col-3'], saveClassNames: ['col-12'] }
-    ];
+/** Parse OCR ParsedText from CCCD -> fields (robust, diacritics-insensitive, gender only from label line) */
+function parseCCCD(parsedText: string): Partial<Person> {
+  // --- Normalize ---
+  const origLines = parsedText
+    .replace(/\r/g, '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
 
-    const openImageDialog = (rowData: Person) => {
-        console.log('Opening image dialog for:', rowData);
-        setDisplayImageDialog(true);
-        setCurrentPerson(rowData);
-    };
+  const norm = (s: string) =>
+    stripDiacritics(s).toLowerCase().replace(/\s+/g, ' ').trim();
 
-    const hideImageDialog = () => {
-        setDisplayImageDialog(false);
-        setCurrentPerson(null);
-    };
+  const normLines = origLines.map(norm);
+  const normText = norm(origLines.join('\n'));
 
-    return (
-        <>
-            <EntityPageTemplate<Person>
-                label={LABEL}
-                plural={PLURAL}
-                title={TITLE}
-                cols={cols}
-                fields={fields}
-                endpoint={endpoint}
-                deleteIdentifier={DELETE_IDENTIFIER}
-                foreignKeys={[
-                    {
-                        key: 'position_id',
-                        endpoint: 'positions',
-                        displayField: 'position_display'
-                    }
-                ]}
-                customActions={{
-                    mode: 'add',
-                    buttons: [(rowData: Person) => <Button key="image" icon="pi pi-image" className="p-button-text" onClick={() => openImageDialog(rowData)} tooltip="View Images" />]
-                }}
-            />
-            {currentPerson && <ImageDialog visible={displayImageDialog} onHide={hideImageDialog} personId={currentPerson._id} latestVersion={currentPerson.latest_image_version} />}
-        </>
+  const getLineAfter = (labels: string[]): string => {
+    const idx = normLines.findIndex((l) => labels.some((lb) => l.includes(lb)));
+    if (idx >= 0 && idx + 1 < origLines.length) return origLines[idx + 1].trim();
+    return '';
+  };
+
+  // --- Person code ---
+  let person_code = '';
+  {
+    const byLabel =
+      normText.match(/(?:\bso\b|\bso \/ no\b|\bno\b|so i no|so no)[:\s]*([0-9]{9,12})/) ||
+      normText.match(/\b([0-9]{9,12})\b/);
+    if (byLabel) person_code = byLabel[1];
+  }
+
+  // --- Full name ---
+  let name = getLineAfter(['ho va ten', 'full name']);
+  if (!name) {
+    const dobIdx = normLines.findIndex(
+      (l) => l.includes('ngay sinh') || l.includes('date of birth')
     );
+    const stop = dobIdx >= 0 ? dobIdx : normLines.length;
+    for (let i = stop - 1; i >= 0; i--) {
+      const line = origLines[i];
+      if (/^[A-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯÝỲỴỶỸ\s]+$/.test(line) && line.length > 5) {
+        name = line.trim();
+        break;
+      }
+    }
+  }
+  const full_name = name ? toTitle(name) : '';
+
+  // --- Birth date ---
+  let birthIso = '';
+  {
+    const dob = normText.match(/\b(\d{2}[\/-]\d{2}[\/-]\d{4})\b/);
+    if (dob) {
+      const [d, m, y] = dob[1].replace(/-/g, '/').split('/');
+      const dt = new Date(+y, +m - 1, +d);
+      if (!isNaN(dt.getTime())) birthIso = dt.toISOString();
+    }
+  }
+
+  // --- Gender: chỉ check ngay dòng có label ---
+  let gender: Person['gender'] = 'Other';
+  {
+    const labelIdx = normLines.findIndex(
+      (l) => l.includes('gioi tinh') || l.includes('sex')
+    );
+
+    if (labelIdx >= 0) {
+      const raw = origLines[labelIdx] || '';
+      const seg = norm(raw)
+        .replace(/\bviet\s+nam\b/g, ' ')
+        .replace(/\bha\s+nam\b/g, ' ');
+
+      if (/\bfemale\b|\bnu\b/.test(seg)) gender = 'Female';
+      else if (/\bmale\b|\bnam\b/.test(seg)) gender = 'Male';
+    }
+  }
+
+  // --- Address ---
+  let address = '';
+  {
+    const resIdx = normLines.findIndex(
+      (l) => l.includes('noi thuong tru') || l.includes('place of residence')
+    );
+    if (resIdx >= 0) {
+      const lines: string[] = [];
+      if (resIdx + 1 < origLines.length) lines.push(origLines[resIdx + 1]);
+      if (resIdx + 2 < origLines.length) lines.push(origLines[resIdx + 2]);
+      address = lines.join(', ');
+    } else {
+      const originIdx = normLines.findIndex(
+        (l) => l.includes('que quan') || l.includes('place of origin')
+      );
+      if (originIdx >= 0 && originIdx + 1 < origLines.length) {
+        address = origLines[originIdx + 1];
+      }
+    }
+    address = stripDiacritics(address).trim();
+  }
+
+  return {
+    person_code: stripDiacritics(person_code),
+    full_name,
+    birth_date: birthIso,
+    gender,
+    address,
+  };
+}
+
+
+
+
+// ===== Component =============================================================
+const PersonManagements: React.FC = () => {
+  const [showAdd, setShowAdd] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [form, setForm] = useState<Person>({
+    person_code: '',
+    full_name: '',
+    birth_date: '',
+    gender: '',
+    phone_number: '',
+    email: '',
+    address: '',
+    position_id: '',
+    latest_image_version: 0,
+  });
+  const toast = useRef<Toast>(null);
+
+  const genderOptions = useMemo(
+    () => [
+      { label: 'Male', value: 'Male' },
+      { label: 'Female', value: 'Female' },
+      { label: 'Other', value: 'Other' },
+    ],
+    []
+  );
+
+  const cols = [
+    { field: 'person_code', header: 'Code', sortable: true, style: { minWidth: '5rem' } },
+    { field: 'full_name', header: 'Name', sortable: true, style: { minWidth: '14rem' } },
+    { field: 'gender', header: 'Gender', sortable: true, style: { minWidth: '5rem' } },
+    {
+      field: 'birth_date',
+      header: 'Birth Date',
+      sortable: true,
+      style: { minWidth: '10rem' },
+      body: (row: Person) => (row.birth_date ? format(new Date(row.birth_date), 'dd/MM/yyyy') : ''),
+    },
+    { field: 'email', header: 'Email', style: { minWidth: '14rem' } },
+    { field: 'phone_number', header: 'Phone Number', style: { minWidth: '10rem' } },
+    { field: 'address', header: 'Address', style: { minWidth: '14rem' } },
+  ];
+
+  const fields = [
+    { key: 'person_code' as const, label: 'Person Code', type: 'text', searchClassNames: ['col-4'], saveClassNames: ['col-6'] },
+    { key: 'gender' as const, label: 'Gender', type: 'dropdown', options: genderOptions, searchClassNames: ['col-4'], saveClassNames: ['col-6'] },
+    {
+      key: 'birth_date' as const,
+      label: 'Birth Date',
+      type: 'calendar',
+      searchClassNames: ['col-4'],
+      saveClassNames: ['col-12'],
+      tooltip: 'Supported formats: dd/MM/yyyy, dd/MM, MM/yyyy, yyyy',
+    },
+    { key: 'full_name' as const, label: 'Full Name', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
+    { key: 'email' as const, label: 'Email', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
+    { key: 'phone_number' as const, label: 'Phone Number', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
+    { key: 'address' as const, label: 'Address', type: 'text', searchClassNames: ['col-6'], saveClassNames: ['col-12'] },
+    { key: 'position_id' as const, label: 'Position', type: 'foreignkey', searchClassNames: ['col-9'], saveClassNames: ['col-12'], endpoint: 'positions', displayField: 'position_display' },
+    { key: 'latest_image_version' as const, label: 'Latest Image Version', type: 'text', subtype: 'number', searchClassNames: ['col-3'], saveClassNames: ['col-12'] },
+  ];
+
+
+  return (
+    <>
+      <Toast ref={toast} />
+
+      <EntityPageTemplate<Person>
+        label={LABEL}
+        plural={PLURAL}
+        title={TITLE}
+        cols={cols}
+        fields={fields}
+        endpoint={endpoint}
+        deleteIdentifier={DELETE_IDENTIFIER}
+        foreignKeys={[
+          { key: 'position_id', endpoint: 'positions', displayField: 'position_display' },
+        ]}
+        addDialogExtras={({ formData, setFormData, isEditing }) => {
+          if (isEditing) return null; // chỉ hiện khi Add
+
+          const handleCccdUpload = async (file: File) => {
+            const apiKey = 'K87644001088957';
+            const fd = new FormData();
+            fd.append('language', 'auto');
+            fd.append('ocrengine', '2');
+            fd.append('file', file);
+            fd.append('apikey', apiKey);
+
+            const res = await fetch('https://api.ocr.space/parse/image', { method: 'POST', body: fd });
+            const data = await res.json();
+            const parsedText: string = data?.ParsedResults?.[0]?.ParsedText ?? '';
+            if (!parsedText) return;
+            const info = parseCCCD(parsedText);
+            setFormData(prev => ({ ...prev, ...info }));
+          };
+
+          return (
+            <div className="mb-3">
+              <label className="block mb-2 font-medium">Upload ID Card Image</label>
+              <input
+                type="file"
+                accept="image/*,application/pdf"
+                onChange={(e) => e.target.files?.[0] && handleCccdUpload(e.target.files[0])}
+              />
+            </div>
+          );
+        }}
+        beforeSaveTransform={(data, isEditing) => ({
+          ...data,
+          full_name: data.full_name ? toTitle(data.full_name) : data.full_name,
+          address: data.address ? stripDiacritics(data.address) : data.address,
+        })}
+      />
+    </>
+  );
 };
 
 export default PersonManagements;

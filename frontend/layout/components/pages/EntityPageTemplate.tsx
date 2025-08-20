@@ -45,9 +45,19 @@ interface EntityPageTemplateProps<T extends { _id?: string }> {
         mode: 'replace' | 'add';
         buttons: ((rowData: T) => React.ReactNode)[];
     };
+    addDialogExtras?: (ctx: {
+        formData: Partial<T>;
+        setFormData: React.Dispatch<React.SetStateAction<Partial<T>>>;
+        isEditing: boolean;           // false = Add, true = Edit
+      }) => React.ReactNode;
+    
+      beforeSaveTransform?: (
+        data: Partial<T>,
+        isEditing: boolean
+      ) => Partial<T>;
 }
 
-function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, fields, endpoint, title, deleteIdentifier, foreignKeys, customActions }: EntityPageTemplateProps<T>) {
+function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, fields, endpoint, title, deleteIdentifier, foreignKeys, customActions, addDialogExtras, beforeSaveTransform }: EntityPageTemplateProps<T>) {
     const { t } = useTranslation();
     const toast = useRef<any>(null);
     const [currentPage, setCurrentPage] = useState<number>(0);
@@ -148,12 +158,16 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
     };
 
     const handleSave = async () => {
-        const success = await saveData(formData);
+        const payload = beforeSaveTransform
+            ? beforeSaveTransform(formData, isEditing)
+            : formData;
+    
+        const success = await saveData(payload);
         if (success) {
             hideEditDialog();
         }
         setFormData({});
-    };
+    };      
 
     const handleDelete = async () => {
         const success = await deleteData(toDelete?._id || '');
@@ -243,7 +257,24 @@ function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, f
                 customActions={customActions}
             />
             {/* Dialogs */}
-            <SaveDialog<T> label={label} saveConfig={fields} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={handleSave} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} saving={saving} />
+            <SaveDialog<T>
+                label={label}
+                saveConfig={fields}
+                isEditing={isEditing}
+                formData={formData}
+                setFormData={setFormData}
+                saveFunction={handleSave}
+                displayEditDialog={displayEditDialog}
+                hideEditDialog={hideEditDialog}
+                t={t}
+                saving={saving}
+                extraTopSlot={
+                    addDialogExtras
+                        ? addDialogExtras({ formData, setFormData, isEditing })
+                        : null
+                }
+            />
+
             <DelDialog<T> label={label} display={displayDeleteDialog} toDelete={toDelete} identifier={deleteIdentifier} onCancel={hideDeleteDialog} onDelete={handleDelete} t={t} deleting={deleting} />
             <AdvancedQueryPanel name={tableName} isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} onRun={handleSqlRun} onCancel={handleSqlCancel} fieldSuggestions={fieldSuggestions as string[]} result={isQueryRunning ? data : null} loading={loading} t={t} />
         </div>
