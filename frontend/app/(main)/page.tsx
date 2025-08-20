@@ -1,502 +1,422 @@
 'use client';
+
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { LayoutContext } from '@/layout/context/layoutcontext';
-import { ChartOptions } from 'chart.js';
-import Link from 'next/link';
 import { Button } from 'primereact/button';
+import { Calendar } from 'primereact/calendar';
+import { Dropdown } from 'primereact/dropdown';
 import { Chart } from 'primereact/chart';
-import { Menu } from 'primereact/menu';
-import { SelectButton } from 'primereact/selectbutton';
-import { useContext, useEffect, useRef, useState } from 'react';
+import type { ChartOptions, ChartData } from 'chart.js';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
+
+/* ===================== Types ===================== */
+type CameraSummaryItem = { status: 'Active'|'Offline'|'Maintenance'|'Error'|string; count: number; camera_names?: string[] };
+type CameraSummaryResponse = CameraSummaryItem[] | { data?: CameraSummaryItem[] } | any;
+
+type Preset =
+  | 'today_hourly'
+  | 'month_daily'
+  | 'year_monthly'
+  | 'custom_hourly'
+  | 'custom_daily';
+
+type PersonPoint = { bucket: string; count: number };
+type PersonSeries = { name: string; data: PersonPoint[] };
+
+interface PersonReportEnvelope {
+  success?: boolean;
+  data?: {
+    granularity: 'hour'|'day'|'month';
+    range: { from: string; to: string };
+    series: PersonSeries[];
+  };
+}
+
+type PeriodOption = { label: string; value: Preset };
+
+/* === Severity === */
+type SeverityPoint = { bucket: string; count: number };
+type SeveritySeries = { level: number; data: SeverityPoint[] };
+interface SeverityReportEnvelope {
+  success?: boolean;
+  data?: {
+    granularity: 'hour'|'day'|'month';
+    range: { from: string; to: string };
+    series: SeveritySeries[];
+  };
+}
+
+/* ===================== Helpers ===================== */
+function normalizeCameraSummary(res: CameraSummaryResponse) {
+  const raw: CameraSummaryItem[] = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
+  const byStatus = new Map<string, number>();
+  for (const it of raw) byStatus.set(it.status, (byStatus.get(it.status) ?? 0) + Number(it.count ?? 0));
+  return {
+    active: byStatus.get('Active') ?? 0,
+    offline: byStatus.get('Offline') ?? 0,
+    maintenance: byStatus.get('Maintenance') ?? 0,
+    error: byStatus.get('Error') ?? 0,
+  };
+}
+
+function buildStackedBarFromSeries(series: PersonSeries[]): ChartData<'bar'> {
+  const labelsSet = new Set<string>();
+  series.forEach(s => s.data.forEach(p => labelsSet.add(p.bucket)));
+  const labels = Array.from(labelsSet).sort();
+  const datasets = series.map((s) => ({
+    label: s.name,
+    data: labels.map((b) => s.data.find((p) => p.bucket === b)?.count ?? 0),
+    borderWidth: 1,
+    stack: 'counts'
+  }));
+  return { labels, datasets };
+}
+
+/* === Severity === */
+function buildStackedBarFromSeverity(series: SeveritySeries[]): ChartData<'bar'> {
+  const labelsSet = new Set<string>();
+  series.forEach(s => s.data.forEach(p => labelsSet.add(p.bucket)));
+  const labels = Array.from(labelsSet).sort();
+  const sorted = [...series].sort((a, b) => a.level - b.level);
+  const datasets = sorted.map((s) => ({
+    label: `Level ${s.level}`,
+    data: labels.map((b) => s.data.find((p) => p.bucket === b)?.count ?? 0),
+    borderWidth: 1,
+    stack: 'sev_counts'
+  }));
+  return { labels, datasets };
+}
+
+const stackedBarOptions: ChartOptions<'bar'> = {
+  maintainAspectRatio: false,
+  aspectRatio: 0.8,
+  responsive: true,
+  plugins: {
+    legend: { position: 'bottom', labels: { usePointStyle: true } },
+    tooltip: {
+      callbacks: {
+        // @ts-ignore
+        label: (ctx) => `${ctx.dataset.label}: ${ctx.raw}`
+      }
+    }
+  },
+  scales: {
+    x: { stacked: true, grid: { display: false } },
+    y: { stacked: true, beginAtZero: true }
+  }
+};
+
+/* ===================== Component ===================== */
+type StatusKey = 'Active' | 'Offline' | 'Maintenance' | 'Error';
 
 const Dashboard = () => {
-    const menu1 = useRef<Menu>(null);
-    const menu2 = useRef<Menu>(null);
-    const menu = useRef<Menu>(null);
-    const [lineOptions, setLineOptions] = useState<ChartOptions>({});
-    const { layoutConfig } = useContext(LayoutContext);
+  const { layoutConfig } = useContext(LayoutContext);
 
-    // Time period selection state
-    const [trafficPeriod, setTrafficPeriod] = useState('week');
-    const [strangersPeriod, setStrangersPeriod] = useState('week');
-    const [behaviorPeriod, setBehaviorPeriod] = useState('week');
+  /* -------- Camera cards state -------- */
+  const [camLoading, setCamLoading] = useState(false);
+  const [camErr, setCamErr] = useState<string | null>(null);
+  const [cameras, setCameras] = useState<{active:number; offline:number; maintenance:number; error:number}>({
+    active: 0, offline: 0, maintenance: 0, error: 0
+  });
+  const [camNames, setCamNames] =
+    useState<Record<StatusKey, string[]>>({ Active: [], Offline: [], Maintenance: [], Error: [] });
 
-    const periodOptions = [
-        { label: 'Tuần', value: 'week' },
-        { label: 'Tháng', value: 'month' }
-    ];
+  // NEW: trạng thái ẩn/hiện riêng cho từng box
+  const [showStatusList, setShowStatusList] =
+    useState<Record<StatusKey, boolean>>({ Active: false, Offline: false, Maintenance: false, Error: false });
 
-    // Chart data generators remain the same...
-    const generateWeeklyTrafficData = () => ({
-        labels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
-        datasets: [
-            {
-                label: 'Tổng lượt người',
-                data: [245, 280, 265, 310, 285, 340, 220],
-                fill: true,
-                borderColor: '#4CAF50',
-                backgroundColor: 'rgba(76, 175, 80, 0.2)',
-                tension: 0.4
-            }
-        ]
-    });
+  const toggleStatusList = (key: StatusKey) =>
+    setShowStatusList(prev => ({ ...prev, [key]: !prev[key] }));
 
-    const generateMonthlyTrafficData = () => ({
-        labels: Array.from({ length: 30 }, (_, i) => `${i + 1}`),
-        datasets: [
-            {
-                label: 'Tổng lượt người',
-                data: Array.from({ length: 30 }, () => Math.floor(Math.random() * (350 - 200) + 200)),
-                fill: true,
-                borderColor: '#4CAF50',
-                backgroundColor: 'rgba(76, 175, 80, 0.2)',
-                tension: 0.4
-            }
-        ]
-    });
+  /* -------- Person chart controls -------- */
+  const presetOptions: PeriodOption[] = [
+    { label: 'Today (Hourly)', value: 'today_hourly' },
+    { label: 'This Month (Daily)', value: 'month_daily' },
+    { label: 'This Year (Monthly)', value: 'year_monthly' },
+    { label: 'Custom (Hourly)', value: 'custom_hourly' },
+    { label: 'Custom (Daily)', value: 'custom_daily' },
+  ];
+  const [preset, setPreset] = useState<Preset>('today_hourly');
+  const [from, setFrom] = useState<Date | null>(null);
+  const [to, setTo] = useState<Date | null>(null);
 
-    const generateWeeklyStrangersData = () => ({
-        labels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
-        datasets: [
-            {
-                label: 'Số người lạ',
-                backgroundColor: '#42A5F5',
-                data: [12, 8, 15, 10, 14, 7, 5]
-            }
-        ]
-    });
+  /* -------- Person chart data -------- */
+  const [personLoading, setPersonLoading] = useState(false);
+  const [personErr, setPersonErr] = useState<string | null>(null);
+  const [personSeries, setPersonSeries] = useState<PersonSeries[]>([]);
 
-    const generateMonthlyStrangersData = () => ({
-        labels: Array.from({ length: 30 }, (_, i) => `${i + 1}`),
-        datasets: [
-            {
-                label: 'Số người lạ',
-                backgroundColor: '#42A5F5',
-                data: Array.from({ length: 30 }, () => Math.floor(Math.random() * (20 - 5) + 5))
-            }
-        ]
-    });
+  /* -------- Severity chart data -------- */
+  const [sevLoading, setSevLoading] = useState(false);
+  const [sevErr, setSevErr] = useState<string | null>(null);
+  const [sevSeries, setSevSeries] = useState<SeveritySeries[]>([]);
 
-    const generateWeeklyBehaviorData = () => ({
-        labels: ['Nhẹ', 'Có khả năng', 'Nguy hiểm'],
-        datasets: [
-            {
-                data: [30, 45, 25], // Phần trăm cho mỗi mức độ
-                backgroundColor: [
-                    '#FFA726', // Màu cam cho mức độ nhẹ
-                    '#FF7043', // Màu đỏ cam cho mức độ có khả năng
-                    '#E53935' // Màu đỏ đậm cho mức độ nguy hiểm
-                ],
-                hoverBackgroundColor: ['#FFB74D', '#FF8A65', '#E57373']
-            }
-        ]
-    });
+  /* -------- Fetch Camera Summary -------- */
+  useEffect(() => {
+    const abort = new AbortController();
+    (async () => {
+      try {
+        setCamLoading(true);
+        setCamErr(null);
+        const url = `${API_BASE}/reports/cameras`;
+        const res = await fetch(url, { signal: abort.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const norm = normalizeCameraSummary(json);
+        setCameras(norm);
 
-    const generateMonthlyBehaviorData = () => ({
-        labels: ['Nhẹ', 'Có khả năng', 'Nguy hiểm'],
-        datasets: [
-            {
-                data: [35, 40, 25], // Phần trăm cho mỗi mức độ
-                backgroundColor: ['#FFA726', '#FF7043', '#E53935'],
-                hoverBackgroundColor: ['#FFB74D', '#FF8A65', '#E57373']
-            }
-        ]
-    });
-
-    const pieOptions = {
-        maintainAspectRatio: false,
-        aspectRatio: 0.8,
-        plugins: {
-            legend: {
-                position: 'bottom',
-                labels: {
-                    usePointStyle: true
-                    // color: '#495057'
-                }
-            },
-            tooltip: {
-                callbacks: {
-                    label: function (context: any) {
-                        return `${context.label}: ${context.raw}%`;
-                    }
-                }
-            }
+        const raw: CameraSummaryItem[] = Array.isArray(json) ? json : Array.isArray(json?.data) ? json.data : [];
+        const namesBy: Record<StatusKey, string[]> = { Active: [], Offline: [], Maintenance: [], Error: [] };
+        for (const r of raw) {
+          const key = (r.status ?? '') as StatusKey;
+          if (key in namesBy) namesBy[key] = Array.isArray(r.camera_names) ? r.camera_names : [];
         }
-        // Biểu đồ hình tròn không cần cấu hình scales vì không có lưới
-    };
+        setCamNames(namesBy);
+      } catch (e: any) {
+        if (e?.name !== 'AbortError') setCamErr(e?.message ?? 'Fetch error');
+      } finally {
+        setCamLoading(false);
+      }
+    })();
+    return () => abort.abort();
+  }, []);
 
-    // State for chart data
-    const [trafficData, setTrafficData] = useState(generateWeeklyTrafficData());
-    const [strangersData, setStrangersData] = useState(generateWeeklyStrangersData());
-    const [behaviorData, setBehaviorData] = useState(generateWeeklyBehaviorData());
+  /* -- helper: format local datetime to ISO-like with 'Z' but preserving local time -- */
+  const formatLocalDateTime = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const seconds = String(date.getSeconds()).padStart(2, '0');
+    return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}Z`;
+  };
 
-    // Update data when period changes
-    useEffect(() => {
-        setTrafficData(trafficPeriod === 'week' ? generateWeeklyTrafficData() : generateMonthlyTrafficData());
-    }, [trafficPeriod]);
+  /* -------- Fetch Person Series -------- */
+  useEffect(() => {
+    const abort = new AbortController();
+    (async () => {
+      try {
+        setPersonLoading(true);
+        setPersonErr(null);
 
-    useEffect(() => {
-        setStrangersData(strangersPeriod === 'week' ? generateWeeklyStrangersData() : generateMonthlyStrangersData());
-    }, [strangersPeriod]);
-
-    useEffect(() => {
-        setBehaviorData(behaviorPeriod === 'week' ? generateWeeklyBehaviorData() : generateMonthlyBehaviorData());
-    }, [behaviorPeriod]);
-
-    const chartOptions = {
-        maintainAspectRatio: false,
-        aspectRatio: 0.8,
-        plugins: {
-            legend: {
-                position: 'bottom',
-                labels: {
-                    usePointStyle: true
-                }
-            }
-        },
-        scales: {
-            x: {
-                grid: {
-                    display: false
-                }
-            },
-            y: {
-                beginAtZero: true
-            }
+        const params = new URLSearchParams();
+        params.set('preset', preset);
+        if (preset === 'custom_hourly' || preset === 'custom_daily') {
+          if (!from || !to) {
+            setPersonSeries([]);
+            setPersonLoading(false);
+            return;
+          }
+          params.set('from', formatLocalDateTime(from));
+          params.set('to', formatLocalDateTime(to));
         }
-    };
 
-    const notifications = {
-        today: [
-            {
-                icon: 'pi pi-exclamation-circle',
-                color: 'blue',
-                message: 'Phát hiện người lạ tại Phòng A1.01',
-                time: '10:30 AM'
-            },
-            {
-                icon: 'pi pi-warning',
-                color: 'orange',
-                message: 'Hành vi bất thường tại Sảnh chính',
-                time: '09:15 AM'
-            }
-        ],
-        yesterday: [
-            {
-                icon: 'pi pi-camera',
-                color: 'blue',
-                message: 'Camera C12 mất kết nối',
-                time: '15:45 PM'
-            },
-            {
-                icon: 'pi pi-user',
-                color: 'pink',
-                message: 'Nhân viên mới được thêm vào hệ thống',
-                time: '11:30 AM'
-            }
-        ]
-    };
+        const url = `${API_BASE}/reports/persons?${params.toString()}`;
+        const res = await fetch(url, { signal: abort.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json: PersonReportEnvelope = await res.json();
+        const series = json?.data?.series ?? [];
+        setPersonSeries(Array.isArray(series) ? series : []);
+      } catch (e: any) {
+        if (e?.name !== 'AbortError') setPersonErr(e?.message ?? 'Fetch error');
+      } finally {
+        setPersonLoading(false);
+      }
+    })();
 
-    // Đầu tiên định nghĩa interface cho thông báo
-    interface Notification {
-        id: string;
-        icon: string;
-        iconBg: string; // Background color for icon
-        iconColor: string; // Icon color
-        message: string;
-        time: string;
-        type: string; // Loại thông báo để phân loại
-    }
+    return () => abort.abort();
+  }, [preset, from, to]);
 
-    // Tạo dữ liệu giả cho thông báo
-    const notificationData: Notification[] = [
-        // Thông báo hôm nay
-        {
-            id: '1',
-            icon: 'pi pi-exclamation-circle',
-            iconBg: 'bg-red-100',
-            iconColor: 'text-red-500',
-            message: 'Phát hiện người lạ tại Phòng A1.01',
-            time: '10:30',
-            type: 'today'
-        },
-        {
-            id: '2',
-            icon: 'pi pi-video',
-            iconBg: 'bg-blue-100',
-            iconColor: 'text-blue-500',
-            message: 'Camera C12 hoạt động trở lại',
-            time: '09:45',
-            type: 'today'
-        },
-        {
-            id: '3',
-            icon: 'pi pi-user',
-            iconBg: 'bg-orange-100',
-            iconColor: 'text-orange-500',
-            message: 'Nhân viên mới được thêm vào hệ thống',
-            time: '08:15',
-            type: 'today'
-        },
-        // Thông báo hôm qua
-        {
-            id: '4',
-            icon: 'pi pi-warning',
-            iconBg: 'bg-yellow-100',
-            iconColor: 'text-yellow-500',
-            message: 'Phát hiện hành vi bất thường tại Sảnh chính',
-            time: '15:30',
-            type: 'yesterday'
-        },
-        {
-            id: '5',
-            icon: 'pi pi-clock',
-            iconBg: 'bg-purple-100',
-            iconColor: 'text-purple-500',
-            message: 'Camera C12 mất kết nối',
-            time: '14:20',
-            type: 'yesterday'
+  /* -------- Fetch Severity Series -------- */
+  useEffect(() => {
+    const abort = new AbortController();
+    (async () => {
+      try {
+        setSevLoading(true);
+        setSevErr(null);
+
+        const params = new URLSearchParams();
+        params.set('preset', preset);
+        if (preset === 'custom_hourly' || preset === 'custom_daily') {
+          if (!from || !to) {
+            setSevSeries([]);
+            setSevLoading(false);
+            return;
+          }
+          params.set('from', formatLocalDateTime(from));
+          params.set('to', formatLocalDateTime(to));
         }
-    ];
 
-    const menuItems = [
-        { label: 'Xem tất cả', icon: 'pi pi-list' },
-        { label: 'Đánh dấu đã đọc', icon: 'pi pi-check' },
-        { label: 'Cài đặt thông báo', icon: 'pi pi-cog' }
-    ];
+        const url = `${API_BASE}/reports/severities?${params.toString()}`;
+        const res = await fetch(url, { signal: abort.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json: SeverityReportEnvelope = await res.json();
+        const series = json?.data?.series ?? [];
+        setSevSeries(Array.isArray(series) ? series : []);
+      } catch (e: any) {
+        if (e?.name !== 'AbortError') setSevErr(e?.message ?? 'Fetch error');
+      } finally {
+        setSevLoading(false);
+      }
+    })();
+    return () => abort.abort();
+  }, [preset, from, to]);
 
-    return (
-        <div className="grid">
-            <div className="col-12 lg:col-6 xl:col-3">
-                <div className="card mb-0">
-                    <div className="flex justify-content-between mb-3">
-                        <div>
-                            <span className="block font-bold mb-3">Camera đang hoạt động</span>
-                            <div className="text-900 font-medium text-xl">152</div>
-                        </div>
-                        <div className="flex align-items-center justify-content-center bg-green-100 border-round" style={{ width: '2.5rem', height: '2.5rem' }}>
-                            <i className="pi pi-camera text-green-500 text-xl" />
-                        </div>
-                    </div>
-                    <span className="text-green-500 font-medium">24 new </span>
-                    <span className="text-500">since last visit</span>
-                </div>
-            </div>
-            <div className="col-12 lg:col-6 xl:col-3">
-                <div className="card mb-0">
-                    <div className="flex justify-content-between mb-3">
-                        <div>
-                            <span className="block font-bold mb-3">Camera mất kết nối</span>
-                            <div className="text-900 font-medium text-xl">20</div>
-                        </div>
-                        <div className="flex align-items-center justify-content-center bg-orange-100 border-round" style={{ width: '2.5rem', height: '2.5rem' }}>
-                            <i className="pi pi-camera text-red-500 text-xl" />
-                        </div>
-                    </div>
-                    <span className="text-green-500 font-medium">%52+ </span>
-                    <span className="text-500">since last week</span>
-                </div>
-            </div>
-            <div className="col-12 lg:col-6 xl:col-3">
-                <div className="card mb-0">
-                    <div className="flex justify-content-between mb-3">
-                        <div>
-                            <span className="block font-bold mb-3">Hành động bất thường</span>
-                            <div className="text-900 font-medium text-xl">28441</div>
-                        </div>
-                        <div className="flex align-items-center justify-content-center bg-cyan-100 border-round" style={{ width: '2.5rem', height: '2.5rem' }}>
-                            <i className="pi pi-exclamation-triangle text-cyan-500 text-xl" />
-                        </div>
-                    </div>
-                    <span className="text-green-500 font-medium">520 </span>
-                    <span className="text-500">newly</span>
-                </div>
-            </div>
-            <div className="col-12 lg:col-6 xl:col-3">
-                <div className="card mb-0">
-                    <div className="flex justify-content-between mb-3">
-                        <div>
-                            <span className="block font-bold mb-3">Người lạ được phát hiện</span>
-                            <div className="text-900 font-medium text-xl">152</div>
-                        </div>
-                        <div className="flex align-items-center justify-content-center bg-purple-100 border-round" style={{ width: '2.5rem', height: '2.5rem' }}>
-                            <i className="pi pi-user text-purple-500 text-xl" />
-                        </div>
-                    </div>
-                    <span className="text-green-500 font-medium">85 </span>
-                    <span className="text-500">responded</span>
-                </div>
-            </div>
+  /* -------- Derived chart data -------- */
+  const personChartData = useMemo<ChartData<'bar'>>(
+    () => buildStackedBarFromSeries(personSeries),
+    [personSeries]
+  );
 
-            <div className="col-12 xl:col-6">
-                <div className="card">
-                    <div className="flex align-items-center justify-content-between mb-4">
-                        <h5 className="m-0">Thông báo</h5>
-                        <div>
-                            <Button type="button" icon="pi pi-ellipsis-v" rounded text className="p-button-plain" onClick={(event) => menu2.current?.toggle(event)} />
-                            <Menu ref={menu2} popup model={menuItems} />
-                        </div>
-                    </div>
+  const severityChartData = useMemo<ChartData<'bar'>>(
+    () => buildStackedBarFromSeverity(sevSeries),
+    [sevSeries]
+  );
 
-                    {/* Thông báo hôm nay */}
-                    <span className="block text-600 font-medium mb-3">Hôm nay</span>
-                    <ul className="p-0 mx-0 mt-0 mb-4 list-none">
-                        {notificationData
-                            .filter((notification) => notification.type === 'today')
-                            .map((notification) => (
-                                <li key={notification.id} className="flex align-items-center py-2 border-bottom-1 surface-border">
-                                    <div className={`w-3rem h-3rem flex align-items-center justify-content-center ${notification.iconBg} border-circle mr-3 flex-shrink-0`}>
-                                        <i className={`${notification.icon} text-xl ${notification.iconColor}`} />
-                                    </div>
-                                    <div className="flex flex-column">
-                                        <span className="text-900 line-height-3">{notification.message}</span>
-                                        <span className="text-500 text-sm">{notification.time}</span>
-                                    </div>
-                                </li>
-                            ))}
+  /* -------- UI controls for Person/Severity -------- */
+  const periodToolbar = (
+    <div className="flex flex-wrap gap-2 align-items-center">
+      <Dropdown
+        value={preset}
+        onChange={(e) => setPreset(e.value)}
+        options={presetOptions}
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Select preset"
+        className="w-16rem"
+      />
+      {(preset === 'custom_hourly' || preset === 'custom_daily') && (
+        <>
+          <Calendar
+            value={from}
+            onChange={(e) => setFrom(e.value as Date)}
+            showTime={preset === 'custom_hourly'}
+            hourFormat="24"
+            placeholder="From"
+            showIcon
+          />
+          <Calendar
+            value={to}
+            onChange={(e) => setTo(e.value as Date)}
+            showTime={preset === 'custom_hourly'}
+            hourFormat="24"
+            placeholder="To"
+            showIcon
+          />
+        </>
+      )}
+    </div>
+  );
+
+  /* ===================== Render ===================== */
+  const cameraCards: Array<{
+    key: StatusKey;
+    title: string;
+    colorBox: string;
+    icon: string;
+    value: number;
+    valueGetter: () => number;
+  }> = [
+    { key: 'Active', title: 'Active Cameras', colorBox: 'bg-green-100', icon: 'pi pi-camera text-green-500', value: cameras.active, valueGetter: () => cameras.active },
+    { key: 'Offline', title: 'Offline Cameras', colorBox: 'bg-orange-100', icon: 'pi pi-camera text-red-500', value: cameras.offline, valueGetter: () => cameras.offline },
+    { key: 'Maintenance', title: 'Maintenance', colorBox: 'bg-cyan-100', icon: 'pi pi-wrench text-cyan-500', value: cameras.maintenance, valueGetter: () => cameras.maintenance },
+    { key: 'Error', title: 'Error', colorBox: 'bg-purple-100', icon: 'pi pi-exclamation-triangle text-purple-500', value: cameras.error, valueGetter: () => cameras.error },
+  ];
+
+  return (
+    <div className="grid">
+      {/* ====== Camera summary cards (mỗi card có ẩn/hiện danh sách) ====== */}
+      {cameraCards.map((c) => {
+        const names = camNames[c.key] ?? [];
+        const opened = showStatusList[c.key];
+        return (
+          <div className="col-12 lg:col-6 xl:col-3" key={c.key}>
+            <div className="card mb-0">
+              <div className="flex justify-content-between mb-3">
+                <div className="flex flex-column">
+                  <span className="block font-bold mb-3">{c.title}</span>
+                  <div className="text-900 font-medium text-xl">{camLoading ? '...' : c.value}</div>
+                </div>
+                <div className={`flex align-items-center justify-content-center ${c.colorBox} border-round`} style={{ width: '2.5rem', height: '2.5rem' }}>
+                  <i className={`${c.icon} text-xl`} />
+                </div>
+              </div>
+
+              <div className="flex align-items-center justify-content-between">
+                {camErr ? (
+                  <span className="text-red-500 text-sm">{camErr}</span>
+                ) : (
+                  <span className="text-500">Real-time status</span>
+                )}
+
+                <Button
+                  type="button"
+                  icon={opened ? 'pi pi-chevron-up' : 'pi pi-chevron-down'}
+                  label={opened ? 'Hide list' : `Show list (${names.length})`}
+                  onClick={() => toggleStatusList(c.key)}
+                  outlined
+                  size="small"
+                  className="ml-auto"
+                  disabled={camLoading || names.length === 0}
+                />
+              </div>
+
+              {opened && (
+                <div className="mt-3" style={{ maxHeight: 220, overflow: 'auto' }}>
+                  {names.length === 0 ? (
+                    <span className="text-500">No items</span>
+                  ) : (
+                    <ul className="m-0 pl-3">
+                      {names.map((nm, idx) => (
+                        <li key={idx} className="mb-2 text-700">{nm}</li>
+                      ))}
                     </ul>
-
-                    {/* Thông báo hôm qua */}
-                    <span className="block text-600 font-medium mb-3">Hôm qua</span>
-                    <ul className="p-0 m-0 list-none">
-                        {notificationData
-                            .filter((notification) => notification.type === 'yesterday')
-                            .map((notification) => (
-                                <li key={notification.id} className="flex align-items-center py-2 border-bottom-1 surface-border">
-                                    <div className={`w-3rem h-3rem flex align-items-center justify-content-center ${notification.iconBg} border-circle mr-3 flex-shrink-0`}>
-                                        <i className={`${notification.icon} text-xl ${notification.iconColor}`} />
-                                    </div>
-                                    <div className="flex flex-column">
-                                        <span className="text-900 line-height-3">{notification.message}</span>
-                                        <span className="text-500 text-sm">{notification.time}</span>
-                                    </div>
-                                </li>
-                            ))}
-                    </ul>
+                  )}
                 </div>
-
-                <div className="card flex flex-column gap-2">
-                    <div className="flex gap-2 align-items-center justify-content-between">
-                        <h5>Số lượng người lạ</h5>
-                        <div className="flex align-items-center justify-content-between">
-                            <SelectButton value={strangersPeriod} onChange={(e) => setStrangersPeriod(e.value)} options={periodOptions} className="mr-2" />
-                            <Button type="button" icon="pi pi-ellipsis-v" className="p-button-rounded p-button-text p-button-plain" onClick={(event) => menu1.current?.toggle(event)} />
-                        </div>
-                    </div>
-
-                    <div>
-                        <Chart type="bar" data={strangersData} options={chartOptions} />
-                    </div>
-                </div>
+              )}
             </div>
+          </div>
+        );
+      })}
 
-            <div className="col-12 xl:col-6">
-                <div className="card flex flex-column gap-2">
-                    <h5>Số lượng người vào ra</h5>
-                    {/* <div className="flex align-items-center justify-content-between">
-                        <SelectButton value={trafficPeriod} onChange={(e) => setTrafficPeriod(e.value)} options={periodOptions} className="mr-2" />
-                        <Button type="button" icon="pi pi-ellipsis-v" className="p-button-rounded p-button-text p-button-plain" onClick={(event) => menu.current?.toggle(event)} />
-                    </div> */}
-                    <div>
-                        <Chart type="line" data={trafficData} options={chartOptions} />
-                    </div>
-                </div>
-
-                <div className="card flex flex-column gap-2">
-                    <div className="flex gap-2 align-items-center justify-content-between">
-                        <h5>Số lượng hành vi bất thường</h5>
-                        <div className="flex align-items-center justify-content-between">
-                            <SelectButton value={behaviorPeriod} onChange={(e) => setBehaviorPeriod(e.value)} options={periodOptions} className="mr-2" />
-                            <Button type="button" icon="pi pi-ellipsis-v" className="p-button-rounded p-button-text p-button-plain" onClick={(event) => menu2.current?.toggle(event)} />
-                        </div>
-                    </div>
-
-                    <div>
-                        <Chart type="pie" data={behaviorData} options={pieOptions} />
-                    </div>
-                </div>
-
-                <div className="card">
-                    <div className="flex justify-content-between align-items-center mb-5">
-                        <h5>Tần suất nhân viên theo tuần</h5>
-                    </div>
-                    <ul className="list-none p-0 m-0">
-                        <li className="flex flex-column md:flex-row md:align-items-center md:justify-content-between mb-4">
-                            <div>
-                                <span className="text-900 font-medium mr-2 mb-1 md:mb-0">Nguyễn Văn A</span>
-                                <div className="mt-1 text-600">Giảng viên</div>
-                            </div>
-                            <div className="mt-2 md:mt-0 flex align-items-center">
-                                <div className="surface-300 border-round overflow-hidden w-10rem lg:w-6rem" style={{ height: '8px' }}>
-                                    <div className="bg-orange-500 h-full" style={{ width: '50%' }} />
-                                </div>
-                                <span className="text-orange-500 ml-3 font-medium">%50</span>
-                            </div>
-                        </li>
-                        <li className="flex flex-column md:flex-row md:align-items-center md:justify-content-between mb-4">
-                            <div>
-                                <span className="text-900 font-medium mr-2 mb-1 md:mb-0">Nguyễn Văn B</span>
-                                <div className="mt-1 text-600">Giảng viên</div>
-                            </div>
-                            <div className="mt-2 md:mt-0 ml-0 md:ml-8 flex align-items-center">
-                                <div className="surface-300 border-round overflow-hidden w-10rem lg:w-6rem" style={{ height: '8px' }}>
-                                    <div className="bg-cyan-500 h-full" style={{ width: '16%' }} />
-                                </div>
-                                <span className="text-cyan-500 ml-3 font-medium">%16</span>
-                            </div>
-                        </li>
-                        <li className="flex flex-column md:flex-row md:align-items-center md:justify-content-between mb-4">
-                            <div>
-                                <span className="text-900 font-medium mr-2 mb-1 md:mb-0">Nguyễn Văn C</span>
-                                <div className="mt-1 text-600">Bảo vệ</div>
-                            </div>
-                            <div className="mt-2 md:mt-0 ml-0 md:ml-8 flex align-items-center">
-                                <div className="surface-300 border-round overflow-hidden w-10rem lg:w-6rem" style={{ height: '8px' }}>
-                                    <div className="bg-pink-500 h-full" style={{ width: '67%' }} />
-                                </div>
-                                <span className="text-pink-500 ml-3 font-medium">%67</span>
-                            </div>
-                        </li>
-                        <li className="flex flex-column md:flex-row md:align-items-center md:justify-content-between mb-4">
-                            <div>
-                                <span className="text-900 font-medium mr-2 mb-1 md:mb-0">Nguyễn Văn D</span>
-                                <div className="mt-1 text-600">Office</div>
-                            </div>
-                            <div className="mt-2 md:mt-0 ml-0 md:ml-8 flex align-items-center">
-                                <div className="surface-300 border-round overflow-hidden w-10rem lg:w-6rem" style={{ height: '8px' }}>
-                                    <div className="bg-green-500 h-full" style={{ width: '35%' }} />
-                                </div>
-                                <span className="text-green-500 ml-3 font-medium">%35</span>
-                            </div>
-                        </li>
-                        <li className="flex flex-column md:flex-row md:align-items-center md:justify-content-between mb-4">
-                            <div>
-                                <span className="text-900 font-medium mr-2 mb-1 md:mb-0">Nguyễn Văn E</span>
-                                <div className="mt-1 text-600">Office</div>
-                            </div>
-                            <div className="mt-2 md:mt-0 ml-0 md:ml-8 flex align-items-center">
-                                <div className="surface-300 border-round overflow-hidden w-10rem lg:w-6rem" style={{ height: '8px' }}>
-                                    <div className="bg-purple-500 h-full" style={{ width: '75%' }} />
-                                </div>
-                                <span className="text-purple-500 ml-3 font-medium">%75</span>
-                            </div>
-                        </li>
-                        <li className="flex flex-column md:flex-row md:align-items-center md:justify-content-between mb-4">
-                            <div>
-                                <span className="text-900 font-medium mr-2 mb-1 md:mb-0">Nguyễn Văn F</span>
-                                <div className="mt-1 text-600">Giảng viên</div>
-                            </div>
-                            <div className="mt-2 md:mt-0 ml-0 md:ml-8 flex align-items-center">
-                                <div className="surface-300 border-round overflow-hidden w-10rem lg:w-6rem" style={{ height: '8px' }}>
-                                    <div className="bg-teal-500 h-full" style={{ width: '40%' }} />
-                                </div>
-                                <span className="text-teal-500 ml-3 font-medium">%40</span>
-                            </div>
-                        </li>
-                    </ul>
-                </div>
-            </div>
+      {/* ====== Person chart (bigger) ====== */}
+      <div className="col-12">
+        <div className="card flex flex-column gap-3">
+          <div className="flex gap-2 align-items-center justify-content-between">
+            <h5>Person Detection Statistics</h5>
+            {periodToolbar}
+          </div>
+          {personErr && <span className="text-red-500 text-sm">{personErr}</span>}
+          <div style={{ minHeight: 520 }}>
+            {personLoading ? (
+              <div className="text-500">Loading data...</div>
+            ) : (
+              <Chart type="bar" data={personChartData} options={stackedBarOptions} />
+            )}
+          </div>
         </div>
-    );
+      </div>
+
+      {/* === Severity chart (stacked by level) === */}
+      <div className="col-12">
+        <div className="card flex flex-column gap-3">
+          <div className="flex gap-2 align-items-center justify-content-between">
+            <h5>Behavior Severity Statistics</h5>
+            {periodToolbar}
+          </div>
+        {sevErr && <span className="text-red-500 text-sm">{sevErr}</span>}
+          <div style={{ minHeight: 520 }}>
+            {sevLoading ? (
+              <div className="text-500">Loading data...</div>
+            ) : (
+              <Chart type="bar" data={severityChartData} options={stackedBarOptions} />
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default Dashboard;

@@ -33,7 +33,7 @@ const AppMenu = () => {
             items: [
                 { label: `${t('Dashboard')}`, icon: 'pi pi-fw pi-home', to: '/' },
                 { label: `${t('Watch Stream')}`, icon: 'pi pi-fw pi-video', to: '/stream' },
-                { label: `${t('Add New Personnel')}`, icon: 'pi pi-fw pi-id-card', to: '/add_person' },
+                // { label: `${t('Add New Personnel')}`, icon: 'pi pi-fw pi-id-card', to: '/add_person' },
                 { label: `${t('Personnel Management')}`, icon: 'pi pi-w pi-users', to: '/person_managements' },
                 // { label: `${t('Devices Management')}`, icon: 'pi pi-fw pi-camera', to: '/device_managements/list_device' },
                 { label: `${t('Cameras Management')}`, icon: 'pi pi-fw pi-camera', to: '/camera' },
