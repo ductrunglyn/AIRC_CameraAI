@@ -27,6 +27,12 @@ severityRouter.get(
 );
 
 severityRouter.get(
+    "/advanced",
+    [],
+    asyncHandler(severityController.advancedQuery)
+);
+
+severityRouter.get(
     "/:id",
     [
         // authMiddleware,
@@ -35,7 +41,6 @@ severityRouter.get(
     ],
     asyncHandler(severityController.getSeverityById)
 );
-
 
 severityRouter.post(
     "/",

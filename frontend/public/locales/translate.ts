@@ -263,9 +263,9 @@ program.command('export-all-keys <outputPath>').description('Export all EN keys 
 program.command('export-missing-keys <langCode> <outputPath>').description('Export missing keys for a language to DOCX').action(exportMissingTranslationsToDocx);
 
 program
-    .command('import-docx <keysPath> <translationPath> <lang> [mode]')
+    .command('import-docx <keysPath> <translationPath> <langCode> [mode]')
     .description('Import translations from a DOCX into a given language')
-    .action((keysPath: string, translationPath: string, lang: string, mode: 'default' | 'override' | 'replace' = 'default') => importTranslationsFromDocx(keysPath, translationPath, lang, mode as any));
+    .action((keysPath: string, translationPath: string, langCode: string, mode: 'default' | 'override' | 'replace' = 'default') => importTranslationsFromDocx(keysPath, translationPath, langCode, mode as any));
 
 program
     .command('import-all <keysPath> [mode]')

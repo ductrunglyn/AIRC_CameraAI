@@ -10,60 +10,67 @@ const behaviorRouter: Router = Router();
 const behaviorController = new BehaviorController();
 
 behaviorRouter.get(
-    "/",
-    [
-        // authMiddleware,
-        // accessHistoryMiddleware,
-        // permissionMiddleware([Permissions.LIST_ALL_DEVICES]),
-    ],
-    asyncHandler(behaviorController.getAllBehaviors)
+  "/",
+  [
+    // authMiddleware,
+    // accessHistoryMiddleware,
+    // permissionMiddleware([Permissions.LIST_ALL_DEVICES]),
+  ],
+  asyncHandler(behaviorController.getAllBehaviors)
 );
 
 behaviorRouter.get(
-    "/dropdown",
-    [],
-    asyncHandler(behaviorController.getBehaviorDropdown)
+  "/dropdown",
+  [],
+  asyncHandler(behaviorController.getBehaviorDropdown)
 );
 
 behaviorRouter.get(
-    "/:id",
-    [
-        // authMiddleware,
-        // accessHistoryMiddleware,
-        // permissionMiddleware([Permissions.GET_DEVICE]),
-    ],
-    asyncHandler(behaviorController.getBehaviorById)
+  "/advanced",
+  [],
+  asyncHandler(behaviorController.advancedQuery)
 );
 
+behaviorRouter.get(
+  "/:id",
+  [
+    // authMiddleware,
+    // accessHistoryMiddleware,
+    // permissionMiddleware([Permissions.GET_DEVICE]),
+  ],
+  asyncHandler(behaviorController.getBehaviorById)
+);
 
 behaviorRouter.post(
-    "/",
-    [
-        // authMiddleware,
-        // accessHistoryMiddleware,
-        // permissionMiddleware([Permissions.ADD_DEVICE]),
-    ],
-    asyncHandler(behaviorController.createBehavior)
+  "/",
+  [
+    // authMiddleware,
+    // accessHistoryMiddleware,
+    // permissionMiddleware([Permissions.ADD_DEVICE]),
+  ],
+  asyncHandler(behaviorController.createBehavior)
 );
 
 behaviorRouter.put(
-    "/:id",
-    [
-        // authMiddleware,
-        // accessHistoryMiddleware,
-        // permissionMiddleware([Permissions.EDIT_DEVICE]),
-    ],
-    asyncHandler(behaviorController.updateBehavior)
+  "/:id",
+  [
+    // authMiddleware,
+    // accessHistoryMiddleware,
+    // permissionMiddleware([Permissions.EDIT_DEVICE]),
+  ],
+  asyncHandler(behaviorController.updateBehavior)
 );
 
 behaviorRouter.delete(
-    "/:id",
-    [
-        // authMiddleware,
-        // accessHistoryMiddleware,
-        // permissionMiddleware([Permissions.DELETE_DEVICE]),
-    ],
-    asyncHandler(behaviorController.deleteBehavior)
+  "/:id",
+  [
+    // authMiddleware,
+    // accessHistoryMiddleware,
+    // permissionMiddleware([Permissions.DELETE_DEVICE]),
+  ],
+  asyncHandler(behaviorController.deleteBehavior)
 );
+
+
 
 export default behaviorRouter;

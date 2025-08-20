@@ -301,10 +301,10 @@ const addCameras = async () => {
         },
         {
             camera_code: "CAM006",
-            camera_name: "Data Storage Room",
+            camera_name: "Webcam",
             ip_address: "192.168.1.15",
             port: 8085,
-            connection_string: "192.168.1.15:8085",
+            connection_string: "0",
             resolution: "1920x1080",
             fps: 30,
             location_id: locationIds[5],
@@ -346,6 +346,12 @@ const addSeverities = async () => {
     }
 
     const severities = [
+        {
+            severity_code: "SEV000",
+            severity_name: "Very Low",
+            level: 0,
+            description: "Very low severity incident with minimal impact."
+        },
         {
             severity_code: "SEV001",
             severity_name: "Low",
@@ -426,7 +432,37 @@ const addBehaviors = async () => {
             behavior_code: "BEH004",
             behavior_name: "Falling Down",
             description: "A person collapsing or falling, possibly indicating a health emergency or accident."
-        }
+        },
+        {
+            behavior_code: "BEH005",
+            behavior_name: "JUMPING",
+            description: "A person jumping, which may indicate a potential security breach or unauthorized access."
+        },
+        {
+            behavior_code: "BEH006",
+            behavior_name: "JUMPING_JACKS",
+            description: "A person jumping jacks, which may indicate a potential security breach or unauthorized access."
+        },
+        {
+            behavior_code: "BEH007",
+            behavior_name: "BOXING",
+            description: "A person boxing, which may indicate a potential security breach or unauthorized access."
+        },
+        {
+            behavior_code: "BEH008",
+            behavior_name: "WAVING_2HANDS",
+            description: "A person waving with two hands, which may indicate a potential security breach or unauthorized access."
+        },
+        {
+            behavior_code: "BEH009",
+            behavior_name: "WAVING_1HAND",
+            description: "A person waving with one hand, which may indicate a potential security breach or unauthorized access."
+        },
+        {
+            behavior_code: "BEH010",
+            behavior_name: "CLAPPING_HANDS",
+            description: "A person clapping hands, which may indicate a potential security breach or unauthorized access."
+        },
     ];
 
     for (const behavior of behaviors) {
@@ -469,28 +505,24 @@ const addAbnormalSettings = async () => {
             severity_id: severityIds[3],
             behavior_id: behaviorIds[1],
             description: "",
-            is_active: true
         },
         {
             location_id: locationIds[1],
             severity_id: severityIds[2],
             behavior_id: behaviorIds[0],
             description: "",
-            is_active: true
         },
         {
             location_id: locationIds[2],
             severity_id: severityIds[1],
             behavior_id: behaviorIds[2],
             description: "",
-            is_active: true
         },
         {
             location_id: locationIds[3],
             severity_id: severityIds[0],
             behavior_id: behaviorIds[3],
             description: "",
-            is_active: true
         }
     ];
 
@@ -518,6 +550,11 @@ const addPositions = async () => {
     }
 
     const positions = [
+        {
+            position_code: "UNKNOWN",
+            position_name: "Unknown",
+            description: "Unknown"
+        },
         {
             position_code: "POS001",
             position_name: "Director",
@@ -567,60 +604,62 @@ const addPerson = async () => {
 
     const people = [
         {
-            person_code: "PER001",
-            full_name: "Nguyen Van An",
+            person_code: "UNKNOWN",
+            full_name: "Unknown",
             birth_date: new Date("1980-03-15"),
-            gender: Gender.MALE,
+            gender: Gender.OTHER,
             position_id: positionIds[0],
-            phone_number: "0912345678",
-            email: "an.nguyen@example.com",
-            address: "Thanh Xuan District, Hanoi",
-            latest_image_version: 1
+            phone_number: "Unknown",
+            email: "Unknown",
+            address: "Unknown",
+            latest_image_version: 0
+        },
+        {
+            person_code: "PER001",
+            full_name: "Tong Cong Binh",
+            birth_date: new Date("2003-01-01"),
+            gender: Gender.MALE,   
+            position_id: positionIds[4],
+            phone_number: "0987654321",
+            email: "binh.tong@example.com",
+            address: "Nam Tu Liem District, Hanoi",
+            latest_image_version: 0
         },
         {
             person_code: "PER002",
-            full_name: "Tran Thi Bich",
-            birth_date: new Date("1992-07-22"),
-            gender: Gender.FEMALE,   
+            full_name: "Hoang Duc Trung",
+            birth_date: new Date("2002-01-01"),
+            gender: Gender.MALE,
             position_id: positionIds[2],
-            phone_number: "0987654321",
-            email: "bich.tran@example.com",
-            address: "Hoan Kiem District, Hanoi",
-            latest_image_version: 1
-        },
+            phone_number: "0909123456",
+            email: "trung.hoang@example.com",
+            address: "Cau Giay District, Hanoi",
+            latest_image_version: 0
+            },
         {
             person_code: "PER003",
-            full_name: "Le Minh Tuan",
-            birth_date: new Date("1998-11-05"),
+            full_name: "Le Hoang Son",
+            birth_date: new Date("1984-01-01"),
             gender: Gender.MALE,
-            position_id: positionIds[3],
-            phone_number: "0909123456",
-            email: "tuan.le@example.com",
-            address: "Cau Giay District, Hanoi",
-            latest_image_version: 1
+            position_id: positionIds[1],
+            phone_number: "0945678901",
+            email: "son.le@example.com",
+            address: "Hai Ba Trung District, Hanoi",
+            latest_image_version: 0
         },
         {
             person_code: "PER004",
             full_name: "Pham Thao My",
             birth_date: new Date("1987-05-30"),
             gender: Gender.FEMALE,   
-            position_id: positionIds[1],
+            position_id: positionIds[3],
             phone_number: "0934567890",
             email: "my.pham@example.com",
             address: "Dong Da District, Hanoi",
-            latest_image_version: 1
-        },
-        {
-            person_code: "PER005",
-            full_name: "Vu Quoc Dung",
-            birth_date: new Date("1995-02-14"),
-            gender: Gender.MALE,
-            position_id: positionIds[2],
-            phone_number: "0945678901",
-            email: "dung.vu@example.com",
-            address: "Hai Ba Trung District, Hanoi",
-            latest_image_version: 1
+            latest_image_version: 0
         }
+        
+
     ];
     
 

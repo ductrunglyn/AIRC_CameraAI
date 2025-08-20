@@ -11,7 +11,9 @@ import { CreateVideoSchema, UpdateVideoMetadataSchema, UpdateVideoSchema } from 
 import { z } from "zod";
 import { Types } from "mongoose";
 import BadRequestError from "../errors/bad-request.error";
+import { PersonAppearanceModel } from "../models/person-appearance.model";
 
+const SQLParser = require("@synatic/noql");
 
 export class VideoService {
   private readonly videoRepository: VideoRepository;
@@ -51,6 +53,15 @@ export class VideoService {
 
       if (filterParams.location_id) {
         filter["camera.location.location_id"] = filterParams.location_id;
+      }
+
+      if (filterParams.behavior_ids) {
+        const behaviorIds = filterParams.behavior_ids.split(",").map((id: string) => new Types.ObjectId(id.trim()));
+        const videoIds = await PersonAppearanceModel.distinct("video_id", { 
+          "appearances.behaviors.behavior_id": { $all: behaviorIds }
+        });
+
+        filter["_id"] = { $in: videoIds };
       }
 
       const total = await this.videoRepository.count(filter);
@@ -249,5 +260,55 @@ export class VideoService {
     }
 
     return await this.videoRepository.deleteById(id);
+  };
+
+  advancedQuery = async (filter: any, page: number, limit: number) => {
+    const sql = filter.sql as string;
+    let parsed: ReturnType<typeof SQLParser.parseSQL>;
+    try {
+      parsed = SQLParser.parseSQL(sql);
+    } catch (err) {
+      throw new Error(`Invalid SQL: ${(err as Error).message}`);
+    }
+
+    if (parsed.collection !== "videos") {
+      throw new Error(`Invalid collection: ${parsed.collection}`);
+    }
+
+    // calculate skip for pagination
+    const skip = (page - 1) * limit;
+
+    let data: any[] = [];
+    let total: number = 0;
+
+    try {
+      if (parsed.type === "query") {
+        const maxLimit = parsed.limit ?? limit;
+        data = await this.videoRepository.findPaged(
+          parsed.query || {},
+          parsed.projection || {},
+          skip,
+          Math.min(maxLimit, limit)
+        );
+
+        total = await this.videoRepository.countDoc(parsed.query || {});
+      } else if (parsed.type === "aggregate") {
+        data = await this.videoRepository.aggregate([
+          ...parsed.pipeline,
+          { $skip: skip },
+          { $limit: limit },
+        ]);
+        const [countObj] = await this.videoRepository.aggregate([
+          ...parsed.pipeline,
+          { $count: "count" },
+        ]);
+        total = countObj?.count || 0;
+      }
+    } catch (exp) {
+      console.error(exp);
+      return { total, data };
+    } finally {
+      return { total, data };
+    }
   };
 }

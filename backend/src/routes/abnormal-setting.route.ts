@@ -20,6 +20,12 @@ abnormalSettingRouter.get(
 );
 
 abnormalSettingRouter.get(
+    "/advanced",
+    [],
+    asyncHandler(abnormalSettingController.advancedQuery)
+);
+
+abnormalSettingRouter.get(
     "/:id",
     [
         // authMiddleware,
@@ -28,7 +34,6 @@ abnormalSettingRouter.get(
     ],
     asyncHandler(abnormalSettingController.getAbnormalSettingById)
 );
-
 
 abnormalSettingRouter.post(
     "/",

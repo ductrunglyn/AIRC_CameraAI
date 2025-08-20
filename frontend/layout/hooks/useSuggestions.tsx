@@ -20,7 +20,7 @@ export function useSuggestions<T>({ endpoint, searchKey, labelKey, valueKey = '_
         const [_endpoint, _searchKey, _q] = queryKey;
         if (!_q) return [];
         try {
-            let url = `${NEXT_PUBLIC_API_BASE_URL}/${_endpoint}?`;
+            let url = `${NEXT_PUBLIC_API_BASE_URL}/${_endpoint}?limit=100&`;
             if (_searchKey) {
                 url += `${encodeURIComponent(_searchKey as string)}=${encodeURIComponent(_q)}`;
             }

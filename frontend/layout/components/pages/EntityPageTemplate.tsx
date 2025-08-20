@@ -4,11 +4,15 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Toast } from 'primereact/toast';
+import { BlockUI } from 'primereact/blockui';
+import { Button } from 'primereact/button';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { EntityTable } from '@/layout/components/pages/EntityTable';
 import { SearchSection, SaveDialog } from '@/layout/components/pages/FormData';
+import { SearchButtons } from '@/layout/components/pages/SearchButtons';
+import AdvancedQueryPanel from '@/layout/components/pages/AdvancedQueryPanel';
 import { DelDialog } from '@/layout/components/pages/DelDialog';
 import { useCrud } from '@/layout/hooks/useCrud';
 import { fetchForeignKeyDropdown } from '@/layout/hooks/useForeignKeyDropdown';
@@ -37,9 +41,13 @@ interface EntityPageTemplateProps<T extends { _id?: string }> {
         endpoint: string;
         displayField: string;
     }[];
+    customActions?: {
+        mode: 'replace' | 'add';
+        buttons: ((rowData: T) => React.ReactNode)[];
+    };
 }
 
-function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fields, endpoint, title, deleteIdentifier, foreignKeys}: EntityPageTemplateProps<T>){
+function EntityPageTemplate<T extends { _id?: string }>({ label, plural, cols, fields, endpoint, title, deleteIdentifier, foreignKeys, customActions }: EntityPageTemplateProps<T>) {
     const { t } = useTranslation();
     const toast = useRef<any>(null);
     const [currentPage, setCurrentPage] = useState<number>(0);
@@ -54,37 +62,45 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
     const [displayDeleteDialog, setDisplayDeleteDialog] = useState<boolean>(false);
     const [toDelete, setToDelete] = useState<T | null>(null);
 
+    const [isPanelOpen, setIsPanelOpen] = useState(false);
+    const [isQueryRunning, setIsQueryRunning] = useState(false);
+    const [sqlQuery, setSqlQuery] = useState<string | undefined>(undefined);
+
+    const handleSqlRun = (sql: string) => {
+        setIsQueryRunning(true);
+        setSqlQuery(sql);
+    };
+
+    const handleSqlCancel = () => {
+        setIsQueryRunning(false);
+        setSqlQuery(undefined);
+    };
+
+    const tableName = `${(plural ?? `${label}s`).toLowerCase().split(' ').join('_')}`;
+    const fieldSuggestions: (keyof T | string)[] = [...cols.map((col) => col.field as keyof T), 'created_at' as keyof T, 'updated_at' as keyof T, tableName];
+
     const crudOptions = {
-        label: label,
         endpoint: endpoint,
         toastRef: toast,
         successMessage: {
             read: `${t(plural || `${label}s`)} ${t('fetched successfully')}`,
             create: `${label} ${t('added successfully')}`,
             update: `${label} ${t('updated successfully')}`,
-            delete: `${label} ${t('deleted successfully')}`,
+            delete: `${label} ${t('deleted successfully')}`
         },
         errorMessage: {
             read: `${t('Failed to fetch')} ${t(plural || `${label}s`)}`,
             create: `${t('Failed to add')} ${t(label)}`,
             update: `${t('Failed to update')} ${t(label)}`,
-            delete: `${t('Failed to delete')} ${t(label)}`,
+            delete: `${t('Failed to delete')} ${t(label)}`
         },
         foreignKeys: foreignKeys || [],
         page: currentPage + 1,
         limit: rowsPerPage,
-        keywords: searchKeywords
+        keywords: searchKeywords,
+        sql: sqlQuery
     };
-    const {
-        data,
-        loading,
-        totalRecords,
-        refetch,
-        saveData,
-        deleteData,
-        saving,
-        deleting,
-    } = useCrud<T>(crudOptions);
+    const { data, loading, totalRecords, saveData, deleteData, saving, deleting } = useCrud<T>(crudOptions);
 
     const onPageChange = (event: { page: number; rows: number }) => {
         setCurrentPage(event.page);
@@ -99,6 +115,7 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
     const getAll = () => {
         setSortField(undefined);
         setSortOrder(undefined);
+        setSqlQuery(undefined);
         setCurrentPage(0);
         setSearchInputs({});
         setSearchKeywords({});
@@ -136,7 +153,7 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
             hideEditDialog();
         }
         setFormData({});
-    }
+    };
 
     const handleDelete = async () => {
         const success = await deleteData(toDelete?._id || '');
@@ -146,6 +163,25 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
         setToDelete(null);
     };
 
+    const openAdvancedQueryPanel = () => {
+        setIsPanelOpen(true);
+    };
+
+    const advancedQueryBlockTemplate = () => {
+        return (
+            <Button label={t('Advanced Query Running')} icon="pi pi-cog pi-spin" onClick={() => handleSqlCancel()} outlined className="bg-white p-button">
+                <i className="ml-2 pi pi-times" />
+            </Button>
+        );
+    };
+
+    useEffect(() => {
+        // once the query has kicked off and `loading` goes false, clear the flag
+        if (!sqlQuery && !loading) {
+            setIsQueryRunning(false);
+        }
+    }, [sqlQuery, loading]);
+
     const queryClient = useQueryClient();
     useEffect(() => {
         // Prefetch foreign key dropdowns
@@ -154,7 +190,7 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
             queryClient.prefetchQuery({
                 queryKey: [endpoint, displayField, 'dropdown'],
                 queryFn: () => fetchForeignKeyDropdown(endpoint, displayField),
-                staleTime: 10 * 60 * 1000,
+                staleTime: 10 * 60 * 1000
             });
         });
     }, [foreignKeys, queryClient]);
@@ -164,7 +200,23 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
             <Toast ref={toast} />
             <h1 className="text-2xl font-bold mb-4">{t(title)}</h1>
             {/* Search Section Card */}
-            <SearchSection label={label} endpoint={endpoint} searchConfig={fields} localData={data} searchKeywords={searchInputs} setSearchKeywords={setSearchInputs} onSearch={onSearch} openEditDialog={openEditDialog} getAll={getAll} t={t} />
+            <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
+                <BlockUI blocked={isQueryRunning} autoZIndex={false} baseZIndex={0} template={advancedQueryBlockTemplate}>
+                    <SearchSection
+                        label={label}
+                        endpoint={endpoint}
+                        searchConfig={fields}
+                        localData={data}
+                        searchKeywords={searchKeywords}
+                        setSearchKeywords={setSearchKeywords}
+                        searchInputs={searchInputs}
+                        setSearchInputs={setSearchInputs}
+                        onSearch={onSearch}
+                        t={t}
+                    />
+                </BlockUI>
+                <SearchButtons label={label} openEditDialog={openEditDialog} getAll={getAll} onSearch={onSearch} openAdvancedQueryPanel={openAdvancedQueryPanel} t={t} />
+            </div>
 
             {/* Data Table */}
             <EntityTable<T>
@@ -188,12 +240,14 @@ function EntityPageTemplate<T extends {_id?: string}>({label, plural, cols, fiel
                 label={label}
                 plural={plural}
                 t={t}
+                customActions={customActions}
             />
             {/* Dialogs */}
-            <SaveDialog<T> label={label} saveConfig={fields} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={handleSave} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} saving={saving}/>
-            <DelDialog<T> label={label} display={displayDeleteDialog} toDelete={toDelete} identifier={deleteIdentifier} onCancel={hideDeleteDialog} onDelete={handleDelete} t={t} deleting={deleting}/>
+            <SaveDialog<T> label={label} saveConfig={fields} isEditing={isEditing} formData={formData} setFormData={setFormData} saveFunction={handleSave} displayEditDialog={displayEditDialog} hideEditDialog={hideEditDialog} t={t} saving={saving} />
+            <DelDialog<T> label={label} display={displayDeleteDialog} toDelete={toDelete} identifier={deleteIdentifier} onCancel={hideDeleteDialog} onDelete={handleDelete} t={t} deleting={deleting} />
+            <AdvancedQueryPanel name={tableName} isOpen={isPanelOpen} onClose={() => setIsPanelOpen(false)} onRun={handleSqlRun} onCancel={handleSqlCancel} fieldSuggestions={fieldSuggestions as string[]} result={isQueryRunning ? data : null} loading={loading} t={t} />
         </div>
     );
-};
+}
 
 export default EntityPageTemplate;

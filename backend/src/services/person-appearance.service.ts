@@ -20,6 +20,8 @@ import { BehaviorModel } from "../models/behavior.model";
 import { ISeverity } from "../interfaces/severity.interface";
 import { IBehavior } from "../interfaces/behavior.interface";
 
+const SQLParser = require("@synatic/noql");
+
 export class PersonAppearanceService {
   private readonly personAppearanceRepository: PersonAppearanceRepository;
 
@@ -78,7 +80,7 @@ export class PersonAppearanceService {
 
   createPersonAppearance = async (userId: any, personAppearanceData: z.infer<typeof CreatePersonAppearanceSchema>) => {
 
-    const { video_id, person_id, capture_image_ids, appearances } = personAppearanceData;
+    const { video_id, person_id, capture_image_url, appearances } = personAppearanceData;
 
     const rawPersonInfo = person_id ? await PersonModel.findById(person_id) : undefined;
 
@@ -151,7 +153,7 @@ export class PersonAppearanceService {
     return await this.personAppearanceRepository.create({
         video_id: new Types.ObjectId(video_id),
         person_id: new Types.ObjectId(person_id),
-        capture_image_ids: capture_image_ids?.map((id: string) => new Types.ObjectId(id)),
+        capture_image_url: capture_image_url,
         person_info: person_info,
         appearances: convertedAppearances,
         created_by: userId,
@@ -189,6 +191,10 @@ export class PersonAppearanceService {
 
       updateData.person_info = person_info;
       updateData.person_id = new Types.ObjectId(personAppearanceData.person_id);
+    }
+
+    if (personAppearanceData.capture_image_url) {
+      updateData.capture_image_url = personAppearanceData.capture_image_url;
     }
 
     if (personAppearanceData.appearances) {
@@ -283,5 +289,53 @@ export class PersonAppearanceService {
       return await this.personAppearanceRepository.deleteById(id);
   }
 
-    
+  advancedQuery = async (filter: any, page: number, limit: number) => {
+    const sql = filter.sql as string;
+    let parsed: ReturnType<typeof SQLParser.parseSQL>;
+    try {
+      parsed = SQLParser.parseSQL(sql);
+    } catch (err) {
+      throw new Error(`Invalid SQL: ${(err as Error).message}`);
+    }
+
+    if (parsed.collection !== "person_appearances") {
+      throw new Error(`Invalid collection: ${parsed.collection}`);
+    }
+
+    // calculate skip for pagination
+    const skip = (page - 1) * limit;
+
+    let data: any[] = [];
+    let total: number = 0;
+
+    try {
+      if (parsed.type === "query") {
+        const maxLimit = parsed.limit ?? limit;
+        data = await this.personAppearanceRepository.findPaged(
+          parsed.query || {},
+          parsed.projection || {},
+          skip,
+          Math.min(maxLimit, limit)
+        );
+
+        total = await this.personAppearanceRepository.countDoc(parsed.query || {});
+      } else if (parsed.type === "aggregate") {
+        data = await this.personAppearanceRepository.aggregate([
+          ...parsed.pipeline,
+          { $skip: skip },
+          { $limit: limit },
+        ]);
+        const [countObj] = await this.personAppearanceRepository.aggregate([
+          ...parsed.pipeline,
+          { $count: "count" },
+        ]);
+        total = countObj?.count || 0;
+      }
+    } catch (exp) {
+      console.error(exp);
+      return { total, data };
+    } finally {
+      return { total, data };
+    }
+  };
 }

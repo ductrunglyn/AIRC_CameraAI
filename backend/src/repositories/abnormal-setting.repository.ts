@@ -11,4 +11,24 @@ export class AbnormalSettingRepository extends BaseRepository<IAbnormalSetting> 
         return AbnormalSettingModel.findOne({ location_id, behavior_id });
     }
     
+    public async findPaged(
+        filter: object,
+        projection: object,
+        skip: number,
+        limit: number
+      ): Promise<IAbnormalSetting[]> {
+        return this.model
+          .find(filter, projection)
+          .skip(skip)
+          .limit(limit)
+          .exec();
+      }
+    
+      public async countDoc(filter: object): Promise<number> {
+        return this.model.countDocuments(filter).exec();
+      }
+    
+      public async aggregate(pipeline: any[]): Promise<any[]> {
+        return this.model.aggregate(pipeline).exec();
+      }
 }

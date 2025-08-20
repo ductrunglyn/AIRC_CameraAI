@@ -16,14 +16,15 @@ import threading
 import json
 import mediapipe as mp
 from datetime import datetime, timezone
-from collections import defaultdict
 import redis
 import cloudinary
 import cloudinary.uploader
 from dotenv import load_dotenv
-from ..multi_task import config
 
+from ..multi_task import config
 from ..multi_task.multi_task_model_v3 import multy_task_model, load_models
+from .person_data import group_unique_actions_by_person, transform_data
+from .id_assignment import assign_unknown_ids
 
 env_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../.env'))
 load_dotenv(dotenv_path=env_path)
@@ -67,186 +68,8 @@ pose_detector = mp.solutions.pose.Pose(
 mp_to_coco_map = config.MP_TO_COCO_MAP
 buffer_window = []
 
-def calculate_iou(boxA, boxB):
-    # Unpack
-    xA1, yA1, xA2, yA2 = boxA
-    xB1, yB1, xB2, yB2 = boxB
-
-    # Intersection
-    x_left = max(xA1, xB1)
-    y_top = max(yA1, yB1)
-    x_right = min(xA2, xB2)
-    y_bottom = min(yA2, yB2)
-
-    if x_right < x_left or y_bottom < y_top:
-        return 0.0
-
-    inter_area = (x_right - x_left) * (y_bottom - y_top)
-    boxA_area = (xA2 - xA1) * (yA2 - yA1)
-    boxB_area = (xB2 - xB1) * (yB2 - yB1)
-
-    iou = inter_area / float(boxA_area + boxB_area - inter_area)
-    return iou
-
-def assign_unknown_ids(frame_data_sequence, iou_threshold=0.5):
-    tracked = []  # List of dicts: {id, box}
-    id_counter = 0
-    output = []
-
-    for frame in frame_data_sequence:
-        current_frame_output = []
-
-        for entry in frame:
-            if entry["name"] != "Unknown":
-                current_frame_output.append(entry)
-                continue
-
-            matched_id = None
-            for person in tracked:
-                iou = calculate_iou(entry["person_box"], person["box"])
-                if iou > iou_threshold:
-                    matched_id = person["id"]
-                    person["box"] = entry["person_box"]
-                    break
-
-            if matched_id is None:
-                matched_id = f"unknown_{id_counter}"
-                id_counter += 1
-                tracked.append({"id": matched_id, "box": entry["person_box"]})
-
-            entry["name"] = matched_id
-            current_frame_output.append(entry)
-
-        output.append(current_frame_output)
-
-    return output
-
-def group_unique_actions_by_person(frames, gap_threshold=2):
-    # Bước 1: Flatten frames: List[List[Dict]] → List[Dict]
-    data = []
-    for frame in frames:
-        data.extend(frame)
-
-    # Bước 2: Gom theo name
-    person_data = defaultdict(list)
-    for entry in data:
-        person_data[entry['name']].append(entry)
-
-    result = {}
-
-    for person, actions in person_data.items():
-        # Sắp xếp theo thời gian
-        actions.sort(key=lambda x: x['timestamp'])
-
-        grouped = []
-        current_group = {
-            "start_time": None,
-            "end_time": None,
-            "actions": []
-        }
-
-        seen_actions = set()
-        previous_time = None
-
-        for entry in actions:
-            current_time = datetime.fromisoformat(entry['timestamp'].replace("Z", "+00:00"))
-
-            is_new_segment = (
-                previous_time is None or 
-                (current_time - previous_time).total_seconds() > gap_threshold
-            )
-
-            if is_new_segment:
-                if current_group["start_time"]:
-                    grouped.append(current_group)
-                current_group = {
-                    "start_time": entry["timestamp"],
-                    "end_time": entry["timestamp"],
-                    "actions": []
-                }
-                seen_actions = set()
-
-            current_group["end_time"] = entry["timestamp"]
-
-            if entry["action"] not in seen_actions:
-                current_group["actions"].append(entry["action"])
-                seen_actions.add(entry["action"])
-
-            previous_time = current_time
-
-        if current_group["start_time"]:
-            grouped.append(current_group)
-
-        result[person] = grouped
-
-    return result
-
-def query_person_by_name(full_name):
-    try:
-        if "unknown" in full_name:
-            full_name = "Unknown"
-        
-        response = requests.get(f"{NEXT_PUBLIC_API_BASE_URL}/people?full_name={full_name}")
-        if response.status_code == 200:
-            data = response.json()["data"]
-            if len(data) > 0:
-                return data[0]["_id"]
-            else:
-                full_name = "Pham Thao My"
-                return query_person_by_name(full_name)
-        else:
-            return None
-    except Exception as e:
-        print(f"❌ Lỗi trong hàm query_person_by_name: {str(e)}")
-        return None
-
-def get_id_by_behavior_name(behavior_name):
-    try:
-        response = requests.get(f"{NEXT_PUBLIC_API_BASE_URL}/behaviors?behavior_name={behavior_name}")
-        if response.status_code == 200:
-            data = response.json()["data"]
-            if not data:
-                return None
-            else:
-                return data[0]["_id"]
-        else:
-            return None
-    except Exception as e:
-        print(f"❌ Lỗi trong hàm get_id_by_behavior_name: {str(e)}")
-        return None
-
-def transform_data(raw_data, video_id):
-    results = []
-
-    for person_name, records in raw_data.items():
-        person_id = query_person_by_name(person_name)
-
-        for record in records:
-            behaviors = []
-            for action in record['actions']:
-                behavior_id = get_id_by_behavior_name(action)
-                if behavior_id:
-                    behaviors.append(behavior_id)
-
-        person_doc = {
-            "video_id": video_id,
-            "person_id": person_id,
-            "capture_image_ids": [],
-            "appearances": {
-                "start_time": record['start_time'],
-                "end_time": record['end_time'],
-                "behaviors": behaviors
-            }
-        }
-
-        results.append(person_doc)
-
-    return results
-
-
 def detect_multi_task(frame):
     try:
-        list_id = []
         out, name_f_e_list, face_boxes, name_action_list, person_boxes, person_infos = (
             multy_task_model(
                 frame,
@@ -262,82 +85,10 @@ def detect_multi_task(frame):
             )
         )
 
-        for name in name_f_e_list:
-            if name == "Tong Cong Binh":
-                list_id.append("PER001")
-            elif name == "Hoang Duc Trung":
-                list_id.append("PER002")
-            elif name == "Le Hoang Son":
-                list_id.append("PER003")
-            elif name == "Unknown":
-                list_id.append("PER005")
-            else:
-                list_id.append("PER004")
-
-        return list_id, name_action_list, person_infos
+        return out, person_infos
     except Exception as e:
         print(f"❌ Lỗi trong hàm detect_multi_task: {str(e)}")
-        return None, None, None
-
-
-def upload_video(video_queue):
-    try:
-        print("🚀 Bắt đầu upload video...")
-        while True:
-            try:
-                video_id, video_end_time, video_path, person_ids, action_list, data_person_infos = video_queue.get(
-                    timeout=5
-                )
-
-                if video_path is None:
-                    break
-
-                try:
-                    frames_with_ids = assign_unknown_ids(data_person_infos)
-                    grouped_result = group_unique_actions_by_person(frames_with_ids)
-                    transformed_data = transform_data(grouped_result, video_id)
-
-                    cloudinary_response = cloudinary.uploader.upload(video_path, resource_type="video")
-                    mp4_url = cloudinary_response["secure_url"].replace("/upload/", "/upload/f_auto/")
-                    
-                    url = f"{NEXT_PUBLIC_API_BASE_URL}/videos/{video_id}/metadata"
-
-                    # Dữ liệu metadata cần cập nhật
-                    data = {
-                        "video_url": mp4_url,
-                        "person_list": person_ids,
-                        "end_time": video_end_time
-                    }
-
-                    # Nếu có cần token:
-                    headers = {
-                        "Content-Type": "application/json",
-                        # "Authorization": "Bearer <your_token>"
-                    }
-
-                    response = requests.put(url, json=data, headers=headers)
-
-                    url_person_appearance = f"{NEXT_PUBLIC_API_BASE_URL}/person-appearances/many"
-
-                    person_appearances_response = requests.post(url_person_appearance, json=transformed_data, headers=headers)
-
-                    print(f"✅ Upload thành công: {video_path} → {mp4_url}")
-
-                    if AUTO_CLEANUP:
-                        os.remove(video_path)
-                        print(f"🧹 Xoá video: {video_path}")
-
-                except Exception as e:
-                    print(f"❌ Lỗi upload video {video_id}: {str(e)}")
-
-                finally:
-                    video_queue.task_done()
-            except queue.Empty:
-                continue
-    except Exception as e:
-        import traceback
-        print("❌ LỖI trong upload_video")
-        traceback.print_exc()
+        return None, None
 
 def record_video(cap, video_queue, camera_id, duration):
     try:
@@ -376,9 +127,7 @@ def record_video(cap, video_queue, camera_id, duration):
             video_path = os.path.join(VIDEO_DIR, f"segment_{index}.mp4")
             out = cv2.VideoWriter(video_path, fourcc, approximate_fps, (width, height))
 
-            seen = set()
             data_person_infos = []
-            person_list = {} 
             
             while is_recording and(
                 datetime.utcnow().replace(tzinfo=timezone.utc) - video_start_time
@@ -389,20 +138,11 @@ def record_video(cap, video_queue, camera_id, duration):
                     print("⚠️ Lỗi đọc khung hình!")
                     time.sleep(0.05)
                     break
-
-                timestamp = datetime.utcnow().replace(tzinfo=timezone.utc)
-                try:
-                    person_ids, action_list, person_infos = detect_multi_task(frame)
-                    if person_ids is not None:
-                        for person_id in person_ids:
-                            seen.add(person_id)
-
-                    if person_infos is not None:
-                        data_person_infos.append(person_infos)
-
-                except Exception as e:
-                    print(f"⚠️ Lỗi khi nhận diện người: {str(e)}")
-                    person_ids = []
+                
+                frame_save, person_infos = detect_multi_task(frame)
+                
+                if person_infos:
+                    data_person_infos.append({"image": frame_save, "person_infos": person_infos})
 
                 _, buffer = cv2.imencode(".jpg", frame)
                 frame_bytes = buffer.tobytes()
@@ -414,12 +154,72 @@ def record_video(cap, video_queue, camera_id, duration):
             out.release()
             video_end_time = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
-            video_queue.put((video_id, video_end_time, video_path, person_ids, action_list, data_person_infos))
+            video_queue.put((video_id, video_end_time, video_path, data_person_infos))
 
             index += 1
     except Exception as e:
         import traceback
         print("❌ LỖI trong record_video")
+        traceback.print_exc()
+    
+
+def upload_video(video_queue):
+    try:
+        print("🚀 Bắt đầu upload video...")
+        while True:
+            try:
+                video_id, video_end_time, video_path, data_person_infos = video_queue.get(
+                    timeout=5
+                )
+
+                if video_path is None:
+                    break
+
+                try:
+                    frames_with_ids = assign_unknown_ids(data_person_infos)
+                    grouped_result = group_unique_actions_by_person(frames_with_ids)
+                    transformed_data, person_list = transform_data(grouped_result, video_id, NEXT_PUBLIC_API_BASE_URL)
+
+                    cloudinary_response = cloudinary.uploader.upload(video_path, resource_type="video")
+                    mp4_url = cloudinary_response["secure_url"].replace("/upload/", "/upload/f_auto/")
+                    
+                    url = f"{NEXT_PUBLIC_API_BASE_URL}/videos/{video_id}/metadata"
+
+                    # Dữ liệu metadata cần cập nhật
+                    data = {
+                        "video_url": mp4_url,
+                        "person_list": person_list,
+                        "end_time": video_end_time
+                    }
+
+                    # Nếu có cần token:
+                    headers = {
+                        "Content-Type": "application/json",
+                        # "Authorization": "Bearer <your_token>"
+                    }
+
+                    response = requests.put(url, json=data, headers=headers)
+
+                    url_person_appearance = f"{NEXT_PUBLIC_API_BASE_URL}/person-appearances/many"
+
+                    person_appearances_response = requests.post(url_person_appearance, json=transformed_data, headers=headers)
+
+                    print(f"✅ Upload thành công: {video_path} → {mp4_url}")
+
+                    if AUTO_CLEANUP:
+                        os.remove(video_path)
+                        print(f"🧹 Xoá video: {video_path}")
+
+                except Exception as e:
+                    print(f"❌ Lỗi upload video {video_id}: {str(e)}")
+
+                finally:
+                    video_queue.task_done()
+            except queue.Empty:
+                continue
+    except Exception as e:
+        import traceback
+        print("❌ LỖI trong upload_video")
         traceback.print_exc()
 
 def start_recording(camera_id, connection_string):

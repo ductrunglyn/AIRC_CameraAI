@@ -16,7 +16,6 @@ interface ApiResponse<T> {
 }
 
 interface useCrudOptions {
-    label: string;
     endpoint: string;
     toastRef?: React.RefObject<Toast>;
     successMessage?: {
@@ -39,12 +38,37 @@ interface useCrudOptions {
     page: number; // <-- add
     limit: number; // <-- add
     keywords?: Record<string, any>; // <-- add
+    sql?: string; // <-- add
 }
 
-export function useCrud<T extends Record<string, any>>({ label, endpoint, toastRef = { current: null }, successMessage = {}, errorMessage = {}, foreignKeys, page, limit, keywords = {} }: useCrudOptions) {
+export function useCrud<T extends Record<string, any>>({ endpoint, toastRef = { current: null }, successMessage = {}, errorMessage = {}, foreignKeys, page, limit, keywords = {}, sql }: useCrudOptions) {
     const { t } = useTranslation();
     const { showSuccess, showError } = useToast({ toastRef, t });
     const queryClient = useQueryClient();
+
+    const enrichForeignKeys = (data: T[]) => {
+        // Foreign key enrichment (if needed)
+        if (foreignKeys && foreignKeys.length > 0) {
+            data = data.map((item) => {
+                const clone = { ...item };
+                for (const { key, endpoint, displayField } of foreignKeys) {
+                    if (clone[displayField]) continue;
+                    const cacheKey = [endpoint, displayField, 'dropdown'];
+                    // Get the dropdown data from React Query cache
+                    const dropdownData = queryClient.getQueryData(cacheKey) as { map: Record<string, string> } | undefined;
+                    const id = item[key];
+                    if (dropdownData && id && dropdownData.map[id]) {
+                        (clone as Record<string, any>)[`${displayField}`] = dropdownData.map[id];
+                    } else if (id) {
+                        // Optional: fallback to showing raw ID if not found
+                        (clone as Record<string, any>)[`${displayField}`] = id;
+                    }
+                }
+                return clone;
+            });
+        }
+        return data;
+    }
 
     // --- Fetch List Function, including foreign key enrichment ---
     const fetchEntityList = async (): Promise<{ data: T[]; total: number }> => {
@@ -62,27 +86,7 @@ export function useCrud<T extends Record<string, any>>({ label, endpoint, toastR
             throw new Error(response.data.message || t('Fetch failed'));
         }
 
-        let enrichedData = response.data.data;
-
-        // Foreign key enrichment (if needed)
-        if (foreignKeys && foreignKeys.length > 0) {
-            enrichedData = enrichedData.map((item) => {
-                const clone = { ...item };
-                for (const { key, endpoint, displayField } of foreignKeys) {
-                    const cacheKey = [endpoint, displayField, 'dropdown'];
-                    // Get the dropdown data from React Query cache
-                    const dropdownData = queryClient.getQueryData(cacheKey) as { map: Record<string, string> } | undefined;
-                    const id = item[key];
-                    if (dropdownData && id && dropdownData.map[id]) {
-                        (clone as Record<string, any>)[`${key}_display`] = dropdownData.map[id];
-                    } else if (id) {
-                        // Optional: fallback to showing raw ID if not found
-                        (clone as Record<string, any>)[`${key}_display`] = id;
-                    }
-                }
-                return clone;
-            });
-        }
+        const enrichedData = enrichForeignKeys(response.data.data);
 
         return {
             data: enrichedData,
@@ -142,10 +146,39 @@ export function useCrud<T extends Record<string, any>>({ label, endpoint, toastR
         }
     });
 
+    const fetchBySQL = async (): Promise<{ data: T[]; total: number }> => {
+        if (!sql) {
+            return fetchEntityList(); // Fallback to normal fetch if no SQL
+        }
+        let url = `${NEXT_PUBLIC_API_BASE_URL}/${endpoint}/advanced?page=${page}&limit=${limit}`;
+        url += `&sql=${encodeURIComponent(sql as string)}`;
+        const response = await axios.get<ApiResponse<T>>(url);
+ 
+        if (!response.data.success) {
+            throw new Error(response.data.message || t('Fetch failed'));
+        }
+
+        const enrichedData = enrichForeignKeys(response.data.data);
+        console.log('SQL Fetch Response:', enrichedData);
+
+        return {
+            data: enrichedData,
+            total: response.data.total
+        };
+    };
+
+    // --- React Query for main entity list ---
+    const { data: sqlData, refetch: refetchBySQL } = useQuery({
+        queryKey: [endpoint, page, limit, sql], // Query is unique per param set
+        queryFn: fetchBySQL,
+        placeholderData: (prev) => prev,
+        staleTime: 3 * 60 * 1000 // 3 min
+    });
+
     return {
-        data: data?.data || [],
+        data: (sql? sqlData?.data : data?.data) || [],
         loading: isLoading,
-        totalRecords: data?.total || 0,
+        totalRecords: (sql? sqlData?.total : data?.total) || 0,
         error,
         refetch, // For manual refresh if needed
         saveData: saveMutation.mutateAsync,

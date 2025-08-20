@@ -19,6 +19,12 @@ personAppearanceRouter.get(
 );
 
 personAppearanceRouter.get(
+    "/advanced",
+    [],
+    asyncHandler(personAppearanceController.advancedQuery)
+);
+
+personAppearanceRouter.get(
     "/:id",
     [
         // authMiddleware, accessHistoryMiddleware,

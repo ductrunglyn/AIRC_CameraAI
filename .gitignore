@@ -427,5 +427,6 @@ FodyWeavers.xsd
 db/sessions/
 .bashrc
 .python-version
+terminals.cmd
 .nvmrc
 .venv/

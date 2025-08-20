@@ -92,4 +92,25 @@ export class PersonAppearanceController {
             success: true,
         });
     };
+
+    advancedQuery = async (req: Request, res: Response): Promise<void> => {
+        const page = parseInt(req.query.page as string) || 1;
+        const limit = parseInt(req.query.limit as string) || 10;
+        const filter = req.query;
+        const { total, data } = await this.personAppearanceService.advancedQuery(
+        filter,
+        page,
+        limit
+        );
+        res
+        .status(200)
+        .json({
+            page,
+            limit,
+            pages: Math.ceil(total / limit),
+            total,
+            data: data,
+            success: true,
+        });
+    };
 }

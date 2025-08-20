@@ -30,6 +30,12 @@ personRouter.get(
 );
 
 personRouter.get(
+    "/advanced",
+    [],
+    asyncHandler(personController.advancedQuery)
+);
+
+personRouter.get(
     "/:id",
     [
         // authMiddleware,
@@ -38,7 +44,6 @@ personRouter.get(
     ],
     asyncHandler(personController.getPersonById)
 );
-
 
 personRouter.post(
     "/",
