@@ -96,11 +96,25 @@ function parseCCCD(parsedText: string): Partial<Person> {
   // --- Birth date ---
   let birthIso = '';
   {
-    const dob = normText.match(/\b(\d{2}[\/-]\d{2}[\/-]\d{4})\b/);
-    if (dob) {
-      const [d, m, y] = dob[1].replace(/-/g, '/').split('/');
-      const dt = new Date(+y, +m - 1, +d);
-      if (!isNaN(dt.getTime())) birthIso = dt.toISOString();
+    const dobLabelIdx = normLines.findIndex(
+      (l) => l.includes('ngay sinh') || l.includes('date of birth')
+    );
+
+    const dateFrom = (s: string) => {
+      const m = s.match(/\b(\d{2})[\/-](\d{2})[\/-](\d{4})\b/);
+      if (!m) return '';
+      const d = Number(m[1]), M = Number(m[2]), y = Number(m[3]);
+      const dt = new Date(y, M - 1, d);
+      return isNaN(dt.getTime()) ? '' : dt.toISOString();
+    };
+
+    if (dobLabelIdx >= 0) {
+      // thử ngay dòng có nhãn
+      birthIso = dateFrom(origLines[dobLabelIdx]) || '';
+      // nếu không có, thử dòng kế tiếp (OCR hay xuống dòng sau dấu “:”)
+      if (!birthIso && dobLabelIdx + 1 < origLines.length) {
+        birthIso = dateFrom(origLines[dobLabelIdx + 1]) || '';
+      }
     }
   }
 
