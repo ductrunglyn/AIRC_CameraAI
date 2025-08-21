@@ -68,6 +68,7 @@ interface SaveDialogProps<T> {
     hideEditDialog: () => void;
     t?: (key: string) => string;
     saving?: boolean;
+    extraTopSlot?: React.ReactNode;
 }
 
 function SearchSection<T>({
@@ -199,7 +200,7 @@ function SearchSection<T>({
     );
 }
 
-function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, saveFunction, displayEditDialog, hideEditDialog, t = (key: string) => key, saving }: SaveDialogProps<T>) {
+function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, saveFunction, displayEditDialog, hideEditDialog, t = (key: string) => key, saving, extraTopSlot }: SaveDialogProps<T>) {
     const [checkStatusMap, setCheckStatusMap] = useState<Record<string, boolean | undefined>>({});
     const [checksFailed, setChecksFailed] = useState(false);
     useEffect(() => {
@@ -229,6 +230,11 @@ function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, sa
 
     return (
         <Dialog header={isEditing ? `${t(`Edit ${label}`)}` : `${t(`Add ${label}`)}`} visible={displayEditDialog} style={{ width: '50vw' }} onHide={hideEditDialog}>
+            {!isEditing && extraTopSlot ? (
+                <div className="p-3 mb-3 border-round surface-50">
+                {extraTopSlot}
+                </div>
+            ) : null}
             <div className="grid p-fluid">
                 {saveConfig.map((config, index) => {
                     const kw = config.key as keyof T;
