@@ -172,6 +172,7 @@ const PersonManagements: React.FC = () => {
   // Image dialog state
   const [displayImageDialog, setDisplayImageDialog] = useState(false);
   const [currentPerson, setCurrentPerson] = useState<Person | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const openImageDialog = (row: Person) => {
     setCurrentPerson(row);
@@ -281,10 +282,27 @@ const PersonManagements: React.FC = () => {
           return (
             <div className="mb-3">
               <label className="block mb-2 font-medium">Upload ID Card Image</label>
+          
+              {/* Input file hidden */}
               <input
                 type="file"
+                ref={fileInputRef}
                 accept="image/*,application/pdf"
-                onChange={(e) => e.target.files?.[0] && handleCccdUpload(e.target.files[0])}
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files?.[0]) {
+                    handleCccdUpload(e.target.files[0]);
+                    e.target.value = ""; // reset để lần sau chọn cùng file vẫn trigger
+                  }
+                }}
+              />
+          
+              {/* Custom button */}
+              <Button
+                label="Choose File"
+                icon="pi pi-upload"
+                onClick={() => fileInputRef.current?.click()}
+                className="p-button-outlined"
               />
             </div>
           );
