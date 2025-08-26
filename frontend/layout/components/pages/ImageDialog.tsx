@@ -12,6 +12,11 @@ import {
 import axios from 'axios';
 import { useQueryClient } from '@tanstack/react-query';
 import { Toast } from 'primereact/toast';
+import { TabView, TabPanel } from 'primereact/tabview';
+import Webcam from 'react-webcam';
+import * as faceapi from 'face-api.js';
+import { ProgressBar } from 'primereact/progressbar';
+import { Message } from 'primereact/message';
 
 import { DelDialog } from '@/layout/components/pages/DelDialog';
 
@@ -22,13 +27,25 @@ interface ImageData {
   public_id: string;
   image_url: string;
 }
-
 interface ImageDialogProps {
   visible: boolean;
   onHide: () => void;
   personId: string;
   latestVersion: number;
 }
+type Direction = 'Front'|'Left'|'Right'|'Up'|'Down';
+type FaceImage = { direction: Direction; image: string; captured: boolean; };
+
+const DIRECTIONS: Direction[] = ['Front','Left','Right','Up','Down'];
+const thresholds = {
+  noseXOffset: 0.2,
+  noseXOffsetStraight: 0.05,
+  verticalUp: 0.24,
+  verticalDown: 0.62,
+  verticalStraightMin: 0.44,
+  verticalStraightMax: 0.58,
+  captureDelay: 1000
+};
 
 export default function ImageDialog({ visible, onHide, personId, latestVersion }: ImageDialogProps) {
   const [versions, setVersions] = useState<number[]>([]);
@@ -36,12 +53,10 @@ export default function ImageDialog({ visible, onHide, personId, latestVersion }
   const [images, setImages] = useState<ImageData[]>([]);
   const [busy, setBusy] = useState<boolean>(false);
 
-  // Upload dialogs
   const [showUploadNewDialog, setShowUploadNewDialog] = useState(false);
   const [showUploadSelectedDialog, setShowUploadSelectedDialog] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
 
-  // Delete confirm (reuse DelDialog)
   const [showDelDialog, setShowDelDialog] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [toDelete, setToDelete] = useState<{ version: number } | null>(null);
@@ -50,32 +65,39 @@ export default function ImageDialog({ visible, onHide, personId, latestVersion }
   const toast = useRef<Toast>(null);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [preview, setPreview] = useState<{open: boolean; url: string | null}>({ open:false, url:null });
 
-  const toggleSelect = (id: string) => {
-    setSelectedIds(prev => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  };
-  const clearSelection = () => setSelectedIds(new Set());
+  const [modelReady, setModelReady] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const MODEL_URL = '/models/face-api';
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+          faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
+        ]);
+        if (mounted) setModelReady(true);
+      } catch {
+        toast.current?.show({ severity:'error', summary:'FaceAPI', detail:'Failed to load face models.' });
+      }
+    })();
+    return () => { mounted = false; };
+  }, []);
 
-  // Init versions from latestVersion
   useEffect(() => {
     const vers = latestVersion > 0 ? Array.from({ length: latestVersion }, (_, i) => i + 1) : [];
     setVersions(vers);
     setSelectedVersion(latestVersion || 0);
   }, [latestVersion]);
 
-  // Load images by version
   useEffect(() => {
     if (!visible || !selectedVersion) { setImages([]); return; }
     axios
       .get(`${NEXT_PUBLIC_API_BASE_URL}/images`, {
         params: { person_id: personId, version: selectedVersion, _: Date.now() }
       })
-      .then((res) => setImages(res.data?.data || []))
+      .then((res) => setImages((res.data?.data || []).filter((it: ImageData) => it?.image_url)))
       .catch(() => setImages([]));
   }, [visible, personId, selectedVersion]);
 
@@ -85,44 +107,33 @@ export default function ImageDialog({ visible, onHide, personId, latestVersion }
       const res = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/images`, {
         params: { person_id: personId, version, _: Date.now() }
       });
-      setImages(res.data?.data || []);
+      setImages((res.data?.data || []).filter((it: ImageData) => it?.image_url));
     } catch {
       setImages([]);
     }
   };
 
-  // ========= Upload Handlers =========
-  // 1) Upload -> create NEW version (logic cũ)
   const onUploadNewVersion = async (_e: FileUploadUploadEvent) => {
     const next = (Math.max(0, ...versions) || 0) + 1;
-    setVersions((prev) => {
-      const set = new Set(prev);
-      set.add(next);
-      return Array.from(set).sort((a, b) => a - b);
-    });
+    setVersions((prev) => Array.from(new Set([...prev, next])).sort((a, b) => a - b));
     setSelectedVersion(next);
     setShowUploadNewDialog(false);
     await refetchImages(next);
     await queryClient.refetchQueries({ queryKey: ['people'] });
     toast.current?.show({ severity: 'success', summary: 'Uploaded', detail: `Created new version v${next} and uploaded images.` });
   };
-
-  // 2) Upload -> to SELECTED version
   const onUploadToSelected = async (_e: FileUploadUploadEvent) => {
-    // Không đổi versions; chỉ reload ảnh của selectedVersion
     setShowUploadSelectedDialog(false);
     await refetchImages(selectedVersion);
     await queryClient.refetchQueries({ queryKey: ['people'] });
     toast.current?.show({ severity: 'success', summary: 'Uploaded', detail: `Images uploaded to version v${selectedVersion}.` });
   };
 
-  // ========= Delete by version =========
   const openDeleteConfirm = () => {
     if (!selectedVersion || busy) return;
     setToDelete({ version: selectedVersion });
     setShowDelDialog(true);
   };
-
   const doDeleteVersion = async () => {
     if (!toDelete) return;
     try {
@@ -130,7 +141,6 @@ export default function ImageDialog({ visible, onHide, personId, latestVersion }
       await axios.delete(`${NEXT_PUBLIC_API_BASE_URL}/images`, {
         params: { person_id: personId, version: toDelete.version },
       });
-      // Không xoá version khỏi dropdown — chỉ reload ảnh cho version đó để hiển thị rỗng
       await refetchImages(toDelete.version);
       await queryClient.refetchQueries({ queryKey: ['people'] });
       toast.current?.show({ severity: 'success', summary: 'Deleted', detail: `Removed all images in version v${toDelete.version}.` });
@@ -143,7 +153,246 @@ export default function ImageDialog({ visible, onHide, personId, latestVersion }
     }
   };
 
-  // ========= UI =========
+  const dataUrlToFile = (dataUrl: string, filename: string) => {
+    const [hdr, b64] = dataUrl.split(',');
+    const mime = /:(.*?);/.exec(hdr)?.[1] || 'image/jpeg';
+    const bin = atob(b64);
+    const u8 = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
+    return new File([u8], filename, { type: mime });
+  };
+
+  const decideDirection = (noseXOffsetRatio: number, verticalRatio: number): Direction => {
+    if (Math.abs(noseXOffsetRatio) > thresholds.noseXOffset) {
+      return noseXOffsetRatio < 0 ? 'Right' : 'Left';
+    } else if (verticalRatio < thresholds.verticalUp) {
+      return 'Up';
+    } else if (verticalRatio > thresholds.verticalDown) {
+      return 'Down';
+    } else if (
+      Math.abs(noseXOffsetRatio) <= thresholds.noseXOffsetStraight &&
+      verticalRatio >= thresholds.verticalStraightMin &&
+      verticalRatio <= thresholds.verticalStraightMax
+    ) {
+      return 'Front';
+    } else {
+      if (verticalRatio > thresholds.verticalStraightMax) return 'Down';
+      if (verticalRatio < thresholds.verticalStraightMin) return 'Up';
+      if (Math.abs(noseXOffsetRatio) > thresholds.noseXOffsetStraight) return noseXOffsetRatio < 0 ? 'Right' : 'Left';
+      return 'Front';
+    }
+  };
+
+  const detectAndMaybeCapture = async (
+    webcam: React.RefObject<Webcam>,
+    isCapturing: boolean,
+    faceImages: FaceImage[],
+    setFaceImages: React.Dispatch<React.SetStateAction<FaceImage[]>>,
+    setCurDir: (s:string)=>void,
+    lastCapture: number,
+    setLastCapture: (n:number)=>void
+  ) => {
+    if (!webcam.current || !webcam.current.video || webcam.current.video.readyState !== 4) return;
+    const video = webcam.current.video!;
+    const detections = await faceapi
+      .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
+      .withFaceLandmarks();
+
+    if (!detections?.length) { setCurDir('No face detected'); return; }
+
+    const landmarks = detections[0].landmarks;
+    const jaw = landmarks.getJawOutline();
+    const nose = landmarks.getNose();
+    const leftEye = landmarks.getLeftEye();
+    const rightEye = landmarks.getRightEye();
+
+    const jawLeft = jaw[0], jawRight = jaw[16], jawCenter = jaw[8];
+    const leftEyeCenter = { x:(leftEye[0].x+leftEye[3].x)/2, y:(leftEye[0].y+leftEye[3].y)/2 };
+    const rightEyeCenter= { x:(rightEye[0].x+rightEye[3].x)/2, y:(rightEye[0].y+rightEye[3].y)/2 };
+    const noseTip = nose[6], noseTop = nose[0];
+
+    const faceWidth = jawRight.x - jawLeft.x;
+    const faceCenterX = (jawLeft.x + jawRight.x)/2;
+    const noseCenterX = (noseTop.x + noseTip.x)/2;
+    const noseXOffsetRatio = (noseCenterX - faceCenterX) / faceWidth;
+
+    const eyeCenterY = (leftEyeCenter.y + rightEyeCenter.y)/2;
+    const faceHeight = jawCenter.y - eyeCenterY;
+    const verticalRatio = (noseTip.y - eyeCenterY) / faceHeight;
+
+    const dir = decideDirection(noseXOffsetRatio, verticalRatio);
+    setCurDir(dir);
+
+    if (isCapturing) {
+      const now = Date.now();
+      if (now - lastCapture > thresholds.captureDelay) {
+        const has = faceImages.some(f => f.direction === dir && f.captured);
+        if (!has) {
+          const shot = webcam.current.getScreenshot();
+          if (shot) {
+            setFaceImages(prev => prev.map(p => p.direction === dir ? ({...p, image: shot, captured: true}) : p));
+            setLastCapture(now);
+          }
+        }
+      }
+    }
+  };
+
+  // ---------- NEW VERSION CAMERA ----------
+  const webcamNewRef = useRef<Webcam>(null);
+  const [newFaceImages, setNewFaceImages] = useState<FaceImage[]>(
+    DIRECTIONS.map(d => ({ direction: d, image: '', captured: false }))
+  );
+  const [newCurDir, setNewCurDir] = useState<string>('Unknown');
+  const [newCapturing, setNewCapturing] = useState(false);
+  const [newLastCapture, setNewLastCapture] = useState(0);
+  const [newProgress, setNewProgress] = useState(0);
+  const newIntervalRef = useRef<NodeJS.Timeout|null>(null);
+  const [newSelected, setNewSelected] = useState<Set<Direction>>(new Set());
+
+  useEffect(() => {
+    setNewProgress(Math.floor(newFaceImages.filter(i=>i.captured).length / newFaceImages.length * 100));
+  }, [newFaceImages]);
+
+  useEffect(() => {
+    if (!modelReady || !showUploadNewDialog) return;
+    if (newCapturing) {
+      newIntervalRef.current && clearInterval(newIntervalRef.current);
+      newIntervalRef.current = setInterval(() => {
+        detectAndMaybeCapture(
+          webcamNewRef, newCapturing, newFaceImages, setNewFaceImages,
+          setNewCurDir, newLastCapture, setNewLastCapture
+        );
+      }, 200);
+    } else {
+      newIntervalRef.current && clearInterval(newIntervalRef.current);
+      newIntervalRef.current = null;
+    }
+    return () => { newIntervalRef.current && clearInterval(newIntervalRef.current); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modelReady, showUploadNewDialog, newCapturing, newFaceImages, newLastCapture]);
+
+  // --- Auto-stop for NEW VERSION ---
+  useEffect(() => {
+    if (newCapturing && newFaceImages.every(i => i.captured)) {
+      setNewCapturing(false);
+      toast.current?.show({
+        severity: 'success',
+        summary: 'Completed',
+        detail: 'All 5 angles captured. Auto-capture stopped.',
+      });
+    }
+  }, [newCapturing, newFaceImages]);
+
+  const resetNewAuto = () => {
+    setNewFaceImages(DIRECTIONS.map(d => ({ direction:d, image:'', captured:false })));
+    setNewProgress(0); setNewLastCapture(0); setNewCurDir('Unknown');
+    setNewSelected(new Set());
+  };
+
+  const toggleNewPick = (dir: Direction) =>
+    setNewSelected(prev => { const n = new Set(prev); n.has(dir) ? n.delete(dir) : n.add(dir); return n; });
+  const clearNewSelected = () =>
+    setNewFaceImages(prev => prev.map(p => newSelected.has(p.direction) ? ({...p, image:'', captured:false}) : p));
+  const clearNewAll = () => resetNewAuto();
+
+  const uploadAutoAsNewVersion = async () => {
+    const files = newFaceImages.filter(i=>i.captured).map((i,idx)=>dataUrlToFile(i.image, `auto_${i.direction}_${idx+1}.jpg`));
+    if (files.length === 0) { toast.current?.show({severity:'info', summary:'Empty', detail:'No images to upload.'}); return; }
+    try {
+      const form = new FormData();
+      files.forEach(f => form.append('images', f));
+      await axios.post(`${NEXT_PUBLIC_API_BASE_URL}/images/${personId}/upload-image`, form);
+      const next = (Math.max(0, ...versions) || 0) + 1;
+      setVersions(prev => Array.from(new Set([...prev, next])).sort((a,b)=>a-b));
+      setSelectedVersion(next);
+      setShowUploadNewDialog(false);
+      await refetchImages(next);
+      await queryClient.refetchQueries({ queryKey: ['people'] });
+      toast.current?.show({ severity:'success', summary:'Uploaded', detail:`Created v${next} & uploaded ${files.length} image(s).` });
+      resetNewAuto(); setNewCapturing(false);
+    } catch (e:any) {
+      toast.current?.show({ severity:'error', summary:'Upload failed', detail: e?.message || 'Unknown error' });
+    }
+  };
+
+  // ---------- SELECTED VERSION CAMERA ----------
+  const webcamSelRef = useRef<Webcam>(null);
+  const [selFaceImages, setSelFaceImages] = useState<FaceImage[]>(
+    DIRECTIONS.map(d => ({ direction: d, image: '', captured: false }))
+  );
+  const [selCurDir, setSelCurDir] = useState<string>('Unknown');
+  const [selCapturing, setSelCapturing] = useState(false);
+  const [selLastCapture, setSelLastCapture] = useState(0);
+  const [selProgress, setSelProgress] = useState(0);
+  const selIntervalRef = useRef<NodeJS.Timeout|null>(null);
+  const [selSelected, setSelSelected] = useState<Set<Direction>>(new Set());
+
+  useEffect(() => {
+    setSelProgress(Math.floor(selFaceImages.filter(i=>i.captured).length / selFaceImages.length * 100));
+  }, [selFaceImages]);
+
+  useEffect(() => {
+    if (!modelReady || !showUploadSelectedDialog) return;
+    if (selCapturing) {
+      selIntervalRef.current && clearInterval(selIntervalRef.current);
+      selIntervalRef.current = setInterval(() => {
+        detectAndMaybeCapture(
+          webcamSelRef, selCapturing, selFaceImages, setSelFaceImages,
+          setSelCurDir, selLastCapture, setSelLastCapture
+        );
+      }, 200);
+    } else {
+      selIntervalRef.current && clearInterval(selIntervalRef.current);
+      selIntervalRef.current = null;
+    }
+    return () => { selIntervalRef.current && clearInterval(selIntervalRef.current); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modelReady, showUploadSelectedDialog, selCapturing, selFaceImages, selLastCapture]);
+
+  // --- Auto-stop for SELECTED VERSION ---
+  useEffect(() => {
+    if (selCapturing && selFaceImages.every(i => i.captured)) {
+      setSelCapturing(false);
+      toast.current?.show({
+        severity: 'success',
+        summary: 'Completed',
+        detail: 'All 5 angles captured. Auto-capture stopped.',
+      });
+    }
+  }, [selCapturing, selFaceImages]);
+
+  const resetSelAuto = () => {
+    setSelFaceImages(DIRECTIONS.map(d => ({ direction:d, image:'', captured:false })));
+    setSelProgress(0); setSelLastCapture(0); setSelCurDir('Unknown');
+    setSelSelected(new Set());
+  };
+
+  const toggleSelPick = (dir: Direction) =>
+    setSelSelected(prev => { const n = new Set(prev); n.has(dir) ? n.delete(dir) : n.add(dir); return n; });
+  const clearSelSelected = () =>
+    setSelFaceImages(prev => prev.map(p => selSelected.has(p.direction) ? ({...p, image:'', captured:false}) : p));
+  const clearSelAll = () => resetSelAuto();
+
+  const uploadAutoToSelected = async () => {
+    if (!selectedVersion) { toast.current?.show({severity:'warn', summary:'Missing version', detail:'Please choose a version first.'}); return; }
+    const files = selFaceImages.filter(i=>i.captured).map((i,idx)=>dataUrlToFile(i.image, `auto_${i.direction}_${idx+1}.jpg`));
+    if (files.length === 0) { toast.current?.show({severity:'info', summary:'Empty', detail:'No images to upload.'}); return; }
+    try {
+      const form = new FormData();
+      files.forEach(f => form.append('images', f));
+      form.append('version', String(selectedVersion));
+      await axios.post(`${NEXT_PUBLIC_API_BASE_URL}/images/${personId}/upload-image`, form);
+      setShowUploadSelectedDialog(false);
+      await refetchImages(selectedVersion);
+      await queryClient.refetchQueries({ queryKey: ['people'] });
+      toast.current?.show({ severity:'success', summary:'Uploaded', detail:`Uploaded ${files.length} image(s) to v${selectedVersion}.` });
+      resetSelAuto(); setSelCapturing(false);
+    } catch (e:any) {
+      toast.current?.show({ severity:'error', summary:'Upload failed', detail: e?.message || 'Unknown error' });
+    }
+  };
+
   const header = (
     <div className="flex justify-between items-center p-3 border-b">
       <div className="flex items-center">
@@ -162,32 +411,31 @@ export default function ImageDialog({ visible, onHide, personId, latestVersion }
     </div>
   );
 
-  // Hai nút upload
   const footer = (
     <div className="flex gap-2">
       <Button
         label="Upload New Version"
         icon="pi pi-plus"
-        onClick={() => setShowUploadNewDialog(true)}
+        onClick={() => { resetNewAuto(); setShowUploadNewDialog(true); }}
         disabled={busy}
         className="p-button-rounded p-button-outlined"
       />
       <Button
         label="Upload to This Version"
         icon="pi pi-upload"
-        onClick={() => setShowUploadSelectedDialog(true)}
+        onClick={() => { resetSelAuto(); setShowUploadSelectedDialog(true); }}
         disabled={busy || !selectedVersion}
         className="p-button-rounded p-button-outlined"
       />
-        <Button
-          label="Clear All Images"
-          icon="pi pi-trash"
-          severity="danger"
-          outlined
-          onClick={openDeleteConfirm}
-          disabled={busy || !selectedVersion}
-          className="p-button-rounded p-button-outlined"
-        />
+      <Button
+        label="Clear All Images"
+        icon="pi pi-trash"
+        severity="danger"
+        outlined
+        onClick={openDeleteConfirm}
+        disabled={busy || !selectedVersion}
+        className="p-button-rounded p-button-outlined"
+      />
     </div>
   );
 
@@ -205,59 +453,50 @@ export default function ImageDialog({ visible, onHide, personId, latestVersion }
         dismissableMask
       >
         <div className="p-3 h-full overflow-auto">
-        {images.length === 0 ? (
+          {images.length === 0 ? (
             <div className="text-500">No images in this version.</div>
-        ) : (
-            <>
-            {/* thanh trạng thái lựa chọn */}
-            {selectedIds.size > 0 && (
-                <div className="flex align-items-center justify-content-between mb-2 px-2">
-                <span className="text-sm">{selectedIds.size} selected</span>
-                <Button label="Clear selection" className="p-button-text p-button-sm" onClick={clearSelection} />
-                </div>
-            )}
-
-            {/* grid thumbnail */}
+          ) : (
             <div className="grid">
-                {images.map((img) => {
+              {images.map((img) => {
+                if (!img?.image_url) return null;
                 const isSelected = selectedIds.has(img._id);
                 return (
-                    <div key={img._id} className="col-6 sm:col-4 md:col-3 lg:col-2 p-2">
+                  <div key={img._id} className="col-6 sm:col-4 md:col-3 lg:col-2 p-2">
                     <div
-                        className={`surface-card border-1 surface-border border-round overflow-hidden relative cursor-pointer transition-all
-                        ${isSelected ? 'border-primary border-2 shadow-2' : 'hover:shadow-2'}`}
-                        onClick={() => toggleSelect(img._id)}
-                        onDoubleClick={() => setPreview({ open: true, url: img.image_url })}
-                        title="Click to select • Double-click to preview"
+                      className={`surface-card border-1 surface-border border-round overflow-hidden relative cursor-pointer transition-all
+                      ${isSelected ? 'border-primary border-2 shadow-2' : 'hover:shadow-2'}`}
+                      onClick={() => {
+                        setSelectedIds(prev => {
+                          const next = new Set(prev);
+                          next.has(img._id) ? next.delete(img._id) : next.add(img._id);
+                          return next;
+                        });
+                      }}
+                      title="Click to select"
                     >
-                        {/* khung giữ tỉ lệ */}
-                        <div className="w-full" style={{ aspectRatio: '1 / 1' }}>
+                      <div className="w-full" style={{ aspectRatio: '1 / 1' }}>
                         <img
-                            src={img.image_url}
-                            alt="Person"
-                            className="w-full h-full"
-                            style={{ objectFit: 'cover', display: 'block' }}
-                            loading="lazy"
+                          src={img.image_url}
+                          alt="Person"
+                          className="w-full h-full"
+                          style={{ objectFit: 'cover', display: 'block' }}
+                          loading="lazy"
                         />
-                        </div>
-
-                        {/* tick overlay khi chọn */}
-                        {isSelected && (
+                      </div>
+                      {isSelected && (
                         <div className="absolute top-0 right-0 m-2 bg-primary border-round p-1 shadow-1">
-                            <i className="pi pi-check text-white text-sm"></i>
+                          <i className="pi pi-check text-white text-sm"></i>
                         </div>
-                        )}
+                      )}
                     </div>
-                    </div>
+                  </div>
                 );
-                })}
+              })}
             </div>
-            </>
-        )}
+          )}
         </div>
       </Dialog>
 
-      {/* Confirm delete dialog (reuse DelDialog) */}
       <DelDialog<{ version: number }>
         label="Image Version"
         display={showDelDialog}
@@ -269,63 +508,298 @@ export default function ImageDialog({ visible, onHide, personId, latestVersion }
         t={(s) => s}
       />
 
-      {/* Upload New Version */}
+      {/* Upload NEW VERSION */}
       <Dialog
         header="Upload Images (New Version)"
         visible={showUploadNewDialog}
-        style={{ width: '40vw', height: '50vh' }}
-        onHide={() => setShowUploadNewDialog(false)}
+        style={{ width: '52vw', maxWidth: 820 }}
+        onHide={() => { setShowUploadNewDialog(false); setNewCapturing(false); }}
         dismissableMask
       >
-        <FileUpload
-          name="images"
-          multiple
-          accept="image/*"
-          // Server sẽ tạo version mới cho person
-          url={`${NEXT_PUBLIC_API_BASE_URL}/images/${personId}/upload-image`}
-          chooseLabel="Browse"
-          cancelLabel="Remove"
-          onUpload={onUploadNewVersion}
-          onSelect={(e: FileUploadSelectEvent) => setSelectedFiles(e.files as File[])}
-          onRemove={(e: FileUploadRemoveEvent) =>
-            setSelectedFiles((prev) => prev.filter((f) => f !== e.file))
-          }
-          emptyTemplate={<p className="m-0">Drag and drop files here or click “Browse”</p>}
-        />
+        <TabView>
+          <TabPanel header="From device">
+            <FileUpload
+              name="images"
+              multiple
+              accept="image/*"
+              url={`${NEXT_PUBLIC_API_BASE_URL}/images/${personId}/upload-image`}
+              chooseLabel="Browse"
+              cancelLabel="Remove"
+              onUpload={onUploadNewVersion}
+              onSelect={(e: FileUploadSelectEvent) => setSelectedFiles(e.files as File[])}
+              onRemove={(e: FileUploadRemoveEvent) =>
+                setSelectedFiles((prev) => prev.filter((f) => f !== e.file))
+              }
+              emptyTemplate={<p className="m-0">Drag & drop or click “Browse”</p>}
+            />
+          </TabPanel>
+
+          <TabPanel header="From camera">
+            <div className="grid">
+              <div className="col-12 md:col-6">
+                <div className="border-1 surface-border border-round overflow-hidden" style={{ aspectRatio: '4 / 3' }}>
+                  <Webcam
+                    ref={webcamNewRef}
+                    audio={false}
+                    screenshotFormat="image/jpeg"
+                    videoConstraints={{ facingMode: 'user' }}
+                    className="w-full h-full"
+                    style={{ objectFit: 'cover', display: 'block', transform: 'scaleX(-1)' }}
+                  />
+                </div>
+
+                <div className="mt-2">
+                  <Message
+                    severity={newCurDir === 'No face detected' ? 'warn' : 'info'}
+                    text={`Status: ${modelReady ? newCurDir : 'Loading models...'}`}
+                  />
+                </div>
+
+                <div className="mt-3 flex gap-2">
+                  {!newCapturing ? (
+                    <Button
+                      icon="pi pi-camera"
+                      label="Start auto capture"
+                      onClick={() => { resetNewAuto(); setNewCapturing(true); }}
+                      disabled={!modelReady}
+                    />
+                  ) : (
+                    <Button
+                      icon="pi pi-stop"
+                      label="Stop"
+                      severity="warning"
+                      onClick={() => setNewCapturing(false)}
+                    />
+                  )}
+                </div>
+
+                <div className="mt-3">
+                  <div className="mb-2">Progress</div>
+                  <ProgressBar value={newProgress} showValue />
+                </div>
+              </div>
+
+              <div className="col-12 md:col-6">
+                <div className="flex align-items-center justify-content-between mb-2">
+                  <div className="text-sm">5 required angles</div>
+                  <div className="flex gap-2">
+                    <Button
+                      icon="pi pi-times-circle"
+                      label={`Clear selected (${newSelected.size})`}
+                      outlined
+                      onClick={() => { clearNewSelected(); setNewSelected(new Set()); }}
+                      disabled={newCapturing || newSelected.size === 0}
+                      className="p-button-sm"
+                    />
+                    <Button
+                      icon="pi pi-trash"
+                      label="Clear all"
+                      severity="danger"
+                      outlined
+                      onClick={clearNewAll}
+                      disabled={newCapturing}
+                      className="p-button-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid">
+                  {newFaceImages.map((f, idx) => {
+                    const picked = newSelected.has(f.direction);
+                    return (
+                      <div key={idx} className="col-6 p-2">
+                        {/* Label hướng ở bên ngoài thumbnail */}
+                        <div className="mb-1 text-sm font-medium">{f.direction}</div>
+                        <div
+                          className={`border-1 surface-border border-round overflow-hidden relative cursor-pointer transition-all
+                          ${picked ? 'border-primary border-2 shadow-2' : 'hover:shadow-2'}`}
+                          style={{ aspectRatio: '1 / 1' }}
+                          onClick={() => toggleNewPick(f.direction)}
+                          title="Click to select/deselect"
+                        >
+                          {f.captured ? (
+                            <img src={f.image} alt={f.direction} className="w-full h-full" style={{ objectFit:'cover', display:'block' }} />
+                          ) : (
+                            <div className="w-full h-full flex flex-column align-items-center justify-content-center text-500">
+                              <i className="pi pi-image mb-2"></i>
+                              Not captured
+                            </div>
+                          )}
+                          {picked && (
+                            <div className="absolute top-0 left-0 m-2 bg-primary border-round p-1 shadow-1">
+                              <i className="pi pi-check text-white text-sm"></i>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex justify-content-end gap-2 mt-2">
+                  <Button
+                    icon="pi pi-plus"
+                    label="Upload as New Version"
+                    severity="success"
+                    onClick={uploadAutoAsNewVersion}
+                    disabled={newFaceImages.filter(i=>i.captured).length===0}
+                  />
+                </div>
+              </div>
+            </div>
+          </TabPanel>
+        </TabView>
       </Dialog>
 
-      {/* Upload to Selected Version */}
+      {/* Upload to SELECTED VERSION */}
       <Dialog
         header={`Upload Images (Version ${selectedVersion})`}
         visible={showUploadSelectedDialog}
-        style={{ width: '40vw', height: '50vh' }}
-        onHide={() => setShowUploadSelectedDialog(false)}
+        style={{ width: '52vw', maxWidth: 820 }}
+        onHide={() => { setShowUploadSelectedDialog(false); setSelCapturing(false); }}
         dismissableMask
-        >
-        <FileUpload
-            name="images"
-            multiple
-            accept="image/*"
-            url={`${NEXT_PUBLIC_API_BASE_URL}/images/${personId}/upload-image`}
-            chooseLabel="Browse"
-            cancelLabel="Remove"
-            onBeforeUpload={(e) => {
-                e.formData?.append("version", String(selectedVersion));
-            }}
-            onUpload={async () => {
+      >
+        <TabView>
+          <TabPanel header="From device">
+            <FileUpload
+              name="images"
+              multiple
+              accept="image/*"
+              url={`${NEXT_PUBLIC_API_BASE_URL}/images/${personId}/upload-image`}
+              chooseLabel="Browse"
+              cancelLabel="Remove"
+              onBeforeUpload={(e) => {
+                e.formData?.append('version', String(selectedVersion));
+              }}
+              onUpload={async () => {
                 setShowUploadSelectedDialog(false);
                 await refetchImages(selectedVersion);
-                await queryClient.refetchQueries({ queryKey: ["people"] });
+                await queryClient.refetchQueries({ queryKey: ['people'] });
                 toast.current?.show({
-                severity: "success",
-                summary: "Uploaded",
-                detail: `Images uploaded to version v${selectedVersion}.`,
+                  severity: 'success',
+                  summary: 'Uploaded',
+                  detail: `Images uploaded to version v${selectedVersion}.`,
                 });
-            }}
-            emptyTemplate={<p className="m-0">Drag and drop files here or click “Browse”</p>}
-        />
+              }}
+              emptyTemplate={<p className="m-0">Drag & drop or click “Browse”</p>}
+            />
+          </TabPanel>
 
-        </Dialog>
+          <TabPanel header="From camera">
+            <div className="grid">
+              <div className="col-12 md:col-6">
+                <div className="border-1 surface-border border-round overflow-hidden" style={{ aspectRatio: '4 / 3' }}>
+                  <Webcam
+                    ref={webcamSelRef}
+                    audio={false}
+                    screenshotFormat="image/jpeg"
+                    videoConstraints={{ facingMode: 'user' }}
+                    className="w-full h-full"
+                    style={{ objectFit: 'cover', display: 'block', transform: 'scaleX(-1)' }}
+                  />
+                </div>
+
+                <div className="mt-2">
+                  <Message
+                    severity={selCurDir === 'No face detected' ? 'warn' : 'info'}
+                    text={`Status: ${modelReady ? selCurDir : 'Loading models...'}`}
+                  />
+                </div>
+
+                <div className="mt-3 flex gap-2">
+                  {!selCapturing ? (
+                    <Button
+                      icon="pi pi-camera"
+                      label="Start auto capture"
+                      onClick={() => { resetSelAuto(); setSelCapturing(true); }}
+                      disabled={!modelReady}
+                    />
+                  ) : (
+                    <Button
+                      icon="pi pi-stop"
+                      label="Stop"
+                      severity="warning"
+                      onClick={() => setSelCapturing(false)}
+                    />
+                  )}
+                </div>
+
+                <div className="mt-3">
+                  <div className="mb-2">Progress</div>
+                  <ProgressBar value={selProgress} showValue />
+                </div>
+              </div>
+
+              <div className="col-12 md:col-6">
+                <div className="flex align-items-center justify-content-between mb-2">
+                  <div className="text-sm">5 required angles</div>
+                  <div className="flex gap-2">
+                    <Button
+                      icon="pi pi-times-circle"
+                      label={`Clear selected (${selSelected.size})`}
+                      outlined
+                      onClick={() => { clearSelSelected(); setSelSelected(new Set()); }}
+                      disabled={selCapturing || selSelected.size === 0}
+                      className="p-button-sm"
+                    />
+                    <Button
+                      icon="pi pi-trash"
+                      label="Clear all"
+                      severity="danger"
+                      outlined
+                      onClick={clearSelAll}
+                      disabled={selCapturing}
+                      className="p-button-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid">
+                  {selFaceImages.map((f, idx) => {
+                    const picked = selSelected.has(f.direction);
+                    return (
+                      <div key={idx} className="col-6 p-2">
+                        {/* Label hướng ở bên ngoài thumbnail */}
+                        <div className="mb-1 text-sm font-medium">{f.direction}</div>
+                        <div
+                          className={`border-1 surface-border border-round overflow-hidden relative cursor-pointer transition-all
+                          ${picked ? 'border-primary border-2 shadow-2' : 'hover:shadow-2'}`}
+                          style={{ aspectRatio: '1 / 1' }}
+                          onClick={() => toggleSelPick(f.direction)}
+                          title="Click to select/deselect"
+                        >
+                          {f.captured ? (
+                            <img src={f.image} alt={f.direction} className="w-full h-full" style={{ objectFit:'cover', display:'block' }} />
+                          ) : (
+                            <div className="w-full h-full flex flex-column align-items-center justify-content-center text-500">
+                              <i className="pi pi-image mb-2"></i>
+                              Not captured
+                            </div>
+                          )}
+                          {picked && (
+                            <div className="absolute top-0 left-0 m-2 bg-primary border-round p-1 shadow-1">
+                              <i className="pi pi-check text-white text-sm"></i>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex justify-content-end gap-2 mt-2">
+                  <Button
+                    icon="pi pi-upload"
+                    label={`Upload to Version ${selectedVersion}`}
+                    onClick={uploadAutoToSelected}
+                    disabled={selFaceImages.filter(i=>i.captured).length===0 || !selectedVersion}
+                  />
+                </div>
+              </div>
+            </div>
+          </TabPanel>
+        </TabView>
+      </Dialog>
     </>
   );
 }
