@@ -254,8 +254,11 @@ const PersonManagements: React.FC = () => {
         // Thêm Upload CCCD ngay đầu form Add (không ảnh hưởng Edit)
         addDialogExtras={({ formData, setFormData, isEditing }) => {
           if (isEditing) return null;
-
+        
+          const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+        
           const handleCccdUpload = async (file: File) => {
+            setPreviewUrl(URL.createObjectURL(file)); // hiển thị preview
             try {
               const apiKey = 'K87644001088957';
               const fd = new FormData();
@@ -263,7 +266,7 @@ const PersonManagements: React.FC = () => {
               fd.append('ocrengine', '2');
               fd.append('file', file);
               fd.append('apikey', apiKey);
-
+        
               const res = await fetch('https://api.ocr.space/parse/image', { method: 'POST', body: fd });
               const data = await res.json();
               const parsedText: string = data?.ParsedResults?.[0]?.ParsedText ?? '';
@@ -272,18 +275,19 @@ const PersonManagements: React.FC = () => {
                 return;
               }
               const info = parseCCCD(parsedText);
+              // ✅ dùng setFormData từ props
               setFormData((prev) => ({ ...prev, ...info }));
               toast.current?.show({ severity: 'success', summary: 'OCR', detail: 'Parsed ID card successfully.' });
             } catch (e: any) {
               toast.current?.show({ severity: 'error', summary: 'OCR failed', detail: e?.message || 'Unknown error' });
             }
           };
-
+        
           return (
             <div className="mb-3">
               <label className="block mb-2 font-medium">Upload ID Card Image</label>
-          
-              {/* Input file hidden */}
+        
+              {/* Hidden input */}
               <input
                 type="file"
                 ref={fileInputRef}
@@ -292,21 +296,33 @@ const PersonManagements: React.FC = () => {
                 onChange={(e) => {
                   if (e.target.files?.[0]) {
                     handleCccdUpload(e.target.files[0]);
-                    e.target.value = ""; // reset để lần sau chọn cùng file vẫn trigger
+                    e.target.value = '';
                   }
                 }}
               />
-          
+        
               {/* Custom button */}
               <Button
                 label="Choose File"
                 icon="pi pi-upload"
                 onClick={() => fileInputRef.current?.click()}
-                className="p-button-outlined"
+                className="p-button-outlined mr-3"
               />
+        
+              {/* Preview */}
+              {previewUrl && (
+              <div className="mt-3">
+                <img
+                  src={previewUrl}
+                  alt="Preview"
+                  className="h-6 w-6 object-cover border-round shadow-1"
+                />
+              </div>
+            )}
             </div>
           );
         }}
+        
         // Chuẩn hoá dữ liệu trước khi lưu
         beforeSaveTransform={(data) => ({
           ...data,

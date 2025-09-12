@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic';
 import { Metadata } from 'next';
 import AppConfig from '../../layout/AppConfig';
 import React from 'react';
@@ -8,7 +9,7 @@ interface SimpleLayoutProps {
 
 export const metadata: Metadata = {
     title: 'Smart Camera',
-    description: 'GMED cooperated with AIRC to develop this application'
+    description: 'Smart Camera developed by AIRC.'
 };
 
 export default function SimpleLayout({ children }: SimpleLayoutProps) {
