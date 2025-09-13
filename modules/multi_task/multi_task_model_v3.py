@@ -127,7 +127,7 @@ def multy_task_model(img, model_face_person, model_face_id, class_face_id,
             kpts = extract_pose_keypoints(crop, pose_detector, mp_to_coco_map)
             action = 'NoAction'
             if kpts is not None:
-                draw_keypoints(kpts.cpu().numpy(), crop)
+                # draw_keypoints(kpts.cpu().numpy(), crop)
                 feats = kpts[:, :2].flatten().tolist()
                 action = predict_action(lstm_classifier, buffer_window, feats, device, LABELS) or 'NoAction'
             name_action_list.append(action)
