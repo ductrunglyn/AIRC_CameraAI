@@ -412,7 +412,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ url, onClose, visible, videoI
                             <span className="font-bold">Người được nhận diện:</span>
                             <div className="mt-1">
                                 {videoInfo.person_list && videoInfo.person_list.length > 0 ? (
-                                    videoInfo.person_list.map((person, index) => <Tag key={index} severity={person.full_name === 'Unknown' ? 'danger' : 'success'} value={`${person.full_name} (${person.position})`} style={{ margin: '2px' }} />)
+                                    videoInfo.person_list.map((person, index) => <Tag key={index} severity={person.full_name === 'Guest' ? 'danger' : 'success'} value={`${person.full_name} (${person.position})`} style={{ margin: '2px' }} />)
                                 ) : (
                                     <Tag severity="danger" value="Chưa xác định" />
                                 )}
@@ -818,7 +818,7 @@ const EventDataTable: React.FC = () => {
         return (
             <div>
                 {persons.map((person, index) => (
-                    <Tag key={index} severity={person.full_name === 'Unknown' ? 'danger' : 'success'} value={`${person.full_name}`} style={{ margin: '2px' }} />
+                    <Tag key={index} severity={person.full_name === 'Guest' ? 'danger' : 'success'} value={`${person.full_name}`} style={{ margin: '2px' }} />
                 ))}
             </div>
         );

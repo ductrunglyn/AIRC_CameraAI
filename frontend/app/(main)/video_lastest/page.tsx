@@ -262,7 +262,7 @@ function VideoManagement() {
         return (
             <div>
                 {actualPeople.slice(0, 2).map((person, index) => (
-                    <Tag key={index} severity={person.full_name === 'Unknown' ? 'warning' : 'info'} value={person.full_name} className="mr-1" />
+                    <Tag key={index} severity={person.full_name === 'Guest' ? 'warning' : 'info'} value={person.full_name} className="mr-1" />
                 ))}
                 {actualPeople.length > 2 && <Tag severity="info" value={`+${actualPeople.length - 2}`} />}
             </div>
@@ -864,7 +864,7 @@ function VideoManagement() {
                                             />
                                             <Column
                                                 header={t('Status')}
-                                                body={(rowData) => <Tag value={rowData.full_name === 'Unknown' ? 'Undetermined' : 'Identified'} severity={rowData.full_name === 'Unknown' ? 'warning' : 'success'} />}
+                                                body={(rowData) => <Tag value={rowData.full_name === 'Guest' ? 'Undetermined' : 'Identified'} severity={rowData.full_name === 'Guest' ? 'warning' : 'success'} />}
                                                 style={{ minWidth: '5rem' }}
                                             />
                                             <Column header={<HeaderWithLegend labelKey={t('Behavior')} legendText={t('Severity Level: 0=Green, 1=Cyan, 2=Blue, 3=Orange, 4+=Red')} />} body={behaviorTemplate} style={{ minWidth: '10rem' }} />
