@@ -111,7 +111,7 @@ def main():
                                 name = class_names[best_class_indices[0]]
                             else:
                                 # Con neu <=0.5 thi hien thi Unknow
-                                name = "Unknown"
+                                name = "Guest"
                                 
                             # Viet text len tren frame    
                             cv2.putText(frame, name, (text_x, text_y), cv2.FONT_HERSHEY_COMPLEX_SMALL,

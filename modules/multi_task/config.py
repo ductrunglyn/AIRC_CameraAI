@@ -41,12 +41,12 @@ SIZE_VIDEO_CAPTURE_HEIGH = 700
 
 # Cấu hình nhãn và các thông số
 LABELS_ACTION = {
-    0: "JUMPING",
-    1: "JUMPING_JACKS",
-    2: "BOXING",
-    3: "WAVING_2HANDS",
-    4: "WAVING_1HAND",
-    5: "CLAPPING_HANDS",
+    0: "Standing",
+    1: "Walking",
+    2: "Standing",
+    3: "Waving 2 hands",
+    4: "Waving 1 hand",
+    5: "Standing",
 }
 
 MP_TO_COCO_MAP = {

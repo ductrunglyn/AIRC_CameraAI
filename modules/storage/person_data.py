@@ -79,8 +79,8 @@ def group_unique_actions_by_person(data_frames, gap_threshold=2):
 
 def query_person_by_name(base_url, full_name):
     try:
-        if "unknown" in full_name:
-            full_name = "Unknown"
+        if "guest" in full_name:
+            full_name = "Guest"
         
         response = requests.get(f"{base_url}/people?full_name={full_name}")
         if response.status_code == 200:
@@ -88,7 +88,7 @@ def query_person_by_name(base_url, full_name):
             if len(data) > 0:
                 return data[0]["_id"], data[0]["person_code"]
             else:
-                full_name = "Pham Thao My"
+                full_name = "Unknown"
                 return query_person_by_name(base_url, full_name)
         else:
             return None
