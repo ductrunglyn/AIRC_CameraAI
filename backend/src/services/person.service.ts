@@ -150,15 +150,15 @@ export class PersonService {
       throw new ConflictError("Person code already exists");
     }
 
-    const existingPhoneNumber = await this.personRepository.findPersonByPhoneNumber(phone_number);
-    if (existingPhoneNumber) {
-      throw new ConflictError("Phone number already exists");
-    }
+    // const existingPhoneNumber = await this.personRepository.findPersonByPhoneNumber(phone_number);
+    // if (existingPhoneNumber) {
+    //   throw new ConflictError("Phone number already exists");
+    // }
 
-    const existingEmail = await this.personRepository.findPersonByEmail(email);
-    if (existingEmail) {
-      throw new ConflictError("Email already exists");
-    }
+    // const existingEmail = await this.personRepository.findPersonByEmail(email);
+    // if (existingEmail) {
+    //   throw new ConflictError("Email already exists");
+    // }
     
     return await this.personRepository.create({
       ...personData,
@@ -176,19 +176,19 @@ export class PersonService {
       }
     }
     
-    if (personData.phone_number) {
-        const existingPhoneNumber = await this.personRepository.findPersonByPhoneNumber(personData.phone_number);
-        if (existingPhoneNumber && !existingPhoneNumber._id.equals(id)) {
-          throw new ConflictError("Phone number already exists");
-        }
-      }
+    // if (personData.phone_number) {
+    //     const existingPhoneNumber = await this.personRepository.findPersonByPhoneNumber(personData.phone_number);
+    //     if (existingPhoneNumber && !existingPhoneNumber._id.equals(id)) {
+    //       throw new ConflictError("Phone number already exists");
+    //     }
+    //   }
 
-    if (personData.email) {
-      const existingEmail = await this.personRepository.findPersonByEmail(personData.email);
-      if (existingEmail && !existingEmail._id.equals(id)) {
-        throw new ConflictError("Email already exists");
-      }
-    }
+    // if (personData.email) {
+    //   const existingEmail = await this.personRepository.findPersonByEmail(personData.email);
+    //   if (existingEmail && !existingEmail._id.equals(id)) {
+    //     throw new ConflictError("Email already exists");
+    //   }
+    // }
 
     return await this.personRepository.updateById(id, {
       ...personData,
