@@ -175,19 +175,24 @@ function buildStackedBarFromSeverityDisplay(
   displayLabels: string[]
 ): ChartData<'bar'> {
   const sorted = [...series].sort((a, b) => a.level - b.level);
-  const datasets = sorted.map((s, i) => ({
-    label: `Level ${s.level}`,
-    data: rawKeys.map((k) => s.data.find((p) => p.bucket === k)?.count ?? 0),
-    borderWidth: 1,
-    borderColor: SEVERITY_PALETTE[i % SEVERITY_PALETTE.length],
-    backgroundColor: hexToRgba(SEVERITY_PALETTE[i % SEVERITY_PALETTE.length], 0.75),
-    stack: 'sev_counts',
-    categoryPercentage: 0.7,
-    barPercentage: 0.85,
-    borderRadius: 6
-  }));
+  const datasets = sorted.map((s) => {
+    const meta = SEVERITY_META[s.level] ?? { label: `Level ${s.level}`, color: '#9CA3AF' };
+    return {
+      label: meta.label,
+      data: rawKeys.map((k) => s.data.find((p) => p.bucket === k)?.count ?? 0),
+      borderWidth: 1,
+      borderColor: meta.color,
+      backgroundColor: hexToRgba(meta.color, 0.75),
+      stack: 'sev_counts',
+      categoryPercentage: 0.7,
+      barPercentage: 0.85,
+      borderRadius: 6
+    };
+  });
+  // ⬇️ Quan trọng: vẫn giữ `labels: displayLabels`
   return { labels: displayLabels, datasets };
 }
+
 
 /* ====== Pie helpers: giờ hiện tại, độc lập preset ====== */
 function sumAtBucket(series: { data: { bucket: string; count: number }[] }[], key: string): number {
@@ -213,10 +218,13 @@ function buildPersonPieData(series: { name?: string; data: { bucket: string; cou
 }
 function buildSeverityPieData(series: SeveritySeries[], bucketKey: string): ChartData<'pie'> {
   const sorted = [...series].sort((a, b) => a.level - b.level);
+  const labels = sorted.map(s => SEVERITY_META[s.level]?.label ?? `Level ${s.level}`);
   const values = sorted.map(s => s.data.find(d => d.bucket === bucketKey)?.count ?? 0);
-  const labels = sorted.map(s => `Level ${s.level}`);
-  const colors = labels.map((_, i) => SEVERITY_PALETTE[i % SEVERITY_PALETTE.length]);
-  return { labels, datasets: [{ data: values, backgroundColor: colors, borderColor: colors, borderWidth: 1 }] };
+  const colors = sorted.map(s => (SEVERITY_META[s.level]?.color ?? '#9CA3AF'));
+  return {
+    labels,
+    datasets: [{ data: values, backgroundColor: colors, borderColor: colors, borderWidth: 1 }]
+  };
 }
 
 /* ====== Fallback để bar luôn render ====== */
@@ -242,22 +250,32 @@ function ensureBarData(data: ChartData<'bar'>): ChartData<'bar'> {
 /* ====== Tick rút gọn theo granularity/preset ====== */
 function shrinkTickLabel(fullLabel: string, granularity: Granularity, preset: Preset) {
   if (!fullLabel) return '';
+
+  const toIntStr = (s: string) => {
+    const n = parseInt(s, 10);
+    return Number.isFinite(n) ? String(n) : s;
+  };
+
   if (granularity === 'day') {
-    const m = fullLabel.match(/^(\d{2})\/(\d{2})\/\d{4}$/); // dd/mm/yyyy -> dd
-    if (m) return m[1];
+    // dd/mm/yyyy -> dd (dạng số)
+    const m = fullLabel.match(/^(\d{2})\/(\d{2})\/\d{4}$/);
+    if (m) return toIntStr(m[1]);       // '01' -> '1'
   } else if (granularity === 'month') {
-    const m = fullLabel.match(/^(\d{2})\/\d{4}$/); // mm/yyyy -> mm
-    if (m) return m[1];
+    // mm/yyyy -> mm (dạng số)
+    const m = fullLabel.match(/^(\d{2})\/\d{4}$/);
+    if (m) return toIntStr(m[1]);       // '07' -> '7'
   } else if (granularity === 'hour') {
     if (preset === 'today_hourly') {
-      const m = fullLabel.match(/^(\d{2}):00$/); // HH:00 -> HH
-      if (m) return m[1];
+      // HH:00 -> HH (giữ 0..23 chuẩn giờ)
+      const m = fullLabel.match(/^(\d{2}):00$/);
+      if (m) return toIntStr(m[1]);     // '00' -> '0', '09' -> '9'
     } else {
-      const m = fullLabel.match(/^\d{2}\/\d{2}\s+(\d{2}):00$/); // dd/mm HH:00 -> HH
-      if (m) return m[1];
+      // dd/mm HH:00 -> HH
+      const m = fullLabel.match(/^\d{2}\/\d{2}\s+(\d{2}):00$/);
+      if (m) return toIntStr(m[1]);
     }
   }
-  return fullLabel;
+  return fullLabel; // fallback
 }
 
 /* ===================== Options builders ===================== */
@@ -303,16 +321,15 @@ const buildStackedBarOptions = (
         maxRotation: 0,
         minRotation: 0,
         callback: function (this, value: any, index: number) {
-          const full = (this as any).getLabelForValue
-            ? (this as any).getLabelForValue(value)
-            : (this as any).ticks?.[index]?.label ?? value;
-          const total = (this as any).ticks?.length ?? 0;
-          const showEvery = Math.max(1, Math.ceil(total / 12));
-          if (index % showEvery !== 0) return '';
+          // Lấy đúng nhãn đã truyền trong data.labels
+          const labels: string[] = (this as any)?.chart?.data?.labels ?? [];
+          const full = labels[index] ?? String(value);
+      
+          // KHÔNG tự skip nữa — luôn trả về nhãn đã rút gọn
           const g = (granularity ?? 'day');
           return shrinkTickLabel(String(full ?? ''), g, preset);
         }
-      }
+      }      
     },
     y: {
       stacked: true,
@@ -353,6 +370,16 @@ const STATUS_META: Record<StatusKey, { box: string; icon: string; tone: 'success
   Maintenance: { box: 'bg-cyan-100',   icon: 'pi pi-wrench text-cyan-500',          tone: 'info'    },
   Error:       { box: 'bg-purple-100', icon: 'pi pi-exclamation-triangle text-purple-500', tone: 'danger' }
 };
+
+/* ==== Severity fixed colors + labels ==== */
+const SEVERITY_META: Record<number, { label: string; color: string }> = {
+  0: { label: 'Very Low',  color: '#22C55E' }, // xanh lá
+  1: { label: 'Low',       color: '#3B82F6' }, // xanh lam
+  2: { label: 'Moderate',  color: '#F59E0B' }, // cam
+  3: { label: 'High',      color: '#EF4444' }, // đỏ
+  4: { label: 'Critical',  color: '#A855F7' }, // tím (có thể chọn #8B0000 để đậm hơn)
+};
+
 
 /* ===================== Component ===================== */
 const Dashboard = () => {
