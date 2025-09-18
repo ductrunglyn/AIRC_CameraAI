@@ -1,85 +1,114 @@
-<h1 align="center">LIS System</h1>
+<h1 align="center">Smart Camera System</h1>
 
-This product is a laboratory information management system. The system comprehensively manages laboratory testing activities in medical facilities. The system provides features for managing test orders, test results, test equipment, connectivity, information exchange with HIS medical record management systems and some system administration features. The system can be developed into a standalone system in medical facility laboratories or integrated with existing medical record management and hospital management systems in those facilities.
+# 📖 Giới thiệu chung
+📌 ***Smart Camera*** là giải pháp giám sát thông minh ứng dụng công nghệ AI nhằm nâng cao an ninh và hiệu quả quản lý.  
+Hệ thống tiếp nhận dữ liệu từ camera, phân tích theo thời gian thực và cung cấp thông tin qua giao diện trực quan.
 
-# Table of Contents
+🔑 ***Đặc điểm nổi bật***
+- **Nhận diện khuôn mặt:** Xác định và phân biệt cá nhân, hỗ trợ quản lý ra vào.  
+- **Phát hiện hành vi bất thường:** Cho phép định nghĩa hành vi theo từng khu vực và phát hiện mức độ bất thường.  
+- **Quản lý dữ liệu tập trung:** Lưu trữ video và metadata, hỗ trợ truy vấn nhanh chóng và chính xác.  
+- **Hiển thị real-time:** Trực quan hóa luồng camera cùng các thống kê hoạt động.  
 
-- [Table of Contents](#table-of-contents)
-- [1. General structure of the project](#1-general-structure-of-the-project)
-  - [1.1. Benefits structure](#11-benefits-structure)
-  - [1.2. Frontend: React + TypeScript](#12-frontend-react--typescript)
-  - [1.3. Backend: Node.js + ExpressJS + TypeScript (Module hóa)](#13-backend-nodejs--expressjs--typescript-module-hóa)
-  - [1.4. ConsoleApp: `C#`](#14-consoleapp-c)
-- [2. System Operating Flow Description](#2-system-operating-flow-description)
-- [3. Bảo mật và quản lý dữ liệu](#3-bảo-mật-và-quản-lý-dữ-liệu)
-- [4. Hướng dẫn build](#4-hướng-dẫn-build)
-  - [4.1. Backend](#41-backend)
-  - [Build môi trường](#build-môi-trường)
-  - [4.2. Frontend](#42-frontend)
-  - [Build môi trường](#build-môi-trường-1)
+🛠️ ***Công nghệ sử dụng***
+- **Backend:** Express.js + TypeScript, FastAPI (Python + Uvicorn)  
+- **Frontend:** React + TypeScript  
+- **AI & Xử lý hình ảnh:** OpenCV, Facenet, Mediapipe Pose, LSTM,...  
+- **Xử lý real-time:** Redis (truyền nhận và cache dữ liệu hình ảnh)  
+- **Lưu trữ:** Cloudinary (quản lý hình ảnh và video)  
+- **Cơ sở dữ liệu:** MongoDB  
 
-# 1. General structure of the project
+---
 
+# 🏗️ Kiến trúc hệ thống
+
+### 📊 Sơ đồ luồng xử lý
+
+![ystem Workflow](./docs/image/work_flow.png)
+
+### 🔄 Hệ thống Smart Camera hoạt động theo các bước chính:
+1. **Camera** gửi dữ liệu hình ảnh/video vào hệ thống.
+2. **Multi-task Model** xử lý dữ liệu để nhận diện khuôn mặt và hành vi.
+3. Hình ảnh sau khi xử lý nhận diện:
+   - Ghi vào **Redis** để phục vụ hiển thị real-time trên giao diện.
+   - Lưu thành **Video File** và tải lên **Cloudinary**.
+4. **Cloudinary** trả về **URL**, sau đó cùng với các **Outputs** (metadata, kết quả AI) được chuyển thành định dạng **JSON**.
+5. Toàn bộ metadata và đường dẫn media được lưu trong **MongoDB** để phục vụ truy vấn và quản lý.
+6. **Frontend** lấy dữ liệu từ Redis và MongoDB để hiển thị real-time và thống kê.
+
+# 📂 Cấu trúc thư mục
 ```
-/LIS-Management-System
-├── console_app/                 # Console App (C# console app)
-├── backend/                     # Backend (Node.js + TypeScript)
-├── frontend/                    # Frontend (React + TypeScript)
-├── docs/                        # Tài liệu dự án
-└── README.md                    # Thông tin dự án và hướng dẫn sử dụng
+/CameraAnNinh
+├── backend/                   # Backend (Express.js + TypeScript)
+├── frontend/                  # Frontend (React + TypeScript)
+├── modules/                   # Xử lý AI (Python + Uvicorn)
+├── scripts/                   # Kịch bản kiểm tra & thiết lập hệ thống
+├── docs/                      # Tài liệu dự án
+├── main.py                    # Khởi chạy AI module
+├── requirements.txt           # Thư viện Python
+├── env.config.json            # Cấu hình môi trường
+└── README.md                  # Thông tin dự án & hướng dẫn sử dụng
 ```
 
-## 1.1. [Benefits structure](docs/structures/Benefits.md)
+# ⚙️ Cài đặt
 
-## 1.2. Frontend: React + TypeScript
-
-- [Link Forder Structure](docs/structures/FRONTEND.md)
-
-## 1.3. Backend: Node.js + ExpressJS + TypeScript (Module hóa)
-
-- [Link Forder Structure](docs/structures/BACKEND.md)
-
-## 1.4. ConsoleApp: `C#`
-
-- [Link Forder Structure](docs/structures/LisConsoleApp.md)
-
-# 2. System Operating Flow Description
-
-- [System Operating Flow Description](docs/structures/SystemOperatingFlowDescription.md)
-
-# 3. Bảo mật và quản lý dữ liệu
-
-- `JWT`: Dùng để xác thực người dùng, bảo mật các API.
-- `Bcrypt`: Mã hóa mật khẩu trước khi lưu trữ.
-- `Rate limiting và CORS`: Bảo vệ API khỏi tấn công brute-force và điều chỉnh quyền truy cập.
-- `HTTPS`: Sử dụng để mã hóa dữ liệu trao đổi giữa client và server.
-
-# 4. Hướng dẫn build
-
-## 4.1. Backend
-
-## Build môi trường
+### 📥 Clone repository về máy:
 
 ```bash
-npm install
+git clone https://github.com/ductrunglyn/CameraAnNinh.git
+cd CameraAnNinh
 ```
 
-Chạy với development server:
+### 🛠️ Cài đặt các dependencies cần thiết:
 
+- Backend:
 ```bash
-npm start
+cd backend && npm i
 ```
 
-## 4.2. Frontend
-
-## Build môi trường
-
+- Frontend:
 ```bash
-npm install
+cd frontend && npm i
+```
+- AI modules: 
+```bash
+pip install -r requirements.txt
 ```
 
-Chạy với development server:
 
+# ▶️ Chạy chương trình
+
+⚠️ **Lưu ý:** Mỗi dịch vụ (Backend, Frontend, AI modules) cần được chạy trêntrên **một terminal riêng**.
+
+### 🚀 Môi trường Development (DEV)
+
+- Backend: 
 ```bash
-npm run dev
+cd backend && npm run dev
+```
+
+- Frontend:
+```bash
+cd frontend && npm run dev
+```
+
+- AI modules:
+```bash
+uvicorn main:app --reload
+```
+
+### 📦 Môi trường Triển khai (DEPLOY)
+- Backend: 
+```bash
+cd backend && npm run bulid && npm run start
+```
+
+- Frontend:
+```bash
+cd frontend && npm run bulid && npm run start
+```
+
+- AI modules:
+```bash
+uvicorn main:app
 ```
