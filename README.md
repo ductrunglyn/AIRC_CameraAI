@@ -66,7 +66,7 @@ The system ingests data from cameras, performs real-time analysis, and provides 
 |:------------------|:----------------------------------------------------------|
 | Python        | [**3.9** ](https://www.python.org/downloads/)                                                 |
 | Node.js       | [**≥20.17.0**](https://nodejs.org/en/download)                                              |
-| Redis Server  | [Installation Guide](docs\WSL_and_Redis.md) |
+| Redis Server  | [Installation Guide](docs/WSL_and_Redis.md) |
 | MongoDB       | Local instance or [MongoDB Atlas](https://www.mongodb.com/products/platform/atlas-database)                                 |
 | Cloudinary    | [Sign up](https://cloudinary.com/) and configure API Key & Secret                          |
 
