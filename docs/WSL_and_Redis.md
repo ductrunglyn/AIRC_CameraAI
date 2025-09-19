@@ -1,9 +1,8 @@
-<div align="center">
-  <div style="font-size: 36px;"><b>Install Redis Server for Smart Camera</b></div>
+<h1 align="center">
+  Install Redis Server for Smart Camera 
   <div style="font-size: 14px;">EN | <a href="WSL_and_Redis.vi.md">VN</a></div>
-</div>
+</h1>
 
----
 
 # 🐧 For Linux
 

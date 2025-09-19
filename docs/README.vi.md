@@ -1,9 +1,8 @@
-<div align="center">
-  <div style="font-size: 36px;"><b>Smart Camera System</b></div>
+<h1 align="center">
+  Smart Camera System  
   <div style="font-size: 14px;"><a href="../README.md">EN</a> | VN</div>
-</div>
+</h1>
 
----
 
 # 📖 Giới thiệu chung
 📌 ***Smart Camera*** là giải pháp giám sát thông minh ứng dụng công nghệ AI nhằm nâng cao an ninh và hiệu quả quản lý.  

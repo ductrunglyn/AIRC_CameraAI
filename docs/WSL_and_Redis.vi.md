@@ -1,9 +1,7 @@
-<div align="center">
-  <div style="font-size: 36px;"><b>Cài đặt Redis Server cho Smart Camera</b></div>
+<h1 align="center">
+  Cài đặt Redis Server cho Smart Camera
   <div style="font-size: 14px;"><a href="WSL_and_Redis.md">EN</a> | VN</div>
-</div>
-
----
+</h1>
 
 # 🐧 Dành cho Linux
 
