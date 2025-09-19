@@ -1,7 +1,9 @@
-<h1 align="center">
-  Smart Camera System  
-  <div style="font-size: 14px;">EN | <a href="docs\README.vi.md">VN</a></div>
-</h1>
+<div align="center">
+  <div style="font-size: 36px;"><b>Smart Camera System</b></div>
+  <div style="font-size: 14px;">EN | <a href="docs/README.vi.md">VN</a></div>
+</div>
+
+---
 
 # 📖 Introduction
 📌 **Smart Camera** is an intelligent surveillance solution leveraging AI technology to enhance security and management efficiency.  
