@@ -41,6 +41,7 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
             <BlockUI blocked={isLoggingOut} fullScreen template={<ProgressSpinner strokeWidth="4" style={{ width: '50px', height: '50px' }} />} />
             <div className="layout-topbar">
                 <Link href="/" className="layout-topbar-logo">
+                    <img src={`/layout/images/logo_ITI.png`} width="auto" height={'35px'} alt="logo" />
                     <img src={`/layout/images/image-removebg-preview.png`} width="auto" height={'35px'} alt="logo" />
                     <span>{t('Smart Camera System')}</span>
                 </Link>

@@ -264,8 +264,9 @@ export default function GuestPage() {
     const navbarStartTemplate = () => {
         return (
             <div className="flex align-items-center gap-2">
-                <img src="/layout/images/image-removebg-preview.png" alt={t('SmartCam Logo')} height="35" width="35" style={{ borderRadius: '50%' }} />
-                <span className="font-bold text-xl text-900">{t('SmartCam')}</span>
+                <img src="/layout/images/logo_ITI.png" alt={t('Smart Camera Logo')} height="35" width="35" />
+                <img src="/layout/images/image-removebg-preview.png" alt={t('Smart Camera Logo')} height="35" width="35" style={{ borderRadius: '50%' }} />
+                <span className="font-bold text-xl text-900">{t('Smart Camera')}</span>
             </div>
         );
     };
@@ -296,8 +297,8 @@ export default function GuestPage() {
                 <Sidebar visible={visibleSidebar} onHide={() => setVisibleSidebar(false)} className="w-18rem">
                     <div className="flex flex-column gap-3 p-3">
                         <div className="flex align-items-center gap-2 border-bottom-1 surface-border pb-3">
-                            <img src="/layout/images/SClogo.jpg" alt={t('SmartCam Logo')} height="40" width="40" style={{ borderRadius: '50%' }} />
-                            <span className="font-bold text-xl text-900">{t('SmartCam')}</span>
+                            <img src="/layout/images/logo_AIRC.png" alt={t('Smart Camera Logo')} height="40" width="40" style={{ borderRadius: '50%' }} />
+                            <span className="font-bold text-xl text-900">{t('Smart Camera')}</span>
                         </div>
                         {navbarItems.map((item, i) => (
                             <Button
@@ -318,7 +319,7 @@ export default function GuestPage() {
                     <div className="py-6 px-4 mx-auto">
                         <div className="flex flex-column md:flex-row align-items-center justify-content-between gap-5">
                             <div className="flex-1 text-left pl-6">
-                                <span className="block text-blue-600 font-bold mb-1">{t('SMARTCAM')}</span>
+                                <span className="block text-blue-600 font-bold mb-1">{t('SMART CAMERA')}</span>
                                 <h1 className="text-6xl font-bold mb-4 text-900">
                                     {t('Smart monitoring solution')} <br />
                                     {/* <span className="text-primary">{t('thông minh')}</span> */}
@@ -512,7 +513,7 @@ export default function GuestPage() {
                     <div className="container mx-auto px-4">
                         <div className="text-center mb-6">
                             <h2 className="text-4xl font-bold mb-3 text-900">{t('Notable Features')}</h2>
-                            <p className="text-xl text-700 line-height-3 mb-6">{t('Discover the advanced features of SmartCam system')}</p>
+                            <p className="text-xl text-700 line-height-3 mb-6">{t('Discover the advanced features of Smart Camera system')}</p>
                         </div>
 
                         <div className="grid grid-nogutter">
@@ -536,7 +537,7 @@ export default function GuestPage() {
                     <div className="container mx-auto px-4">
                         <div className="text-center mb-6">
                             <h2 className="text-4xl font-bold mb-3 text-900">{t('How it works')}</h2>
-                            <p className="text-xl text-700 line-height-3 mb-6">{t('Simple process to start using SmartCam')}</p>
+                            <p className="text-xl text-700 line-height-3 mb-6">{t('Simple process to start using Smart Camera')}</p>
                         </div>
 
                         <div className="flex justify-content-center">
@@ -548,7 +549,7 @@ export default function GuestPage() {
                                     content={(item) => (
                                         <Card className="mb-3 surface-card shadow-2" title={item.status}>
                                             <p className="text-700 line-height-3">
-                                                {item.date === `${t('Step')} 1` && t('Connect your camera to SmartCam via WiFi or wired network.')}
+                                                {item.date === `${t('Step')} 1` && t('Connect your camera to Smart Camera via WiFi or wired network.')}
                                                 {item.date === `${t('Step')} 2` && t('Customize camera settings and notification features according to your needs.')}
                                                 {item.date === `${t('Step')} 3` && t('Access remote systems through web or mobile applications.')}
                                                 {item.date === `${t('Step')} 4` && t('Receive instant notifications when abnormal events are detected.')}
@@ -578,9 +579,10 @@ export default function GuestPage() {
                 {/* Footer */}
                 <footer className="surface-section py-6 text-center">
                     <div className="container mx-auto px-4">
-                        <img src="/layout/images/SClogo.jpg" alt="logo" style={{ height: '60px', width: '60px', borderRadius: '50%' }} className="mb-3" />
-                        <h3 className="text-2xl font-medium text-900 mb-3">{t('SmartCam')}</h3>
-                        <p className="text-700 line-height-3 mb-4">{t('© 2025 SmartCam. All rights reserved.')}</p>
+                        <img src="/layout/images/logo_ITI.png" alt="logo" style={{ height: '60px', width: '60px' }} className="mb-3" />
+                        <img src="/layout/images/logo_AIRC.png" alt="logo" style={{ height: '60px', width: '60px', borderRadius: '50%' }} className="mb-3" />
+                        <h3 className="text-2xl font-medium text-900 mb-3">{t('Smart Camera')}</h3>
+                        <p className="text-700 line-height-3 mb-4">{t('© 2025 Smart Camera. All rights reserved.')}</p>
                         <div className="flex justify-content-center gap-4">
                             <a className="cursor-pointer text-700 hover:text-primary transition-colors transition-duration-300">
                                 <i className="pi pi-facebook text-2xl"></i>

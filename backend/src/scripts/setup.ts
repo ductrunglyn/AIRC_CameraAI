@@ -183,8 +183,8 @@ const addLocations = async () => {
         },
         {
             location_code: "LOC002",
-            location_name: "Central Server Room",
-            description: "Area housing main servers."
+            location_name: "NQ71 Exhibition",
+            description: "National exhibition highlighting notable achievements in healthcare services and education."
         },
         {
             location_code: "LOC003",
@@ -257,7 +257,7 @@ const addCameras = async () => {
         },
         {
             camera_code: "CAM002",
-            camera_name: "Central Server Room",
+            camera_name: "IMOU Camera",
             ip_address: "192.168.1.11",
             port: 8081,
             connection_string: "192.168.1.11:8081",
@@ -268,13 +268,13 @@ const addCameras = async () => {
         },
         {
             camera_code: "CAM003",
-            camera_name: "Staff Parking Lot",
+            camera_name: "Webcam",
             ip_address: "192.168.1.12",
             port: 8082,
-            connection_string: "192.168.1.12:8082",
+            connection_string: "0",
             resolution: "1920x1080",
             fps: 30,
-            location_id: locationIds[2],
+            location_id: locationIds[1],
             status: CameraStatus.ACTIVE
         },
         {
@@ -286,7 +286,7 @@ const addCameras = async () => {
             resolution: "1920x1080",
             fps: 30,
             location_id: locationIds[3],
-            status: CameraStatus.ACTIVE
+            status: CameraStatus.MAINTENANCE
         },
         {
             camera_code: "CAM005",
@@ -297,18 +297,29 @@ const addCameras = async () => {
             resolution: "1920x1080",
             fps: 30,
             location_id: locationIds[4],
-            status: CameraStatus.ACTIVE
+            status: CameraStatus.OFFLINE
         },
         {
             camera_code: "CAM006",
-            camera_name: "Webcam",
+            camera_name: "Data Storage Room",
             ip_address: "192.168.1.15",
             port: 8085,
-            connection_string: "0",
+            connection_string: "192.168.1.15:8085",
+            resolution: "1920x1080",
+            fps: 30,
+            location_id: locationIds[4],
+            status: CameraStatus.ERROR
+        },
+        {
+            camera_code: "CAM007",
+            camera_name: "Staff Parking Lot",
+            ip_address: "192.168.1.16",
+            port: 8086,
+            connection_string: "192.168.1.16:8086",
             resolution: "1920x1080",
             fps: 30,
             location_id: locationIds[5],
-            status: CameraStatus.ACTIVE
+            status: CameraStatus.OFFLINE
         }
     ];
     
@@ -435,33 +446,33 @@ const addBehaviors = async () => {
         },
         {
             behavior_code: "BEH005",
-            behavior_name: "JUMPING",
-            description: "A person jumping, which may indicate a potential security breach or unauthorized access."
+            behavior_name: "Walking",
+            description: "Normal walking behavior, typically used as a baseline for comparison with other activities."
         },
         {
             behavior_code: "BEH006",
-            behavior_name: "JUMPING_JACKS",
-            description: "A person jumping jacks, which may indicate a potential security breach or unauthorized access."
+            behavior_name: "Standing",
+            description: "A person standing still, which may indicate waiting, observation, or potential loitering behavior."
         },
         {
             behavior_code: "BEH007",
-            behavior_name: "BOXING",
-            description: "A person boxing, which may indicate a potential security breach or unauthorized access."
+            behavior_name: "Sitting",
+            description: "A person sitting down, which may indicate rest, work, or potential unauthorized presence in restricted areas."
         },
         {
             behavior_code: "BEH008",
-            behavior_name: "WAVING_2HANDS",
-            description: "A person waving with two hands, which may indicate a potential security breach or unauthorized access."
+            behavior_name: "Waving 2 hands",
+            description: "A person waving with both hands, often indicating distress, emergency, or trying to get attention."
         },
         {
             behavior_code: "BEH009",
-            behavior_name: "WAVING_1HAND",
-            description: "A person waving with one hand, which may indicate a potential security breach or unauthorized access."
+            behavior_name: "Waving 1 hand",
+            description: "A person waving with one hand, typically used for greeting, signaling, or trying to communicate."
         },
         {
             behavior_code: "BEH010",
-            behavior_name: "CLAPPING_HANDS",
-            description: "A person clapping hands, which may indicate a potential security breach or unauthorized access."
+            behavior_name: "Clapping hands",
+            description: "A person clapping hands, which may indicate celebration, applause, or trying to get attention."
         },
     ];
 
@@ -551,6 +562,11 @@ const addPositions = async () => {
 
     const positions = [
         {
+            position_code: "GUEST",
+            position_name: "Guest",
+            description: "Guest"
+        },
+        {
             position_code: "UNKNOWN",
             position_name: "Unknown",
             description: "Unknown"
@@ -575,7 +591,11 @@ const addPositions = async () => {
             position_name: "Intern",
             description: "Responsible for overseeing specific departments or functions."
         },
-
+        {
+            position_code: "POS005",
+            position_name: "General Secretary",
+            description: "The General Secretary of the Central Committee of the Communist Party of Vietnam is the highest-ranking leader of the Party, presiding over the Central Committee, the Politburo, and the Secretariat."
+        },
     ];  
 
     for (const position of positions) {
@@ -604,9 +624,20 @@ const addPerson = async () => {
 
     const people = [
         {
+            person_code: "GUEST",
+            full_name: "Guest",
+            birth_date: new Date("1900-01-01"),
+            gender: Gender.OTHER,
+            position_id: positionIds[0],
+            phone_number: "Unknown",
+            email: "Unknown",
+            address: "Unknown",
+            latest_image_version: 0
+        },
+        {
             person_code: "UNKNOWN",
             full_name: "Unknown",
-            birth_date: new Date("1980-03-15"),
+            birth_date: new Date("1900-01-01"),
             gender: Gender.OTHER,
             position_id: positionIds[0],
             phone_number: "Unknown",
@@ -649,13 +680,13 @@ const addPerson = async () => {
         },
         {
             person_code: "PER004",
-            full_name: "Pham Thao My",
-            birth_date: new Date("1987-05-30"),
-            gender: Gender.FEMALE,   
-            position_id: positionIds[3],
+            full_name: "Bac To Lam",
+            birth_date: new Date("1957-07-10"),
+            gender: Gender.MALE,   
+            position_id: positionIds[6],
             phone_number: "0934567890",
-            email: "my.pham@example.com",
-            address: "Dong Da District, Hanoi",
+            email: "bac.tolam@example.com",
+            address: "Ha Noi, Vietnam",
             latest_image_version: 0
         }
         

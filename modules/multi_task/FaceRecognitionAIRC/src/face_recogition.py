@@ -121,7 +121,7 @@ def face_recognition(input, classifier_path):
                                                 1, (255, 255, 255), thickness=1, lineType=2)
                                     person_detected[best_name] += 1
                                 else:
-                                    name = "Unknown"      
+                                    name = "Guest"      
                 except:
                     pass
 

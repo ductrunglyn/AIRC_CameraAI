@@ -81,9 +81,9 @@ const LoginPage = () => {
                             background: 'linear-gradient(180deg, var(--primary-color) 10%, rgba(33, 150, 243, 0) 30%)'
                         }}
                     >
-                        <div className="w-full surface-card py-8 px-5 sm:px-8" style={{ borderRadius: '53px' }}>
+                        <div className="w-full surface-card py-8 px-5 sm:px-8" style={{ borderRadius: '53px' }}>    
                             <div className="text-center mb-5">
-                                <img src={user?.detail_user?.avatar ?? '/layout/images/SClogo.jpg'} alt="logo" className="mb-3" style={{ height: '80px', width: '80px', borderRadius: '50%' }} />
+                                <img src={user?.detail_user?.avatar ?? '/layout/images/logo_AIRC.png'} alt="logo" className="mb-3" style={{ height: '80px', width: '80px', borderRadius: '50%' }} />
                                 <div className="text-900 text-3xl font-medium mb-3">{`${t('Welcome')}!`}</div>
                                 <span className="text-600 font-medium">{t('Please login to continue')}</span>
                             </div>

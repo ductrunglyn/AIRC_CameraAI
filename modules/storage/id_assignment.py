@@ -33,7 +33,7 @@ def assign_unknown_ids(frame_data_sequence, iou_threshold=0.5):
             person_infos = [person_infos]
 
         for entry in person_infos:
-            if entry["name"] != "Unknown":
+            if entry["name"] != "Guest":
                 current_frame_output.append(entry)
                 continue
 
@@ -46,7 +46,7 @@ def assign_unknown_ids(frame_data_sequence, iou_threshold=0.5):
                     break
 
             if matched_id is None:
-                matched_id = f"unknown_{id_counter}"
+                matched_id = f"guest_{id_counter}"
                 id_counter += 1
                 tracked.append({"id": matched_id, "box": entry["person_box"]})
 

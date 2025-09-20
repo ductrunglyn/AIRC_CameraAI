@@ -439,11 +439,11 @@ const Crud = () => {
             if (Array.isArray(rowData.updatedBy)) {
                 return rowData.updatedBy.map((updatedBy, index) => (
                     <span key={updatedBy._id || index} className="mr-2">
-                        {updatedBy.username ?? 'Unknown'}
+                        {updatedBy.username ?? 'Guest'}
                     </span>
                 ));
             } else if (rowData.updatedBy) {
-                return <span className="mr-2">{(rowData.updatedBy as Base.User).username ?? 'Unknown'}</span>;
+                return <span className="mr-2">{(rowData.updatedBy as Base.User).username ?? 'Guest'}</span>;
             }
             return 'N/A';
         };

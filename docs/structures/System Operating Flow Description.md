@@ -49,36 +49,3 @@ Hệ thống được thiết kế theo kiến trúc module hóa sử dụng **R
 4. `Models & Repositories`: Khi tương tác với `database`, các service gọi đến models để giao tiếp với `database`. Các models định nghĩa cấu trúc của các đối tượng dữ liệu như `User`, `Role`, và `Permission`.
 
 5. `Response`: Sau khi xử lý request (ví dụ, xác thực đăng nhập), controller sẽ gửi phản hồi dưới dạng **JSON** trở lại frontend.
-
-## 6. Example Flow: User Login
-
-- **Login flow diagram**
-
-![Login flow](../image/login_flow_2.png)
-
-1. **Hành động của người dùng (Frontend):**
-
-   - Người dùng truy cập vào trang đăng nhập (`auth/login`), React tải component để xử lý việc nhập thông tin đăng nhập.
-
-   - Người dùng nhập thông tin đăng nhập và nhấn nút "Login" trên giao diện frontend. Hành động này kích hoạt một function Kiểm tra thông tin nhập:
-     - **Thông tin đúng**: Gửi POST request tới API backend (`/login`).
-     - **Thông tin sai**: Hiển thị thông báo lỗi cho người dùng.
-
-2. **Xử lý Request trên Backend:**
-
-   - Request `POST /login` sẽ được định tuyến tới handler xử lý đăng nhập trong `user.route.ts`, sẽ chuyển tiếp request đến `user.controller.ts`.
-
-   - `user.service.ts`: Nơi chứa logic liên quan đến người dùng (xác minh thông tin đăng nhập). Sẽ truy cập vào `Database` thông qua `user.model.ts` để xác minh thông tin đăng nhập.
-
-     - Nếu thông tin đăng nhập chính xác, `service` sẽ tạo một `JWT` (JSON Web Token) và gửi nó trở lại cho `controller`.
-
-   - `Controller` sẽ gửi phản hồi trở lại `frontend`.
-     - Đối với việc đăng nhập thành công, phản hồi có thể bao gồm một `token JWT` mà frontend có thể lưu lại để duy trì phiên làm việc của người dùng.
-     - Nếu đăng nhập không thành công, phản hồi lại thông báo cho người dùng về phía frontend.
-
-3. **Cập nhật trên Frontend:**
-
-- Khi nhận được phản hồi, frontend sẽ kiểm tra thông tin phản hồi:
-
-  - **Thành công**: Lưu `token JWT` (thường là trong `localStorage` hoặc `sessionStorage`) và cập nhật trạng thái ứng dụng để phản ánh rằng người dùng đã đăng nhập. Giao diện sẽ thay đổi cho phép truy cập các chức năng bảo mật.
-  - **Thất bại**: Hiển thị thông báo lỗi cho người dùng.

@@ -23,10 +23,36 @@ from modules.multi_task.HumanActionRecognition.src.utils import draw_keypoints
 from modules.multi_task import config
 
 # Vẽ bounding box và nhãn
-def draw_box_with_label(img, x1, y1, x2, y2, label, color=(0, 255, 0), y_offset=15):
-    cv2.rectangle(img, (x1, y1), (x2, y2), color, 2)
-    text_pos = (x1, y1 - y_offset)
-    cv2.putText(img, label, text_pos, cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+def draw_box_with_label(img, x1, y1, x2, y2, label,
+                        box_color=(0,255,0),    # viền bbox
+                        text_color=(0,255,255),   # màu chữ
+                        bg_color=(0,0,0),       # nền đen
+                        alpha=0.5,              # độ mờ nền
+                        font_scale=0.5,         # nhỏ hơn 0.6
+                        thickness=1):           # nét mảnh hơn 2
+    # Vẽ bbox
+    cv2.rectangle(img, (x1, y1), (x2, y2), box_color, 2)
+
+    # Tính kích thước text
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    (text_w, text_h), baseline = cv2.getTextSize(label, font, font_scale, thickness)
+
+    # Toạ độ khung text (nằm ngay trên bbox)
+    text_x = x1
+    text_y = max(y1 - 5, text_h + 5)
+    box_coords = ((text_x, text_y - text_h - baseline),
+                  (text_x + text_w, text_y + baseline))
+
+    # Vẽ nền đen mờ bằng overlay
+    overlay = img.copy()
+    cv2.rectangle(overlay, box_coords[0], box_coords[1], bg_color, -1)
+    cv2.addWeighted(overlay, alpha, img, 1 - alpha, 0, img)
+
+    # Vẽ chữ
+    cv2.putText(img, label, (text_x, text_y),
+                font, font_scale, text_color, thickness, cv2.LINE_AA)
+
+    return img
 
 # Trích xuất keypoints Pose từ Mediapipe
 def extract_pose_keypoints(frame, pose_detector, mp_to_coco_map):
@@ -114,7 +140,7 @@ def multy_task_model(img, model_face_person, model_face_id, class_face_id,
         face_results = process_faces(crops, model_face_id, class_face_id)
         for (box, res) in zip(face_boxes, face_results):
             x1, y1, x2, y2 = box
-            name = 'Unknown'
+            name = 'Guest'
             if res and res[0][1] > config.IOU_FACE_ID:
                 name = res[0][0]
             name_f_e_list.append(name)
@@ -127,9 +153,9 @@ def multy_task_model(img, model_face_person, model_face_id, class_face_id,
             kpts = extract_pose_keypoints(crop, pose_detector, mp_to_coco_map)
             action = 'NoAction'
             if kpts is not None:
-                draw_keypoints(kpts.cpu().numpy(), crop)
+                # draw_keypoints(kpts.cpu().numpy(), crop)
                 feats = kpts[:, :2].flatten().tolist()
-                action = predict_action(lstm_classifier, buffer_window, feats, device, LABELS) or 'NoAction'
+                action = predict_action(lstm_classifier, buffer_window, feats, device, LABELS) or 'No Action'
             name_action_list.append(action)
     
     # 3.5. Map face -> person theo IOU
@@ -177,7 +203,7 @@ def multy_task_model(img, model_face_person, model_face_id, class_face_id,
             name = name_f_e_list[face_idx]
             face_box = face_boxes[face_idx]
         else:
-            name = 'Unknown'
+            name = 'Guest'
             face_box = None
 
         person_infos.append({
@@ -203,11 +229,11 @@ def multy_task_model(img, model_face_person, model_face_id, class_face_id,
     for info in person_infos:
         x1, y1, x2, y2 = info["person_box"]
         label = f"{info['name']} - {info['action']}"
-        annotations.append((x1, y1, x2, y2, label, (255, 0, 0)))
+        annotations.append((x1, y1, x2, y2, label, (255, 50, 0)))
 
-        if info["face_box"]:
-            fx1, fy1, fx2, fy2 = info["face_box"]
-            annotations.append((fx1, fy1, fx2, fy2, f"Face: {info['name']}", (0, 255, 0)))
+        # if info["face_box"]:
+        #     fx1, fy1, fx2, fy2 = info["face_box"]
+        #     annotations.append((fx1, fy1, fx2, fy2, f"Face: {info['name']}", (0, 165, 255)))
 
     # 5. Vẽ tất cả annotations cùng lúc, tránh trồng nhãn
     for (x1, y1, x2, y2, lbl, col) in annotations:
