@@ -591,11 +591,6 @@ const addPositions = async () => {
             position_name: "Intern",
             description: "Responsible for overseeing specific departments or functions."
         },
-        {
-            position_code: "POS005",
-            position_name: "General Secretary",
-            description: "The General Secretary of the Central Committee of the Communist Party of Vietnam is the highest-ranking leader of the Party, presiding over the Central Committee, the Politburo, and the Secretariat."
-        },
     ];  
 
     for (const position of positions) {
@@ -650,7 +645,7 @@ const addPerson = async () => {
             full_name: "Tong Cong Binh",
             birth_date: new Date("2003-01-01"),
             gender: Gender.MALE,   
-            position_id: positionIds[4],
+            position_id: positionIds[5],
             phone_number: "0987654321",
             email: "binh.tong@example.com",
             address: "Nam Tu Liem District, Hanoi",
@@ -661,7 +656,7 @@ const addPerson = async () => {
             full_name: "Hoang Duc Trung",
             birth_date: new Date("2002-01-01"),
             gender: Gender.MALE,
-            position_id: positionIds[2],
+            position_id: positionIds[3],
             phone_number: "0909123456",
             email: "trung.hoang@example.com",
             address: "Cau Giay District, Hanoi",
@@ -672,25 +667,12 @@ const addPerson = async () => {
             full_name: "Le Hoang Son",
             birth_date: new Date("1984-01-01"),
             gender: Gender.MALE,
-            position_id: positionIds[1],
+            position_id: positionIds[2],
             phone_number: "0945678901",
             email: "son.le@example.com",
             address: "Hai Ba Trung District, Hanoi",
             latest_image_version: 0
         },
-        {
-            person_code: "PER004",
-            full_name: "Bac To Lam",
-            birth_date: new Date("1957-07-10"),
-            gender: Gender.MALE,   
-            position_id: positionIds[6],
-            phone_number: "0934567890",
-            email: "bac.tolam@example.com",
-            address: "Ha Noi, Vietnam",
-            latest_image_version: 0
-        }
-        
-
     ];
     
 
