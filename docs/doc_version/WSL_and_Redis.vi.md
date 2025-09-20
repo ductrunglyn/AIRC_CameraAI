@@ -1,6 +1,6 @@
 <h1 align="center">
   Cài đặt Redis Server cho Smart Camera
-  <div style="font-size: 14px;"><a href="WSL_and_Redis.md">EN</a> | VN</div>
+  <div><a href="WSL_and_Redis.md">EN</a> | VN</div>
 </h1>
 
 # 🐧 Dành cho Linux
@@ -34,18 +34,18 @@ redis-cli ping
 # 🪟 Dành cho Windows
 #### 1️⃣ Cài đặt Ubuntu: Mở `Microsoft Store`, tìm kiếm `Ubuntu`, sau đó tải và cài đặt phiên bản `Ubuntu 20.04.6 LTS`.
 <p align="center">
-  <img src="image/ubuntu.png" alt="Ubuntu" />
+  <img src="../image/ubuntu.png" alt="Ubuntu" />
  </p>
 
 #### 2️⃣ Bật `Windows Subsystem for Linux`: Mở `Start Menu`, tìm `Turn Windows features on or off`, sau đó kéo xuống và tích chọn `Windows Subsystem for Linux`. Nhấn `OK` để hoàn tất.
 
 <p align="center">
-  <img src="image/WSL.png" alt="WSL" />
+  <img src="../image/WSL.png" alt="WSL" />
 </p>
 
 #### 3️⃣ Tạo tài khoản người dùng trong WSL: Mở `Ubuntu` vừa cài đặt, đợi quá trình thiết lập hoàn tất, sau đó nhập `username` và `password` để tạo tài khoản người dùng.
 <p align="center">
-  <img src="image/create_ubuntu_account.png" alt="Create Ubuntu account" />
+  <img src="../image/create_ubuntu_account.png" alt="Create Ubuntu account" />
 </p>
 
 ## ⚠️ Khi lần đầu chạy code dự án trên Windows, cần mở một terminal WSL và thực hiện các lệnh sau để khởi chạy và kiểm tra Redis

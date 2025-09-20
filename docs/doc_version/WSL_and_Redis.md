@@ -1,6 +1,6 @@
 <h1 align="center">
   Install Redis Server for Smart Camera 
-  <div style="font-size: 14px;">EN | <a href="WSL_and_Redis.vi.md">VN</a></div>
+  <div>EN | <a href="WSL_and_Redis.vi.md">VN</a></div>
 </h1>
 
 
@@ -35,18 +35,18 @@ redis-cli ping
 # 🪟 For Windows
 #### 1️⃣ Install Ubuntu: Open `Microsoft Store`, search for `Ubuntu`, then download and install the version `Ubuntu 20.04.6 LTS`.
 <p align="center">
-  <img src="image/ubuntu.png" alt="Ubuntu" />
+  <img src="../image/ubuntu.png" alt="Ubuntu" />
  </p>
 
 #### 2️⃣ Enable `Windows Subsystem for Linux`: Open `Start Menu`, search for `Turn Windows features on or off`, scroll down and check `Windows Subsystem for Linux`, then click OK to finish.
 
 <p align="center">
-  <img src="image/WSL.png" alt="WSL" />
+  <img src="../image/WSL.png" alt="WSL" />
 </p>
 
 #### 3️⃣ Create a user account in WSL: Launch the installed `Ubuntu`, wait for the setup process to finish, then enter `username` and `password` to create a new user.
 <p align="center">
-  <img src="image/create_ubuntu_account.png" alt="Create Ubuntu account" />
+  <img src="../image/create_ubuntu_account.png" alt="Create Ubuntu account" />
 </p>
 
 ## ⚠️ On the first run of the project on Windows, open a WSL terminal and execute the following commands to start and verify Redis.

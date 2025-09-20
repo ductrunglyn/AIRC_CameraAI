@@ -1,6 +1,6 @@
 <h1 align="center">
   Smart Camera System  
-  <div style="font-size: 14px;"><a href="../README.md">EN</a> | VN</div>
+  <div><a href="../../README.md">EN</a> | VN</div>
 </h1>
 
 
