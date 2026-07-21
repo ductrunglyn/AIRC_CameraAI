@@ -15,10 +15,11 @@ const processQueue = (error: any, token: string | null = null) => {
 };
 
 export const api = axios.create({
-    baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
+    baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://192.168.88.31:8081',
     headers: {
-        'Content-Type': 'application/json'
-    }
+        'Content-Type': 'application/json',
+    },
+    withCredentials: true,
 });
 
 api.interceptors.request.use(
@@ -61,6 +62,7 @@ api.interceptors.response.use(
 
             try {
                 console.log('Refreshing token...');
+                // const response = await api.post('/auth/refresh-token', {}, { withCredentials: true });
                 const response = await api.post('/auth/refresh-token', {}, { withCredentials: true });
                 const { accessToken } = response.data;
                 // console.log('New access token:', accessToken);

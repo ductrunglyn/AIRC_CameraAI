@@ -67,7 +67,7 @@ def index():
 def upload_img_file():
     if request.method == 'POST':
         # base 64
-        name="Guest"
+        name="Unknown"
         f = request.form.get('image')
         w = int(request.form.get('w'))
         h = int(request.form.get('h'))
@@ -107,7 +107,7 @@ def upload_img_file():
                 if best_class_probabilities > 0.8:
                     name = class_names[best_class_indices[0]]
                 else:
-                    name = "Guest"
+                    name = "Unknown"
 
 
         return name;

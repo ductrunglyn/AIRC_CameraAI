@@ -9,7 +9,8 @@ class AuthService {
 
     async login(username: string, password: string): Promise<any> {
         try {
-            const response = await api.post(`${this.baseUrl}/login`, { username, password }, { withCredentials: true });
+            // const response = await api.post(`${this.baseUrl}/login`, { username, password }, { withCredentials: true });
+            const response = await api.post(`${this.baseUrl}/login`, { username, password });
 
             return response.data;
         } catch (error) {

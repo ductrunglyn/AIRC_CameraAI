@@ -208,7 +208,7 @@ function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, sa
         const initialStatus: Record<string, boolean | undefined> = {};
         saveConfig.forEach((config) => {
             if (config.customCheckFunc) {
-                initialStatus[String(config.key)] = false; // Start with undefined for custom checks
+                initialStatus[String(config.key)] = undefined; // Unchecked; only an explicit failed check blocks saving
             }
         });
         setCheckStatusMap(initialStatus);
@@ -297,8 +297,12 @@ function SaveDialog<T>({ label, saveConfig, isEditing, formData, setFormData, sa
                                                 type="button"
                                                 onClick={async () => {
                                                     const passed = await config.customCheckFunc?.(value);
-                                                    setCheckStatusMap((prev) => ({ ...prev, [fieldKey]: passed }));
-                                                    setChecksFailed(saveConfig.some((config) => config.customCheckFunc && checkStatusMap[String(config.key)] === false));
+                                                    setCheckStatusMap((prev) => {
+                                                        const next = { ...prev, [fieldKey]: passed };
+                                                        // Recompute from the fresh map so a passing check doesn't leave Save disabled
+                                                        setChecksFailed(saveConfig.some((c) => c.customCheckFunc && next[String(c.key)] === false));
+                                                        return next;
+                                                    });
                                                 }}
                                                 severity={status === false ? 'danger' : status === true ? 'success' : 'secondary'}
                                             />

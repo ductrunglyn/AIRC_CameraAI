@@ -1,4 +1,37 @@
+import os
+import socket
 import warnings
+from urllib.parse import urlparse
+
+# Force FFmpeg (OpenCV backend) to use TCP for RTSP and give up after ~7s instead of
+# hanging ~30s on unreachable/public cameras. Must be set before cv2.VideoCapture is
+# called. Newer FFmpeg uses `timeout` (microseconds); older used `stimeout`.
+os.environ.setdefault(
+    "OPENCV_FFMPEG_CAPTURE_OPTIONS",
+    "rtsp_transport;tcp|timeout;7000000|stimeout;7000000",
+)
+
+
+def probe_tcp(url, timeout=5):
+    """Quick reachability check on the stream host:port.
+
+    Returns (ok, message). Lets us fail fast with a clear reason instead of
+    letting cv2.VideoCapture block for ~30s when a camera/port is unreachable.
+    Only meaningful for network URLs (rtsp/http); local files/webcam indexes pass.
+    """
+    parsed = urlparse(str(url))
+    if parsed.scheme not in ("rtsp", "rtsps", "http", "https"):
+        return True, "local source"
+    host = parsed.hostname
+    port = parsed.port or (554 if parsed.scheme.startswith("rtsp") else 80)
+    if not host:
+        return True, "no host to probe"
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True, f"{host}:{port} reachable"
+    except OSError as e:
+        return False, f"Cannot reach {host}:{port} ({e}). Kiểm tra port-forward/NAT hoặc URL."
+
 
 import requests
 warnings.simplefilter("ignore")
@@ -230,29 +263,44 @@ def start_recording(camera_id, connection_string):
 
         if is_recording:
             print("⚠️ A video recording is already in progress.")
-            return False
-        
+            return "already_running"
+
         if not camera_id or not connection_string:
             print("❌ Missing camera information: 'camera_id' or 'connection_string'.")
-            return False
+            return "failed"
 
         print("🚀 Starting video recording...")
+
+        # Clear any stale frame from a previous session so the UI never shows an
+        # old/frozen video when the new camera fails to open.
+        try:
+            redis_client.delete("latest_frame")
+        except Exception as e:
+            print(f"⚠️ Could not clear latest_frame: {e}")
 
         try:
             connection_value = int(connection_string)
         except ValueError:
             connection_value = connection_string
 
-        try:
-            cap = cv2.VideoCapture(connection_value)
+        # Fail fast if the RTSP host:port is unreachable (avoids ~30s hang).
+        if isinstance(connection_value, str):
+            reachable, reason = probe_tcp(connection_value, timeout=5)
+            if not reachable:
+                print(f"❌ {reason}")
+                return "failed"
 
-            if not cap.isOpened():
-                print("❌ Failed to open the camera source.")
-                return False
-            else:
-                print("✅ Camera opened successfully.")
+        try:
+            cap = cv2.VideoCapture(connection_value, cv2.CAP_FFMPEG)
         except Exception as e:
-            print(e)
+            print(f"❌ VideoCapture error: {e}")
+            return "failed"
+
+        if not cap.isOpened():
+            print("❌ Failed to open the camera source.")
+            cap.release()
+            return "failed"
+        print("✅ Camera opened successfully.")
 
         is_recording = True
 
@@ -269,11 +317,12 @@ def start_recording(camera_id, connection_string):
             daemon=True
         )
         recording_thread.start()
-        return True
+        return "started"
     except Exception as e:
         import traceback
         print("❌ LỖI trong start_recording")
         traceback.print_exc()
+        return "failed"
 
 def stop_recording():
     global is_recording, recording_thread
@@ -294,17 +343,24 @@ def stop_recording():
 
 def check_connection_url(url):
     try:
-        cap = cv2.VideoCapture(url)
+        # 1) Fast TCP reachability check → fail in ~5s (not 30s) with a clear reason.
+        reachable, reason = probe_tcp(url, timeout=5)
+        if not reachable:
+            return {"status": "error", "message": reason}
+
+        # 2) Try to actually open the stream and read one frame.
+        cap = cv2.VideoCapture(url, cv2.CAP_FFMPEG)
         if not cap.isOpened():
-            return {"status": "error", "message": "Cannot open stream"}
+            cap.release()
+            return {"status": "error", "message": "Port mở nhưng không mở được luồng RTSP (sai user/pass, sai path, hoặc codec không hỗ trợ)."}
 
         ret, frame = cap.read()
         cap.release()
 
         if not ret:
-            return {"status": "error", "message": "Cannot read frame from stream"}
-        
+            return {"status": "error", "message": "Mở được kết nối nhưng không đọc được frame (stream trống hoặc codec không hỗ trợ)."}
+
         return {"status": "success", "message": "Connection successful"}
-    
+
     except Exception as e:
         return {"status": "error", "message": str(e)}

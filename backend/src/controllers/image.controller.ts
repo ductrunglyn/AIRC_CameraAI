@@ -1,8 +1,12 @@
-import { raw, Request, Response } from "express";
+import { Request, Response } from "express";
 import { ImageService } from "../services/image.service";
-import NotFoundError from "../errors/not-found.error";
 import { CreateImageSchema } from "../validation/image.validation";
 
+function toSingleString(value: string | string[] | undefined, fieldName: string): string {
+    if (Array.isArray(value)) return value[0];
+    if (typeof value === "string") return value;
+    throw new Error(`Missing or invalid ${fieldName}`);
+}
 
 export class ImageController {
     private readonly imageService: ImageService;
@@ -30,7 +34,7 @@ export class ImageController {
             data: images,
             success: true,
         });
-    }
+    };
 
     createImage = async (req: Request, res: Response): Promise<void> => {
         const userId = req.userData ? req.userData.userId : null;
@@ -46,15 +50,15 @@ export class ImageController {
             success: true,
             data: image,
         });
-    }
+    };
 
     uploadImage = async (req: Request, res: Response): Promise<void> => {
-        const personId = req.params.id;
+        const personId = toSingleString(req.params.id, "id");
         const version = parseInt(req.body.version) || 0;
         const files = req.files as Express.Multer.File[];
 
         if (!files || files.length === 0) {
-            res.status(400).json({ message: 'Không có ảnh nào được tải lên.' });
+            res.status(400).json({ message: "Không có ảnh nào được tải lên." });
             return;
         }
 
@@ -66,17 +70,17 @@ export class ImageController {
                 version: result.version,
                 files: result.uploaded,
             });
-            } catch (error: any) {
+        } catch (error: any) {
             console.error(error);
             const statusCode = error.status || 500;
             res.status(statusCode).json({
-                message: error.message || 'Lỗi không xác định khi upload ảnh',
+                message: error.message || "Lỗi không xác định khi upload ảnh",
             });
         }
     };
 
     deleteImage = async (req: Request, res: Response): Promise<void> => {
-        const image_id = req.params.image_id;
+        const image_id = toSingleString(req.params.image_id, "image_id");
 
         const result = await this.imageService.deleteImage(image_id);
 
@@ -85,10 +89,10 @@ export class ImageController {
             success: true,
             data: result,
         });
-    }
+    };
 
     deleteImageByVersion = async (req: Request, res: Response): Promise<void> => {
-        const personId = req.query.person_id as string;
+        const personId = toSingleString(req.query.person_id as any, "person_id");
         const version = parseInt(req.query.version as string) || 0;
 
         const result = await this.imageService.deleteImageByVersion(personId, version);
@@ -98,5 +102,5 @@ export class ImageController {
             success: true,
             data: result,
         });
-    }
+    };
 }

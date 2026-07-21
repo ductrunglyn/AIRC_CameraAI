@@ -45,8 +45,8 @@ const startServer = async () => {
     const port = validateEnv()!.port;
 
     // Start listening
-    const server: Server = httpServer.listen(port, () => {
-        logger.info(`Server listening on port ${port}`);
+    const server: Server = httpServer.listen(port, '0.0.0.0', () => {
+        logger.info(`Server listening on http://0.0.0.0:${port}`);
     });
 
     // Handle process events for graceful shutdown

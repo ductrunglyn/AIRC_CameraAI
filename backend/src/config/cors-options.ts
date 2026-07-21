@@ -4,7 +4,8 @@ const FE_BASE_URL = process.env.FE_BASE_URL;
 
 // List of allowed origins
 const allowedOrigins: string[] = [
-    "http://localhost:3000",
+    "http://localhost:3001",
+    "http://a36a0a125b14.sn.mynetname.net:3001",
     ...(FE_BASE_URL ? [FE_BASE_URL] : []),
 ];
 // console.log("Allowed Frontend URL 2:", allowedOrigins); // Debugging

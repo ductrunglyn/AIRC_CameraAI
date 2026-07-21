@@ -10,6 +10,10 @@ import { connect, Types } from "mongoose";
 
 const SQLParser = require("@synatic/noql");
 
+// Base URL of the Python AI server (FastAPI/uvicorn). Override via env if uvicorn
+// is started on a different port. Must match the port uvicorn actually listens on.
+const AI_SERVER_URL = process.env.AI_SERVER_URL || "http://127.0.0.1:1102";
+
 export class CameraService {
   private readonly cameraRepository: CameraRepository;
 
@@ -161,28 +165,51 @@ export class CameraService {
   };
 
   startCamera = async (camera_id: string, connection_string: string) => {
-    const res = await fetch('http://127.0.0.1:8000/start', {
-      method: 'POST',
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        camera_id: camera_id,
-        connection_string: connection_string
-      })
-    });
-  
-    return await res.json();
+    try {
+      const res = await fetch(`${AI_SERVER_URL}/start`, {
+        method: 'POST',
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          camera_id: camera_id,
+          connection_string: connection_string
+        })
+      });
+      
+      if (!res.ok) throw new Error(`AI Server responded with status: ${res.status}`);
+      return await res.json();
+      
+    } catch (error) {
+      console.error("Lỗi startCamera (AI Server):", error);
+      throw new BadGatewayError("Không thể kết nối đến AI Server. Vui lòng kiểm tra lại Uvicorn.");
+    }
   };
   
   stopCamera = async () => {
-    const res = await fetch('http://127.0.0.1:8000/stop', { method: 'POST' });
-    return await res.json();
+    try {
+      const res = await fetch(`${AI_SERVER_URL}/stop`, { method: 'POST' });
+      
+      if (!res.ok) throw new Error(`AI Server responded with status: ${res.status}`);
+      return await res.json();
+
+    } catch (error) {
+      console.error("Lỗi stopCamera (AI Server):", error);
+      throw new BadGatewayError("Không thể kết nối đến AI Server. Vui lòng kiểm tra lại Uvicorn.");
+    }
   };
 
   checkConnection = async (url: string) => {
-    const res = await fetch(`http://127.0.0.1:8000/check_connection?url=${url}`, { method: 'GET' });
-    return await res.json();
+    try {
+      const res = await fetch(`${AI_SERVER_URL}/check_connection?url=${encodeURIComponent(url)}`, { method: 'GET' });
+      
+      if (!res.ok) throw new Error(`AI Server responded with status: ${res.status}`);
+      return await res.json();
+
+    } catch (error) {
+      console.error("Lỗi checkConnection (AI Server):", error);
+      throw new BadGatewayError("Không thể kết nối đến AI Server. Vui lòng kiểm tra lại Uvicorn.");
+    }
   };
 
   advancedQuery = async (filter: any, page: number, limit: number) => {

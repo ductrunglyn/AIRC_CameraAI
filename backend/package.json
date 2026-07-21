@@ -40,7 +40,7 @@
     "typescript": "^5.6.2"
   },
   "dependencies": {
-    "@synatic/noql": "^5.0.2",
+    "@synatic/noql": "^6.0.6",
     "axios": "^1.10.0",
     "bcryptjs": "^2.4.3",
     "body-parser": "^1.20.3",
@@ -67,5 +67,8 @@
     "uuid": "^11.1.0",
     "winston": "^3.15.0",
     "zod": "^3.23.8"
+  },
+  "overrides": {
+    "serialize-error": "7.0.1"
   }
 }
