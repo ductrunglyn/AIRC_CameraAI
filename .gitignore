@@ -13,6 +13,9 @@ Models/
 .idea/
 .vscode/
 env.config.json
+
+# MongoDB backups — chứa dữ liệu người dùng thật (password hash, thông tin cá nhân)
+Database/
 **/.env.bak
 
 
