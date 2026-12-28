@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đo trên điện thoại</title>
+<style>
+  :root { --nen:#f6f7f9; --the:#fff; --chu:#1d2230; --mo:#5b6478; --vien:#dde1e8; --nhan:#3b5bdb; --dat:#2b8a3e; --truot:#c92a2a; }
+  @media (prefers-color-scheme: dark) { :root { --nen:#14161b; --the:#1d2027; --chu:#e6e8ee; --mo:#9aa3b5; --vien:#2e333d; --nhan:#7c95ff; --dat:#5fc46f; --truot:#ff7b7b; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--nen); color:var(--chu); font:15px/1.45 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:16px; }
+  h1 { font-size:20px; margin:4px 0 2px; }
+  .phu { color:var(--mo); font-size:13px; margin:0 0 14px; }
+  .the { background:var(--the); border:1px solid var(--vien); border-radius:10px; padding:14px; margin-bottom:12px; }
+  label { display:block; font-weight:600; margin:0 0 6px; }
+  input[type=text] { width:100%; padding:10px; font-size:16px; border:1px solid var(--vien); border-radius:8px; background:var(--nen); color:var(--chu); }
+  .lua { display:flex; gap:8px; align-items:flex-start; margin:6px 0; font-weight:400; }
+  .lua input { margin-top:4px; }
+  .lua small { color:var(--mo); display:block; }
+  button { width:100%; padding:13px; font-size:16px; font-weight:600; border:0; border-radius:8px; background:var(--nhan); color:#fff; }
+  button:disabled { opacity:.5; }
+  button.phu2 { background:transparent; color:var(--nhan); border:1px solid var(--nhan); margin-top:8px; }
+  progress { width:100%; height:12px; }
+  #trangthai { font-size:14px; margin-top:6px; }
+  #nhatky { font:12px/1.4 ui-monospace, Menlo, monospace; color:var(--mo); max-height:160px; overflow:auto; white-space:pre-wrap; margin-top:8px; }
+  .cuon { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { padding:6px 8px; border-bottom:1px solid var(--vien); text-align:right; white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; white-space:normal; }
+  .dat { color:var(--dat); font-weight:600; } .truot { color:var(--truot); font-weight:600; }
+  .canh { border-left:3px solid var(--truot); padding-left:10px; }
+  .thongtin { font-size:12px; color:var(--mo); word-break:break-all; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Đo suy luận trên điện thoại</h1>
+  <p class="phu">KPI 8 · dò mặt SCRFD + đặc trưng ArcFace chạy bằng ONNX Runtime ngay trên thiết bị này, trên cùng bộ thử với iMac.</p>
+
+  <div class="the">
+    <label for="ten">Tên điện thoại (ghi vào kết quả)</label>
+    <input id="ten" type="text" placeholder="Ví dụ: iPhone 13 – máy cá nhân" autocomplete="off">
+  </div>
+
+  <div class="the">
+    <label>Cấu hình đem so</label>
+    <div id="dscauhinh"></div>
+  </div>
+
+  <div class="the">
+    <label>Phạm vi đo</label>
+    <label class="lua"><input type="radio" name="chedo" value="nhanh" checked>
+      <span>Nhanh — chỉ độ trễ<small>Chỉ chạy ảnh thử. Khoảng 2–5 phút.</small></span></label>
+    <label class="lua"><input type="radio" name="chedo" value="day_du">
+      <span>Đầy đủ — độ trễ và chất lượng<small>Tính lại kho khuôn mặt trên máy này rồi nhận diện ảnh thử. Khoảng 10–25 phút.</small></span></label>
+    <label class="lua"><input type="radio" name="chedo" value="luong" id="chedoluong">
+      <span>Luồng khung hình — FPS và mất kết nối<small id="motaluong">Máy chủ phát khung hình, máy này chạy cả đường xử lý trên từng khung như với camera.</small></span></label>
+  </div>
+
+  <div class="the" id="theluong" hidden>
+    <label for="giayfps">Số giây đo FPS cho mỗi cấu hình</label>
+    <input id="giayfps" type="text" inputmode="numeric" value="60">
+    <label style="margin-top:12px">Thử mất kết nối</label>
+    <label class="lua"><input type="radio" name="matkn" value="gia_lap" checked>
+      <span>Giả lập trên máy chủ<small>Mỗi cấu hình: cắt kiểu "đóng" (từ chối ngay) rồi kiểu "treo" (không trả lời), mỗi lần <span id="giaymattxt">20</span> giây.</small></span></label>
+    <label class="lua"><input type="radio" name="matkn" value="that">
+      <span>Rút camera thật<small>Chỉ khi máy chủ chạy với --nguon camera. Trang theo dõi trong thời gian dưới đây; người đo rút rồi cắm lại camera.</small></span></label>
+    <label class="lua"><input type="radio" name="matkn" value="khong">
+      <span>Không thử</span></label>
+    <label for="giaymat" style="margin-top:8px">Giây mất (giả lập) / giây theo dõi (camera thật)</label>
+    <input id="giaymat" type="text" inputmode="numeric" value="20">
+  </div>
+
+  <div class="the">
+    <button id="batdau" disabled>Đang nạp ONNX Runtime…</button>
+    <progress id="tiendo" max="1" value="0"></progress>
+    <div id="trangthai">Giữ màn hình sáng và không chuyển ứng dụng trong lúc đo: trình duyệt sẽ hãm tốc độ trang đang chạy nền.</div>
+    <div id="nhatky"></div>
+  </div>
+
+  <div class="the" id="khungketqua" hidden>
+    <label>Kết quả trên thiết bị này</label>
+    <div class="cuon" id="ketqua"></div>
+    <div id="ketquamay" style="margin-top:10px"></div>
+    <button class="phu2" id="taive">Tải kết quả (JSON)</button>
+  </div>
+
+  <div class="thongtin" id="thietbi"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.js"></script>
+<script>
+'use strict';
+const ORT_DIST = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+const MA = new URLSearchParams(location.search).get('t') || '';
+const api = (p) => p + (p.includes('?') ? '&' : '?') + 't=' + encodeURIComponent(MA);
+const $ = (id) => document.getElementById(id);
+const nhatKy = (s) => { const e = $('nhatky'); e.textContent += s + '\n'; e.scrollTop = e.scrollHeight; };
+const trangThai = (s) => { $('trangthai').textContent = s; };
+const bayGio = () => performance.now();
+
+let BT = null;            // mô tả bộ thử từ máy chủ
+let KET_QUA_CUOI = null;  // để tải về
+
+// ---------------------------------------------------------------------------
+// Xử lý ảnh — viết lại ĐÚNG các bước của modules/multi_task/face_engine.py và
+// scripts/kpi/bo_thu.py (độn viền, thu nhỏ, căn chỉnh) để kết quả so được với iMac.
+// Ảnh giữ dạng RGB 8 bit; hệ thống dùng BGR rồi đảo sang RGB khi tạo blob — như nhau.
+// ---------------------------------------------------------------------------
+
+async function docAnh(url) {
+  const r = await fetch(api(url));
+  if (!r.ok) throw new Error('Không tải được ảnh ' + url + ' (' + r.status + ')');
+  return giaiMaAnh(await r.blob());
+}
+
+async function giaiMaAnh(blob) {
+  let bmp;
+  try { bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); }
+  catch (e) { bmp = await createImageBitmap(blob); }
+  const w = bmp.width, h = bmp.height;
+  const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h)
+           : Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0);
+  if (bmp.close) bmp.close();
+  const rgba = ctx.getImageData(0, 0, w, h).data;
+  const d = new Uint8Array(w * h * 3);
+  for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) { d[j] = rgba[i]; d[j + 1] = rgba[i + 1]; d[j + 2] = rgba[i + 2]; }
+  return { w, h, d };
+}
+
+// cv2.copyMakeBorder(..., BORDER_REPLICATE)
+function donVien(img, v) {
+  const W = img.w + 2 * v, H = img.h + 2 * v, d = new Uint8Array(W * H * 3), s = img.d;
+  for (let y = 0; y < H; y++) {
+    const sy = Math.min(img.h - 1, Math.max(0, y - v));
+    for (let x = 0; x < W; x++) {
+      const sx = Math.min(img.w - 1, Math.max(0, x - v));
+      const a = (sy * img.w + sx) * 3, b = (y * W + x) * 3;
+      d[b] = s[a]; d[b + 1] = s[a + 1]; d[b + 2] = s[a + 2];
+    }
+  }
+  return { w: W, h: H, d };
+}
+
+// cv2.resize INTER_LINEAR cho ảnh 8 bit: toạ độ tâm điểm ảnh, hệ số điểm cố định 11 bit.
+function thuNho(img, nw, nh) {
+  const { w, h, d } = img, out = new Uint8Array(nw * nh * 3);
+  const sx = w / nw, sy = h / nh;
+  const xi = new Int32Array(nw), xa = new Int32Array(nw);
+  for (let x = 0; x < nw; x++) {
+    let f = (x + 0.5) * sx - 0.5, i = Math.floor(f), a = f - i;
+    if (i < 0) { i = 0; a = 0; }
+    if (i >= w - 1) { i = w - 1; a = 0; }
+    xi[x] = i; xa[x] = Math.round(a * 2048);
+  }
+  const hang0 = new Int32Array(nw * 3), hang1 = new Int32Array(nw * 3);
+  const ngang = (y, dich) => {
+    const goc = y * w * 3;
+    for (let x = 0; x < nw; x++) {
+      const i0 = goc + xi[x] * 3, i1 = goc + Math.min(xi[x] + 1, w - 1) * 3, a1 = xa[x], a0 = 2048 - a1;
+      dich[x * 3] = d[i0] * a0 + d[i1] * a1;
+      dich[x * 3 + 1] = d[i0 + 1] * a0 + d[i1 + 1] * a1;
+      dich[x * 3 + 2] = d[i0 + 2] * a0 + d[i1 + 2] * a1;
+    }
+  };
+  for (let y = 0; y < nh; y++) {
+    let f = (y + 0.5) * sy - 0.5, i = Math.floor(f), b = f - i;
+    if (i < 0) { i = 0; b = 0; }
+    if (i >= h - 1) { i = h - 1; b = 0; }
+    const b1 = Math.round(b * 2048), b0 = 2048 - b1;
+    ngang(i, hang0); ngang(Math.min(i + 1, h - 1), hang1);
+    const o = y * nw * 3;
+    for (let k = 0; k < nw * 3; k++) {
+      const v = (hang0[k] * b0 + hang1[k] * b1 + 2097152) / 4194304;
+      out[o + k] = Math.min(255, Math.max(0, Math.floor(v)));
+    }
+  }
+  return { w: nw, h: nh, d: out };
+}
+
+// FaceDetector.detect: giữ tỉ lệ, đặt góc trên trái, độn đen; blob (x-127.5)/128, RGB.
+function blobDo(img, S) {
+  const ratio = img.h / img.w;
+  let nw, nh;
+  if (ratio > 1) { nh = S; nw = Math.trunc(S / ratio); } else { nw = S; nh = Math.trunc(S * ratio); }
+  const scale = nh / img.h;
+  const r = thuNho(img, nw, nh);
+  const blob = new Float32Array(3 * S * S).fill((0 - 127.5) / 128);
+  const kenh = S * S;
+  for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
+    const a = (y * nw + x) * 3, b = y * S + x;
+    blob[b] = (r.d[a] - 127.5) / 128;
+    blob[kenh + b] = (r.d[a + 1] - 127.5) / 128;
+    blob[2 * kenh + b] = (r.d[a + 2] - 127.5) / 128;
+  }
+  return { blob, scale };
+}
+
+const DET_THRESH = 0.5, NMS_THRESH = 0.4, BUOC = [8, 16, 32];
+
+function giaiMa(outs, S, scale) {
+  const ung = [];
+  for (let idx = 0; idx < 3; idx++) {
+    const st = BUOC[idx], fw = Math.floor(S / st);
+    const sc = outs[idx], bb = outs[idx + 3], kp = outs[idx + 6];
+    for (let k = 0; k < sc.length; k++) {
+      if (sc[k] < DET_THRESH) continue;
+      const o = Math.floor(k / 2), cx = (o % fw) * st, cy = Math.floor(o / fw) * st;
+      const box = [(cx - bb[k * 4] * st) / scale, (cy - bb[k * 4 + 1] * st) / scale,
+                   (cx + bb[k * 4 + 2] * st) / scale, (cy + bb[k * 4 + 3] * st) / scale];
+      const kps = [];
+      for (let j = 0; j < 5; j++) kps.push([(cx + kp[k * 10 + 2 * j] * st) / scale, (cy + kp[k * 10 + 2 * j + 1] * st) / scale]);
+      ung.push({ box, kps, s: sc[k] });
+    }
+  }
+  ung.sort((a, b) => b.s - a.s);
+  const giu = [], bo = new Uint8Array(ung.length);
+  const dt = (b) => (b[2] - b[0] + 1) * (b[3] - b[1] + 1);
+  for (let i = 0; i < ung.length; i++) {
+    if (bo[i]) continue;
+    giu.push(ung[i]);
+    const a = ung[i].box;
+    for (let j = i + 1; j < ung.length; j++) {
+      if (bo[j]) continue;
+      const b = ung[j].box;
+      const w = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]) + 1);
+      const h = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]) + 1);
+      const ovr = (w * h) / (dt(a) + dt(b) - w * h);
+      if (ovr > NMS_THRESH) bo[j] = 1;
+    }
+  }
+  return giu.map((g) => ({ box: g.box.map(Math.trunc), kps: g.kps, s: g.s }));
+}
+
+// _umeyama 2 chiều không phản xạ = nghiệm bình phương tối thiểu dạng số phức.
+const ARCFACE_DST = [[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366], [41.5493, 92.3655], [70.7299, 92.2041]];
+function maTranCanChinh(kps) {
+  let smx = 0, smy = 0, dmx = 0, dmy = 0;
+  for (let i = 0; i < 5; i++) { smx += kps[i][0]; smy += kps[i][1]; dmx += ARCFACE_DST[i][0]; dmy += ARCFACE_DST[i][1]; }
+  smx /= 5; smy /= 5; dmx /= 5; dmy /= 5;
+  let num_a = 0, num_b = 0, den = 0;
+  for (let i = 0; i < 5; i++) {
+    const sx = kps[i][0] - smx, sy = kps[i][1] - smy, dx = ARCFACE_DST[i][0] - dmx, dy = ARCFACE_DST[i][1] - dmy;
+    num_a += sx * dx + sy * dy; num_b += sx * dy - sy * dx; den += sx * sx + sy * sy;
+  }
+  if (den === 0) return null;
+  const a = num_a / den, b = num_b / den;
+  const f = Math.fround;
+  return [f(a), f(-b), f(dmx - (a * smx - b * smy)), f(b), f(a), f(dmy - (b * smx + a * smy))];
+}
+
+// cv2.warpAffine INTER_LINEAR, viền hằng 0: ánh xạ ngược, toạ độ lượng tử 1/32 điểm ảnh, hệ số 15 bit.
+function canChinh(img, M, S) {
+  const [m0, m1, m2, m3, m4, m5] = M;
+  let D = m0 * m4 - m1 * m3; D = D !== 0 ? 1 / D : 0;
+  const A11 = m4 * D, A22 = m0 * D, A12 = -m1 * D, A21 = -m3 * D;
+  const B1 = -A11 * m2 - A12 * m5, B2 = -A21 * m2 - A22 * m5;
+  const out = new Uint8Array(S * S * 3), { w, h, d } = img;
+  const lay = (x, y, c) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : d[(y * w + x) * 3 + c];
+  for (let y = 0; y < S; y++) {
+    const X0 = Math.round((A12 * y + B1) * 1024), Y0 = Math.round((A22 * y + B2) * 1024);
+    for (let x = 0; x < S; x++) {
+      const X = (X0 + Math.round(A11 * x * 1024) + 16) >> 5, Y = (Y0 + Math.round(A21 * x * 1024) + 16) >> 5;
+      const sx = X >> 5, sy = Y >> 5, fx = X & 31, fy = Y & 31;
+      const w00 = (32 - fx) * (32 - fy) * 32, w01 = fx * (32 - fy) * 32, w10 = (32 - fx) * fy * 32, w11 = fx * fy * 32;
+      const o = (y * S + x) * 3;
+      for (let c = 0; c < 3; c++) {
+        const v = lay(sx, sy, c) * w00 + lay(sx + 1, sy, c) * w01 + lay(sx, sy + 1, c) * w10 + lay(sx + 1, sy + 1, c) * w11;
+        out[o + c] = Math.min(255, (v + 16384) >> 15);
+      }
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Mô hình
+// ---------------------------------------------------------------------------
+
+const PHIEN = {};   // id mô hình -> InferenceSession
+
+async function napMoHinh(id) {
+  if (PHIEN[id]) return PHIEN[id];
+  const r = await fetch(api('/m/' + encodeURIComponent(id)));
+  if (!r.ok) throw new Error('Không tải được mô hình ' + id);
+  const buf = new Uint8Array(await r.arrayBuffer());
+  PHIEN[id] = await ort.InferenceSession.create(buf, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+  return PHIEN[id];
+}
+
+// Một ảnh thử qua một cấu hình: giống BoMay.mot_anh. Trả về {e, msDo, msNd}.
+async function motAnh(pad, ch) {
+  const det = PHIEN[ch.det], rec = PHIEN[ch.rec], S = ch.det_size;
+  const t0 = bayGio();
+  const { blob, scale } = blobDo(pad, S);
+  const kq = await det.run({ [det.inputNames[0]]: new ort.Tensor('float32', blob, [1, 3, S, S]) });
+  const ds = giaiMa(det.outputNames.map((n) => kq[n].data), S, scale);
+  const t1 = bayGio();
+  if (!ds.length) return { e: null, msDo: t1 - t0, msNd: 0 };
+  let lon = ds[0], dtLon = -1;
+  for (const g of ds) { const a = (g.box[2] - g.box[0]) * (g.box[3] - g.box[1]); if (a > dtLon) { dtLon = a; lon = g; } }
+  const M = maTranCanChinh(lon.kps);
+  if (!M) return { e: null, msDo: t1 - t0, msNd: 0 };
+  const chip = canChinh(pad, M, 112);
+  const t2 = bayGio();
+  const b = new Float32Array(3 * 112 * 112), K = 112 * 112;
+  for (let i = 0; i < K; i++) {
+    b[i] = (chip[i * 3] - 127.5) / 127.5; b[K + i] = (chip[i * 3 + 1] - 127.5) / 127.5; b[2 * K + i] = (chip[i * 3 + 2] - 127.5) / 127.5;
+  }
+  const r = await rec.run({ [rec.inputNames[0]]: new ort.Tensor('float32', b, [1, 3, 112, 112]) });
+  const f = r[rec.outputNames[0]].data;
+  let n = 0; for (let i = 0; i < f.length; i++) n += f[i] * f[i];
+  n = Math.sqrt(n) + 1e-10;
+  const e = new Float32Array(f.length); for (let i = 0; i < f.length; i++) e[i] = f[i] / n;
+  const t3 = bayGio();
+  return { e, msDo: t1 - t0, msNd: t3 - t2 };
+}
+
+function phanVi(xs, q) { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.round(q * (s.length - 1)))] : 0; }
+
+function soKhop(tam, e) {
+  let nhat = -2, nhi = -1, ai = null;
+  for (const [nhom, c] of tam) {
+    let s = 0; for (let i = 0; i < c.length; i++) s += c[i] * e[i];
+    if (s > nhat) { nhi = nhat; nhat = s; ai = nhom; } else if (s > nhi) { nhi = s; }
+  }
+  if (tam.length < 2) nhi = -1;
+  if (ai === null || nhat < BT.nguong || nhat - nhi < BT.cach_biet) return [null, nhat];
+  return [ai, nhat];
+}
+
+function dungTam(dsVector) {
+  const theoNhom = new Map();
+  for (const [nhom, e] of dsVector) { if (!theoNhom.has(nhom)) theoNhom.set(nhom, []); theoNhom.get(nhom).push(e); }
+  const tam = [];
+  for (const nhom of [...theoNhom.keys()].sort()) {
+    const vs = theoNhom.get(nhom);
+    if (vs.length < BT.mau_toi_thieu) continue;
+    const c = new Float32Array(vs[0].length);
+    for (const v of vs) for (let i = 0; i < c.length; i++) c[i] += v[i];
+    let n = 0; for (let i = 0; i < c.length; i++) { c[i] /= vs.length; n += c[i] * c[i]; }
+    n = Math.sqrt(n) + 1e-10; for (let i = 0; i < c.length; i++) c[i] /= n;
+    tam.push([nhom, c]);
+  }
+  return tam;
+}
+
+// ---------------------------------------------------------------------------
+// Chạy đo
+// ---------------------------------------------------------------------------
+
+let heapDinh = 0;
+function demHeap() { const m = performance.memory; if (m && m.usedJSHeapSize > heapDinh) heapDinh = m.usedJSHeapSize; }
+
+async function chay() {
+  const ten = $('ten').value.trim();
+  if (!ten) { alert('Nhập tên điện thoại trước — kết quả KPI 8 phải ghi rõ đo trên máy nào.'); return; }
+  const chon = [...document.querySelectorAll('input[name=ch]:checked')].map((x) => x.value);
+  if (!chon.length) { alert('Chọn ít nhất một cấu hình.'); return; }
+  if (!chon.includes('goc')) chon.unshift('goc');   // luôn có mốc gốc để so
+  const cheDo = document.querySelector('input[name=chedo]:checked').value;
+  $('batdau').disabled = true; $('khungketqua').hidden = true; $('nhatky').textContent = '';
+  let khoaMan = null;
+  try { if (navigator.wakeLock) khoaMan = await navigator.wakeLock.request('screen'); } catch (e) { /* cần HTTPS */ }
+
+  const dsCh = chon.map((t) => BT.cau_hinh.find((c) => c.ten === t));
+  const batDau = new Date().toISOString();
+  try {
+    trangThai('Tải và dựng mô hình…');
+    for (const id of [...new Set(dsCh.flatMap((c) => [c.det, c.rec]))]) {
+      const t = bayGio(); await napMoHinh(id);
+      nhatKy(`mô hình ${id}: ${(BT.mo_hinh[id].bytes / 1e6).toFixed(2)} MB, dựng trong ${((bayGio() - t) / 1000).toFixed(1)} s`);
+    }
+
+    if (cheDo === 'luong') {
+      const gui = await chayLuong(ten, dsCh, batDau);
+      gui.ket_thuc = new Date().toISOString();
+      KET_QUA_CUOI = gui;
+      veBangLuong(gui);
+      trangThai('Đang gửi kết quả về máy chủ…');
+      const rs = await fetch(api('/api/ket-qua-luong'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(gui) });
+      if (!rs.ok) throw new Error('Máy chủ không nhận kết quả (' + rs.status + ')');
+      const tl = await rs.json();
+      $('ketquamay').innerHTML = tl.html;
+      trangThai('Xong. Kết quả đã lưu trên máy chủ: ' + tl.tep);
+      return;
+    }
+
+    const viec = [];
+    if (cheDo === 'day_du') for (const k of BT.kho) viec.push({ loai: 'kho', url: k.url, nhom: k.nhom });
+    // stt = vị trí trong manifest, như danh-gia.py: bỏ LAM_NONG ảnh đầu khỏi số đo độ trễ.
+    BT.anh_thu.forEach((a) => viec.push({ loai: 'thu', url: a.url, id: a.id, stt: a.stt }));
+    $('tiendo').max = viec.length; $('tiendo').value = 0;
+
+    // Làm nóng: vài lượt mỗi cấu hình trên ảnh đầu tiên, không tính giờ.
+    trangThai('Làm nóng…');
+    const anhNong = await docAnh(viec[0].url);
+    const padNong = donVien(anhNong, Math.trunc(Math.max(anhNong.w, anhNong.h) * 0.5));
+    for (const ch of dsCh) for (let i = 0; i < 3; i++) await motAnh(padNong, ch);
+
+    const kq = Object.fromEntries(dsCh.map((c) => [c.ten, { kho: [], lat: [], du_doan: [], khong_thay_mat: 0 }]));
+    let ke = docAnh(viec[0].url);
+    const tBatDau = bayGio();
+    for (let n = 0; n < viec.length; n++) {
+      const v = viec[n];
+      const img = await ke;
+      ke = n + 1 < viec.length ? docAnh(viec[n + 1].url) : null;     // tải trước ảnh kế tiếp
+      const pad = donVien(img, Math.trunc(Math.max(img.w, img.h) * 0.5));
+      // Xoay vòng thứ tự cấu hình theo từng ảnh: máy nóng lên dần thì cấu hình nào
+      // cũng chịu như nhau, không cấu hình nào luôn chạy sau cùng.
+      for (let j = 0; j < dsCh.length; j++) {
+        const ch = dsCh[(n + j) % dsCh.length], r = kq[ch.ten];
+        const { e, msDo, msNd } = await motAnh(pad, ch);
+        if (v.loai === 'kho') { if (e) r.kho.push([v.nhom, e]); continue; }
+        if (v.stt >= BT.lam_nong) r.lat.push([v.id, +msDo.toFixed(3), +msNd.toFixed(3)]);
+        if (!e) r.khong_thay_mat++;
+        r.du_doan.push([v.id, e]);
+      }
+      demHeap();
+      if (n % 5 === 0 || n === viec.length - 1) {
+        $('tiendo').value = n + 1;
+        const conLai = (bayGio() - tBatDau) / (n + 1) * (viec.length - n - 1) / 1000;
+        trangThai(`${v.loai === 'kho' ? 'Dựng kho' : 'Ảnh thử'} ${n + 1}/${viec.length} · còn khoảng ${Math.ceil(conLai / 60)} phút`);
+      }
+    }
+
+    // Nhận diện (chỉ ở chế độ đầy đủ) — chỉ gửi mã nhóm ẩn danh và điểm, KHÔNG gửi vector.
+    const gui = { thiet_bi: thongTinMay(ten), che_do: cheDo, bat_dau: batDau, ket_thuc: new Date().toISOString(), cau_hinh: [] };
+    for (const ch of dsCh) {
+      const r = kq[ch.ten];
+      let du_doan = null, kho_co = null;
+      if (cheDo === 'day_du') {
+        const tam = dungTam(r.kho);
+        kho_co = tam.map((x) => x[0]);
+        du_doan = r.du_doan.map(([id, e]) => {
+          if (!e) return [id, null, null];
+          const [ai, diem] = soKhop(tam, e);
+          return [id, ai, +diem.toFixed(4)];
+        });
+      }
+      gui.cau_hinh.push({ ten: ch.ten, lat: r.lat, du_doan, kho_co, khong_thay_mat: r.khong_thay_mat,
+                          heap_dinh_mb: heapDinh ? +(heapDinh / 1e6).toFixed(1) : null });
+    }
+    KET_QUA_CUOI = gui;
+    veBangMay(gui);
+    trangThai('Đang gửi kết quả về máy chủ…');
+    const rs = await fetch(api('/api/ket-qua'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(gui) });
+    if (!rs.ok) throw new Error('Máy chủ không nhận kết quả (' + rs.status + ')');
+    const tl = await rs.json();
+    $('ketquamay').innerHTML = tl.html;
+    trangThai('Xong. Kết quả đã lưu trên máy chủ: ' + tl.tep);
+  } catch (e) {
+    trangThai('Lỗi: ' + e.message);
+    nhatKy(String(e && e.stack || e));
+  } finally {
+    $('batdau').disabled = false;
+    if (khoaMan) try { await khoaMan.release(); } catch (e) { /* bỏ qua */ }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Chế độ luồng: mỗi khung đi qua đúng các bước máy AI làm với khung camera —
+// dò mặt trên cả khung (không độn viền), rồi căn chỉnh + tính đặc trưng cho MỌI mặt.
+// ---------------------------------------------------------------------------
+
+const MAT_SAU_MS = 3000;       // không có khung mới quá 3 s thì coi là mất kết nối
+const LOI_LIEN_TIEP = 3;       // hoặc 3 lần tải lỗi liên tiếp
+const HET_GIO_TAI_MS = 1500;   // một lần xin khung chờ tối đa 1,5 s
+const QUY_TAC_MAT = `không có khung mới quá ${MAT_SAU_MS / 1000} s hoặc ${LOI_LIEN_TIEP} lần tải lỗi liên tiếp (mỗi lần chờ tối đa ${HET_GIO_TAI_MS / 1000} s)`;
+const ngu = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function motKhung(img, ch) {
+  const det = PHIEN[ch.det], rec = PHIEN[ch.rec], S = ch.det_size;
+  const t0 = bayGio();
+  const { blob, scale } = blobDo(img, S);
+  const kq = await det.run({ [det.inputNames[0]]: new ort.Tensor('float32', blob, [1, 3, S, S]) });
+  const ds = giaiMa(det.outputNames.map((n) => kq[n].data), S, scale);
+  const t1 = bayGio();
+  const K = 112 * 112, b = new Float32Array(3 * K);
+  for (const g of ds) {
+    const M = maTranCanChinh(g.kps);
+    if (!M) continue;
+    const chip = canChinh(img, M, 112);
+    for (let i = 0; i < K; i++) {
+      b[i] = (chip[i * 3] - 127.5) / 127.5; b[K + i] = (chip[i * 3 + 1] - 127.5) / 127.5; b[2 * K + i] = (chip[i * 3 + 2] - 127.5) / 127.5;
+    }
+    await rec.run({ [rec.inputNames[0]]: new ort.Tensor('float32', b, [1, 3, 112, 112]) });
+  }
+  return { ms: bayGio() - t0, msDo: t1 - t0, soMat: ds.length };
+}
+
+async function layKhung(sau, hetGio) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), hetGio);
+  try {
+    const r = await fetch(api('/api/khung?sau=' + sau), { signal: ac.signal, cache: 'no-store' });
+    if (!r.ok) return { loi: 'http ' + r.status };
+    const idx = +r.headers.get('X-Khung');
+    const img = await giaiMaAnh(await r.blob());
+    return { idx, img };
+  } catch (e) {
+    return { loi: e && e.name === 'AbortError' ? 'hết giờ' : 'mạng' };
+  } finally { clearTimeout(tm); }
+}
+
+// Lệch giờ máy chủ so với performance.now() của máy này, như NTP: lấy lần có vòng nhanh nhất.
+async function doLechGio() {
+  let tot = null;
+  for (let i = 0; i < 8; i++) {
+    const a = bayGio();
+    const r = await fetch(api('/api/gio'), { cache: 'no-store' });
+    const t = (await r.json()).t, c = bayGio();
+    if (!tot || c - a < tot.rtt_ms) tot = { lech_ms: t - (a + c) / 2, rtt_ms: c - a };
+  }
+  return tot;
+}
+
+async function doFps(ch, giay, ghi) {
+  let sau = -1;
+  for (let i = 0; i < 3; i++) { const k = await layKhung(sau, 5000); if (k.img) { sau = k.idx; await motKhung(k.img, ch); } }
+  const xl = [], cho = []; let mat = 0, loi = 0;
+  const t0 = bayGio();
+  let ke = layKhung(sau, 5000);
+  while (bayGio() - t0 < giay * 1000) {
+    const a = bayGio(); const k = await ke; cho.push(+(bayGio() - a).toFixed(2));
+    if (!k.img) { loi++; ke = layKhung(sau, 5000); continue; }
+    sau = k.idx;
+    ke = layKhung(sau, 5000);                          // tải khung kế tiếp trong lúc xử lý khung này
+    const r = await motKhung(k.img, ch);
+    xl.push(+r.ms.toFixed(2)); mat += r.soMat; demHeap();
+    if (xl.length % 10 === 0) ghi(`${ch.mo_ta}: ${xl.length} khung, ${(xl.length / ((bayGio() - t0) / 1000)).toFixed(1)} khung/giây`);
+  }
+  await ke;
+  return { ten: ch.ten, giay: (bayGio() - t0) / 1000, xu_ly_ms: xl, cho_ms: cho, mat_tb: xl.length ? mat / xl.length : 0, loi,
+           heap_dinh_mb: heapDinh ? +(heapDinh / 1e6).toFixed(1) : null };
+}
+
+// Chạy vòng xử lý như với camera; cắt giả lập theo lịch (hoặc chờ người rút camera thật).
+// Trả về các lần mất mà máy này phát hiện, chưa ghép với mốc của máy chủ.
+async function theoDoi(ch, tongGiay, lichCat, ghi) {
+  let sau = -1, cuoiMoi = bayGio(), loiLT = 0, loiTrongMat = 0, dangMat = null;
+  const lan = [], t0 = bayGio(); let iCat = 0, chayTiep = true;
+  while (bayGio() - t0 < tongGiay * 1000) {
+    if (iCat < lichCat.length && bayGio() - t0 >= lichCat[iCat].sau_giay * 1000) {
+      const c = lichCat[iCat++];
+      await fetch(api('/api/cat'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kieu: c.kieu, giay: c.giay }) });
+      ghi(`cắt giả lập: ${c.kieu} ${c.giay} s`);
+    }
+    let k;
+    try { k = await layKhung(sau, HET_GIO_TAI_MS); } catch (e) { chayTiep = false; k = { loi: String(e) }; }
+    if (k.img && k.idx !== sau) {
+      sau = k.idx;
+      try { await motKhung(k.img, ch); } catch (e) { chayTiep = false; }
+      cuoiMoi = bayGio(); loiLT = 0;
+      if (dangMat) { dangMat.phuc_hoi = cuoiMoi; dangMat.loi_tai = loiTrongMat; lan.push(dangMat); ghi(`có hình lại sau ${((cuoiMoi - dangMat.phat_hien) / 1000).toFixed(1)} s kể từ lúc phát hiện`); dangMat = null; }
+    } else if (k.loi) {
+      loiLT++; if (dangMat) loiTrongMat++;
+      if (k.loi.startsWith('http')) await ngu(300);
+    }
+    if (!dangMat && (bayGio() - cuoiMoi > MAT_SAU_MS || loiLT >= LOI_LIEN_TIEP)) {
+      dangMat = { phat_hien: bayGio() }; loiTrongMat = loiLT; ghi('phát hiện mất kết nối');
+    }
+  }
+  if (dangMat) { dangMat.phuc_hoi = null; dangMat.loi_tai = loiTrongMat; lan.push(dangMat); }
+  return { lan, chayTiep };
+}
+
+async function chayLuong(ten, dsCh, batDau) {
+  const giayFps = Math.max(10, +$('giayfps').value || 60);
+  const kieuMat = document.querySelector('input[name=matkn]:checked').value;
+  const giayMat = Math.max(5, Math.min(120, +$('giaymat').value || 20));
+  if (kieuMat === 'that' && BT.luong.nguon !== 'camera') throw new Error('Máy chủ đang phát video, không phải camera thật: chạy lại máy chủ với --nguon camera.');
+  trangThai('Đo lệch giờ với máy chủ…');
+  const lech = await doLechGio();
+  nhatKy(`đồng bộ giờ với máy chủ: vòng nhanh nhất ${lech.rtt_ms.toFixed(0)} ms (sai số ±${(lech.rtt_ms / 2).toFixed(0)} ms)`);
+  const soViec = dsCh.length * (1 + (kieuMat === 'khong' ? 0 : 1));
+  $('tiendo').max = soViec; $('tiendo').value = 0;
+  const gui = { thiet_bi: thongTinMay(ten), che_do: 'luong', bat_dau: batDau, lech_gio: lech, quy_tac_mat: QUY_TAC_MAT,
+                cau_hinh: [], mat_ket_noi: [] };
+  for (const ch of dsCh) {
+    trangThai(`Đo FPS: ${ch.mo_ta} (${giayFps} s)…`);
+    const r = await doFps(ch, giayFps, trangThai);
+    nhatKy(`${ch.mo_ta}: ${r.xu_ly_ms.length} khung trong ${r.giay.toFixed(1)} s = ${(r.xu_ly_ms.length / r.giay).toFixed(2)} khung/giây`);
+    gui.cau_hinh.push(r); $('tiendo').value++;
+  }
+  if (kieuMat !== 'khong') {
+    for (const ch of dsCh) {
+      const lich = kieuMat === 'gia_lap'
+        ? [{ sau_giay: 5, kieu: 'dong', giay: giayMat }, { sau_giay: 5 + giayMat + 12, kieu: 'treo', giay: giayMat }] : [];
+      const tong = kieuMat === 'gia_lap' ? 5 + 2 * (giayMat + 12) : giayMat;
+      trangThai(`Thử mất kết nối: ${ch.mo_ta} (${Math.round(tong)} s)…`);
+      const tBD = bayGio();
+      const { lan, chayTiep } = await theoDoi(ch, tong, lich, (s) => nhatKy(`${ch.mo_ta}: ${s}`));
+      // Ghép mỗi lần mất của máy chủ với lần phát hiện đầu tiên sau nó (đổi giờ máy chủ về giờ máy này).
+      const sk = (await (await fetch(api('/api/su-kien'), { cache: 'no-store' })).json())
+        .map((e) => ({ ...e, tp: e.t - lech.lech_ms })).filter((e) => e.tp >= tBD - 1000);
+      const mats = sk.filter((e) => e.loai === 'mat');
+      mats.forEach((m, i) => {
+        const coLai = sk.find((e) => e.loai === 'co_lai' && e.tp >= m.tp);
+        const pd = lan.find((l) => l.phat_hien >= m.tp && (!mats[i + 1] || l.phat_hien < mats[i + 1].tp));
+        const kieu = m.ghi_chu.includes('treo') ? 'treo' : m.ghi_chu.includes('đóng') || m.ghi_chu.includes('dong') ? 'dong' : 'that';
+        gui.mat_ket_noi.push({
+          cau_hinh: ch.ten, kieu, ghi_chu: m.ghi_chu,
+          mat_ms: coLai ? +(coLai.tp - m.tp).toFixed(0) : null,
+          phat_hien_ms: pd ? +(pd.phat_hien - m.tp).toFixed(0) : null,
+          phuc_hoi_ms: pd && pd.phuc_hoi && coLai ? +(pd.phuc_hoi - coLai.tp).toFixed(0) : null,
+          loi_tai: pd ? pd.loi_tai : null, chay_tiep: chayTiep,
+        });
+      });
+      $('tiendo').value++;
+    }
+  }
+  return gui;
+}
+
+function veBangLuong(gui) {
+  let h = '<table><tr><th>Cấu hình</th><th>FPS</th><th>Xử lý p95 (ms)</th></tr>';
+  for (const c of gui.cau_hinh) {
+    const mt = BT.cau_hinh.find((x) => x.ten === c.ten).mo_ta;
+    h += `<tr><td>${mt}</td><td>${(c.xu_ly_ms.length / c.giay).toFixed(2)}</td><td>${phanVi(c.xu_ly_ms, 0.95).toFixed(1)}</td></tr>`;
+  }
+  $('ketqua').innerHTML = h + '</table>';
+  $('khungketqua').hidden = false;
+}
+
+function veBangMay(gui) {
+  const goc = gui.cau_hinh.find((c) => c.ten === 'goc');
+  const p95 = (c) => phanVi(c.lat.map((x) => x[1] + x[2]), 0.95);
+  const p50 = (c) => phanVi(c.lat.map((x) => x[1] + x[2]), 0.5);
+  let h = '<table><tr><th>Cấu hình</th><th>p50 (ms)</th><th>p95 (ms)</th><th>Ảnh/giây</th><th>p95 so với gốc</th></tr>';
+  for (const c of gui.cau_hinh) {
+    const mt = BT.cau_hinh.find((x) => x.ten === c.ten).mo_ta;
+    const d = goc && c !== goc ? (p95(c) - p95(goc)) / p95(goc) * 100 : null;
+    h += `<tr><td>${mt}</td><td>${p50(c).toFixed(1)}</td><td>${p95(c).toFixed(1)}</td><td>${(1000 / p50(c)).toFixed(1)}</td>`
+       + `<td class="${d === null ? '' : d <= -20 ? 'dat' : 'truot'}">${d === null ? '—' : (d > 0 ? '+' : '') + d.toFixed(1) + '%'}</td></tr>`;
+  }
+  $('ketqua').innerHTML = h + '</table>';
+  $('khungketqua').hidden = false;
+}
+
+function thongTinMay(ten) {
+  return {
+    ten, ua: navigator.userAgent, nhan_cpu: navigator.hardwareConcurrency || null,
+    ram_gb: navigator.deviceMemory || null, ort: ort.env.versions ? ort.env.versions.web || ort.env.versions.common : '1.20.1',
+    luong: ort.env.wasm.numThreads, cach_ly: self.crossOriginIsolated === true,
+    man_hinh: `${screen.width}x${screen.height}@${devicePixelRatio}`,
+  };
+}
+
+async function khoiDong() {
+  ort.env.wasm.wasmPaths = ORT_DIST;
+  // Mô hình khai sẵn cỡ đầu ra cho ảnh 640; chạy 320/480 thì ORT cảnh báo lệch cỡ ở
+  // mỗi lần chạy đầu — vô hại, chỉ làm rối nhật ký.
+  ort.env.logLevel = 'error';
+  // MỘT luồng: trang mở qua http trong mạng LAN không được cách ly cross-origin nên
+  // trình duyệt không cho đa luồng; ép 1 luồng ở mọi nơi để số đo luôn cùng điều kiện.
+  ort.env.wasm.numThreads = 1;
+  try {
+    const r = await fetch(api('/api/bo-thu'));
+    if (r.status === 403) throw new Error('Sai hoặc thiếu mã truy cập (?t=...). Mở đúng đường dẫn máy chủ in ra.');
+    if (!r.ok) throw new Error('Máy chủ trả về ' + r.status);
+    BT = await r.json();
+  } catch (e) { trangThai('Lỗi: ' + e.message); return; }
+  $('dscauhinh').innerHTML = BT.cau_hinh.map((c) =>
+    `<label class="lua"><input type="checkbox" name="ch" value="${c.ten}" ${c.mac_dinh ? 'checked' : ''} ${c.ten === 'goc' ? 'disabled' : ''}>`
+    + `<span>${c.mo_ta}<small>${c.ten === 'goc' ? 'Mốc so sánh — luôn chạy' : c.ghi_chu || ''}</small></span></label>`).join('');
+  if (!BT.luong) {
+    $('chedoluong').disabled = true;
+    $('motaluong').textContent = 'Máy chủ đang chạy với --nguon khong: chế độ này tắt.';
+  } else {
+    $('motaluong').textContent = BT.luong.nguon === 'video'
+      ? `Máy chủ phát ${BT.luong.so_khung} khung video ${BT.luong.rong}×${BT.luong.cao} ghi tại Hub; máy này dò mặt và nhận diện trên từng khung. Mỗi cấu hình khoảng 1 phút FPS + 1–2 phút mất kết nối.`
+      : 'Máy chủ chuyển tiếp camera mạng thật; máy này dò mặt và nhận diện trên từng khung.';
+  }
+  document.querySelectorAll('input[name=chedo]').forEach((r) => r.addEventListener('change', () => {
+    $('theluong').hidden = document.querySelector('input[name=chedo]:checked').value !== 'luong';
+  }));
+  $('giaymat').addEventListener('input', () => { $('giaymattxt').textContent = $('giaymat').value || '20'; });
+  const tt = thongTinMay('');
+  $('thietbi').textContent = `ONNX Runtime Web ${tt.ort} · WASM ${tt.luong} luồng · ${tt.nhan_cpu || '?'} nhân · `
+    + `bộ thử ${BT.anh_thu.length} ảnh, kho ${BT.kho.length} ảnh · ${tt.ua}`;
+  $('batdau').textContent = 'Bắt đầu đo'; $('batdau').disabled = false;
+  $('batdau').onclick = chay;
+  $('taive').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(KET_QUA_CUOI)], { type: 'application/json' }));
+    a.download = 'do-dien-thoai.json'; a.click();
+  };
+}
+
+if (typeof ort === 'undefined') trangThai('Không tải được ONNX Runtime Web từ cdn.jsdelivr.net — điện thoại cần có Internet.');
+else khoiDong();
+</script>
+</body>
+</html>

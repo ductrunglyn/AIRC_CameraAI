@@ -1,0 +1,69 @@
+name: Kiểm thử
+
+# Chạy những bài KHÔNG cần dịch vụ đang sống. Bài hợp đồng API cần backend, Mongo
+# và Redis nên để chạy trên máy vận hành bằng ./scripts/test.sh — dựng cả cụm
+# trong CI chỉ để chạy 5 bài là không đáng ở quy mô hiện tại.
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  frontend-deps:
+    name: Phụ thuộc frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Cài phụ thuộc frontend
+        working-directory: frontend
+        # Bỏ qua postinstall: nó tải trọng số face-api từ GitHub, chậm và có thể
+        # hỏng vì giới hạn tần suất. Bài kiểm tra trọng số vì thế bỏ qua trên CI.
+        run: npm ci --ignore-scripts
+
+      - name: Kiểm tra chỉ có một bản tfjs-core
+        run: node --test tests/frontend-deps.test.js
+        env:
+          CI: 'true'
+
+  typecheck:
+    name: Kiểm tra kiểu dữ liệu
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Backend
+        working-directory: backend
+        run: |
+          npm ci --ignore-scripts
+          npx tsc --noEmit -p tsconfig.json
+
+      - name: Frontend
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts
+          npx tsc --noEmit
+
+  python:
+    name: Luồng quay và thiết bị
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cài gói tối thiểu
+        # Chỉ cài phần cần cho bài phát hiện chuyển động. Bộ đầy đủ có torch và
+        # tensorflow, nặng vài GB và không cần cho nhóm bài này.
+        run: pip install numpy opencv-python-headless
+
+      - name: Kiểm thử phát hiện chuyển động
+        run: python -m unittest tests.test_recording.TestMotionDetector -v
