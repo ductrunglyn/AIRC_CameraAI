@@ -11,6 +11,9 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# Tên quản trị viên giả cho bài kiểm thử — đặt TRƯỚC khi nạp mã, không dùng tên trong modules/.env.
+os.environ["ENROLL_ADMIN_NAMES"] = "Nguyen Van Trung"
+
 from modules.enroll import devices, pose  # noqa: E402
 
 

@@ -24,16 +24,12 @@ export type DemoSeveritySeries = { level: number; data: DemoPoint[] };
 
 export const DEMO_DATA_ENABLED = process.env.NEXT_PUBLIC_DEMO_DATA === 'true';
 
-/* Tên lấy theo danh sách người thật đang có trong DB, để biểu đồ demo trông
-   nhất quán với phần còn lại của hệ thống. */
-const DEMO_PEOPLE: { name: string; weight: number }[] = [
-    { name: 'Dinh Van Binh', weight: 1.0 },
-    { name: 'Nguyen Van Trung', weight: 0.9 },
-    { name: 'Pham Van Son', weight: 0.75 },
-    { name: 'Ho Van Tam', weight: 0.6 },
-    { name: 'Duong Van Tu', weight: 0.5 },
-    { name: 'Unknown', weight: 0.35 }
-];
+/* Tên người trong biểu đồ demo. Muốn dùng tên của đơn vị mình thì khai trong
+   frontend/.env: NEXT_PUBLIC_DEMO_PEOPLE="Ten Mot,Ten Hai" — không ghi tên người
+   thật vào mã, vì kho mã này công khai. */
+const TEN_DEMO = (process.env.NEXT_PUBLIC_DEMO_PEOPLE || 'Dinh Van Binh,Nguyen Van Trung,Pham Van Son,Ho Van Tam,Duong Van Tu').split(',').map((t) => t.trim()).filter(Boolean);
+const TRONG_SO = [1.0, 0.9, 0.75, 0.6, 0.5];
+const DEMO_PEOPLE: { name: string; weight: number }[] = [...TEN_DEMO.map((name, i) => ({ name, weight: TRONG_SO[i] ?? 0.45 })), { name: 'Unknown', weight: 0.35 }];
 
 /* Mức độ nghiêm trọng: đa số là nhẹ, Critical hiếm — nhưng vẫn đủ để hai mức
    High/Critical không tròn xuống 0, nếu không ô "Cảnh báo Cao/Nghiêm trọng"

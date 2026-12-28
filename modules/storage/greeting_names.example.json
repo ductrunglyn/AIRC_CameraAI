@@ -1,0 +1,15 @@
+{
+  "_comment": [
+    "Chép tệp này thành greeting_names.json rồi khai tên người của đơn vị bạn.",
+    "greeting_names.json chứa tên người thật nên nằm ngoài git.",
+    "Khoá = full_name trong CSDL (không dấu). Giá trị là tên có dấu để đọc, hoặc object:",
+    "  display: tên có dấu | honorific: ép xưng hô, vd \"thầy\" | lang: \"vi\"/\"en\"",
+    "Sửa xong gọi POST /api/cameras/greetings/reload là áp dụng ngay."
+  ],
+  "Nguyen Van A": "Nguyễn Văn A",
+  "Tran Thi B": {
+    "display": "Trần Thị B",
+    "honorific": "cô",
+    "lang": "vi"
+  }
+}

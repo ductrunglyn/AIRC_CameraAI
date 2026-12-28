@@ -33,11 +33,12 @@ from modules.enroll import devices, gesture, history, pose, prompts, voice
 #
 # Đây là chỗ tạm: quyền hạn đúng ra phải đọc từ vai trò của TÀI KHOẢN, nhưng bảng
 # "người" và bảng "tài khoản" hiện không có trường nào nối với nhau. Khai bằng tên
-# ở đây là bước đi được ngay và sửa được bằng cấu hình; khi nào thêm liên kết
+# (ENROLL_ADMIN_NAMES trong modules/.env, cách nhau dấu phẩy; để trống thì không ai mở
+# được phiên ghi danh tự động) là bước đi được ngay và sửa được bằng cấu hình; khi nào thêm liên kết
 # người ↔ tài khoản thì thay chỗ này bằng phép tra vai trò.
 ADMIN_NAMES = [
     n.strip().lower()
-    for n in os.environ.get("ENROLL_ADMIN_NAMES", "Nguyen Van Trung").split(",")
+    for n in os.environ.get("ENROLL_ADMIN_NAMES", "").split(",")
     if n.strip()
 ]
 

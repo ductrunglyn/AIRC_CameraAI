@@ -441,6 +441,10 @@ greetings/
 # Trạng thái chạy: sổ tay vùng tĩnh học được từ camera, không phải mã nguồn.
 state/
 
-# Hình báo cáo KPI có khuôn mặt người thật và tên nhân sự — bàn giao qua kênh nội bộ,
-# không đưa lên GitHub (quyết định trong RA-SOAT-RELEASE.md, 28/12/2026).
-docs/KPI/Thang-12/hinh/
+
+# Kho mã này CÔNG KHAI: không đưa tên người thật, hồ sơ và báo cáo nội bộ lên.
+modules/storage/greeting_names.json
+docs/KPI/
+/OPERATIONS.md
+/REBUILD_FRONTEND.md
+/scripts/kpi/hinh-bao-cao/
