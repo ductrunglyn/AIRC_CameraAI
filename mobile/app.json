@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "AI Camera",
+    "slug": "ai-camera",
+    "scheme": "aicamera",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.airc.aicamera",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Ứng dụng kết nối tới máy chủ đo và hệ thống AI Camera trong mạng nội bộ.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true,
+          "NSAllowsArbitraryLoads": true
+        },
+        "NSCameraUsageDescription": "App dò và nhận diện khuôn mặt ngay trên máy. Hình không được gửi đi đâu."
+      }
+    },
+    "android": {
+      "package": "com.airc.aicamera",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "onnxruntime-react-native",
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      "expo-router",
+      "expo-font",
+      "expo-image",
+      "expo-asset",
+      "expo-video"
+    ]
+  }
+}

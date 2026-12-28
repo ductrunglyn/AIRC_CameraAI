@@ -1,0 +1,28 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'vn.airc.khunghinh'
+version = '0.1.0'
+
+android {
+  namespace "vn.airc.khunghinh"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+dependencies {
+  // Cùng bản media3 với expo-video để không kéo hai bản ExoPlayer vào app.
+  def media3 = "1.9.1"
+  implementation "androidx.media3:media3-exoplayer:${media3}"
+  implementation "androidx.media3:media3-exoplayer-rtsp:${media3}"
+
+  def camerax = "1.4.2"
+  implementation "androidx.camera:camera-core:${camerax}"
+  implementation "androidx.camera:camera-camera2:${camerax}"
+  implementation "androidx.camera:camera-lifecycle:${camerax}"
+  implementation "androidx.camera:camera-view:${camerax}"
+}
