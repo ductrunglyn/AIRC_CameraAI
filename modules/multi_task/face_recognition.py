@@ -6,10 +6,41 @@ import collections
 from ..multi_task import config
 import time
 
+from modules import TF_USE_METAL
+
+# Ẩn GPU khỏi TensorFlow — CÓ CHỦ ĐÍCH, không phải quên bật.
+#
+# Gói tensorflow-metal đã cài nên TF tự đẩy FaceNet sang GPU của chip M3. Nghe thì
+# hợp lý, nhưng đo thực tế trên máy rảnh lại NGƯỢC: 69,4 ms mỗi khuôn mặt trên
+# Metal so với 20,4 ms trên CPU — GPU chậm hơn 3,4 lần. Lý do là dữ liệu quá nhỏ
+# (một ảnh 160x160, lô 1): chi phí chuyển dữ liệu sang GPU và khởi động kernel lớn
+# hơn chính phép tích chập. Con số "74 ms mỗi khuôn mặt" ghi nhận trước đây chính
+# là số đã bị Metal làm chậm.
+#
+# PHẢI gọi trước khi tạo Session, sau đó TF không đổi được nữa. Đặt TF_USE_METAL=true
+# để bật lại mà đối chiếu.
+if not TF_USE_METAL:
+    try:
+        tf.config.set_visible_devices([], "GPU")
+    except Exception as e:  # TF chưa khởi tạo xong, hoặc bản không có GPU
+        print(f"⚠️ Không ẩn được GPU khỏi TensorFlow: {e}")
+
 # Khởi tạo mô hình nhận diện khuôn mặt
 tf.compat.v1.disable_eager_execution()  # Tắt chế độ thực thi ngay lập tức nếu bạn đang sử dụng TF 2.x
 gpu_options = tf.compat.v1.GPUOptions(per_process_gpu_memory_fraction=0.8)
-sess = tf.compat.v1.Session(config=tf.compat.v1.ConfigProto(gpu_options=gpu_options, log_device_placement=False))
+
+# Số nhân CPU dành cho FaceNet. Phải nằm trong ConfigProto lúc tạo Session — đặt
+# sau khi Session đã chạy thì TF bỏ qua. Xem modules/__init__.py để biết vì sao.
+from modules import AI_NUM_THREADS
+
+_session_config = tf.compat.v1.ConfigProto(gpu_options=gpu_options, log_device_placement=False)
+if AI_NUM_THREADS:
+    _session_config.intra_op_parallelism_threads = AI_NUM_THREADS
+    # inter_op là số phép toán ĐỘC LẬP chạy song song. Đồ thị FaceNet gần như
+    # tuần tự nên 2 là đủ; để bằng intra_op thì hai bể cộng lại vẫn ăn hết máy.
+    _session_config.inter_op_parallelism_threads = max(1, AI_NUM_THREADS // 2)
+
+sess = tf.compat.v1.Session(config=_session_config)
 
 facenet.load_model(config.FACENET_MODEL_PATH)
 

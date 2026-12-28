@@ -39,6 +39,17 @@ INPUT_IMAGE_SIZE = 150
 SIZE_VIDEO_CAPTURE_WEIGHT = 900
 SIZE_VIDEO_CAPTURE_HEIGH = 700
 
+# PHÂN TÍCH HÀNH VI ĐÃ DỪNG — KHÔNG được tự khôi phục (KPI 2, 11/2026: phạm vi được
+# duyệt chỉ gồm multi-camera, phát hiện hiện diện và nhận diện theo nhu cầu).
+#
+# Khoá ở MÃ NGUỒN chứ không ở .env: bật lại phải sửa dòng này, và việc sửa đó nằm
+# trong lịch sử phiên bản để người phụ trách thấy được. Khi khoá:
+#   - không nạp mô hình LSTM hành vi, không dựng MediaPipe Pose (bớt RAM)
+#   - POST /features của máy AI và POST /api/cameras/ai-features từ chối action=true (403)
+#   - giao diện không còn công tắc "Action Recognition"
+#   - mọi khung hình chạy với run_action=False dù công tắc có bị đặt sai cách nào
+PHAN_TICH_HANH_VI_DA_DUNG = True
+
 # Cấu hình nhãn và các thông số
 LABELS_ACTION = {
     0: "JUMPING",

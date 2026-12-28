@@ -28,6 +28,11 @@ def assign_unknown_ids(frame_data_sequence, iou_threshold=0.5):
         current_frame_output = []
         
         image = frame["image"]
+        # Khung SẠCH (chưa vẽ khung/tên đè lên) đi kèm để phần lưu lịch sử cắt mặt.
+        # Bản trước dựng lại dict đầu ra chỉ với "image" và "person_infos", nên khoá
+        # này bị vứt âm thầm: person_data lùi về dùng ảnh đã vẽ, và mọi ảnh mặt cắt
+        # ra đều dính đường viền lẫn dòng chữ tên vắt ngang.
+        clean = frame.get("clean", image)
         person_infos = frame["person_infos"]
         if isinstance(person_infos, dict):
             person_infos = [person_infos]
@@ -53,6 +58,6 @@ def assign_unknown_ids(frame_data_sequence, iou_threshold=0.5):
             entry["name"] = matched_id
             current_frame_output.append(entry)
 
-        output.append({"image": image, "person_infos": current_frame_output})
+        output.append({"image": image, "clean": clean, "person_infos": current_frame_output})
 
     return output

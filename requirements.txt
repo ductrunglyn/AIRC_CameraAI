@@ -1,19 +1,22 @@
+# Thư viện Core AI / Computer Vision tối ưu cho Apple Silicon
 ultralytics==8.3.158
-tensorflow==2.15.0
 scikit-learn==1.5.1
 mediapipe==0.10.21
 pytorch_lightning==2.4.0
 opencv-python==4.11.0.86
 
+# Backend Web & Database
 python-dotenv==1.0.1
 uvicorn==0.34.3
 fastapi==0.115.13
 redis==6.2.0
 cloudinary==1.44.1
 
---extra-index-url https://download.pytorch.org/whl/cu118
-torch==2.3.1+cu118
-torchvision==0.18.1+cu118
-torchaudio==2.3.1+cu118
+# Thư viện học sâu (Tự động nhận diện GPU MPS trên Mac)
+torch==2.3.1
+torchvision==0.18.1
+torchaudio==2.3.1
 
-#CUDA: pip install torch torchvision torchaudio --extra-index-url https://download.pytorch.org/whl/cu118
+# Riêng TensorFlow trên Mac ARM64 cần gói hỗ trợ tăng tốc GPU này:
+tensorflow==2.15.0
+tensorflow-metal==1.1.0
