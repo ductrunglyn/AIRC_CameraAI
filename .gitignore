@@ -5,6 +5,8 @@ __pycache__
 *.mp4
 videos/
 Models/
+# macOS không phân biệt hoa/thường: luật trên loại nhầm cả mã nguồn backend/src/models/.
+!backend/src/models/
 *.pt
 *.rar
 *.yaml
@@ -448,3 +450,7 @@ docs/KPI/
 /OPERATIONS.md
 /REBUILD_FRONTEND.md
 /scripts/kpi/hinh-bao-cao/
+
+# CI cài đúng phiên bản bằng `npm ci` nên cần tệp khoá.
+!backend/package-lock.json
+!frontend/package-lock.json
