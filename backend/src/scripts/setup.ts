@@ -642,7 +642,7 @@ const addPerson = async () => {
         },
         {
             person_code: "PER001",
-            full_name: "Tong Cong Binh",
+            full_name: "Dinh Van Binh",
             birth_date: new Date("2003-01-01"),
             gender: Gender.MALE,   
             position_id: positionIds[5],
@@ -653,7 +653,7 @@ const addPerson = async () => {
         },
         {
             person_code: "PER002",
-            full_name: "Hoang Duc Trung",
+            full_name: "Nguyen Van Trung",
             birth_date: new Date("2002-01-01"),
             gender: Gender.MALE,
             position_id: positionIds[3],
@@ -664,7 +664,7 @@ const addPerson = async () => {
             },
         {
             person_code: "PER003",
-            full_name: "Le Hoang Son",
+            full_name: "Pham Van Son",
             birth_date: new Date("1984-01-01"),
             gender: Gender.MALE,
             position_id: positionIds[2],
