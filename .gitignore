@@ -17,6 +17,8 @@ env.config.json
 # MongoDB backups — chứa dữ liệu người dùng thật (password hash, thông tin cá nhân)
 Database/
 **/.env.bak
+# Bản sao lưu .env có hậu tố thời gian (vd. frontend/.env.bak-20260815_144504) — chứa bí mật thật
+**/.env.bak*
 
 
 # Created by https://www.toptal.com/developers/gitignore/api/visualstudio
@@ -433,3 +435,12 @@ db/sessions/
 terminals.cmd
 .nvmrc
 .venv/
+.tunnel/
+greetings/
+
+# Trạng thái chạy: sổ tay vùng tĩnh học được từ camera, không phải mã nguồn.
+state/
+
+# Hình báo cáo KPI có khuôn mặt người thật và tên nhân sự — bàn giao qua kênh nội bộ,
+# không đưa lên GitHub (quyết định trong RA-SOAT-RELEASE.md, 28/12/2026).
+docs/KPI/Thang-12/hinh/
