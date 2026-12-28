@@ -52,7 +52,7 @@ jobs:
           npx tsc --noEmit
 
   python:
-    name: Luồng quay và thiết bị
+    name: Nhận diện và rà soát người lạ
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -61,9 +61,10 @@ jobs:
           python-version: '3.11'
 
       - name: Cài gói tối thiểu
-        # Chỉ cài phần cần cho bài phát hiện chuyển động. Bộ đầy đủ có torch và
-        # tensorflow, nặng vài GB và không cần cho nhóm bài này.
-        run: pip install numpy opencv-python-headless
+        # Bộ đầy đủ có torch và mediapipe, nặng vài GB. Các bài cần chúng, cần mô hình
+        # hay camera thì chạy trên máy vận hành: scripts/kpi/chay-regression.py.
+        run: pip install numpy opencv-python-headless requests python-dotenv
 
-      - name: Kiểm thử phát hiện chuyển động
-        run: python -m unittest tests.test_recording.TestMotionDetector -v
+      - name: Kiểm thử không cần mô hình
+        working-directory: tests
+        run: python -m unittest -v test_appearance_rematch test_best_face test_stranger_split
