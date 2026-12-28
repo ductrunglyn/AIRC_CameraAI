@@ -42,7 +42,7 @@ export default function XemCamera() {
   const [cams, setCams] = useState<Camera[]>([]);
   const [chon, setChon] = useState<string | null>(null);
   const [kho, setKho] = useState<Kho | null>(null);
-  const [detSize, setDetSize] = useState<480 | 320>(480);
+  const [detSize, setDetSize] = useState<480 | 384>(480);
   const [matTruoc, setMatTruoc] = useState(false);
   const [rtsp, setRtsp] = useState(cd.rtsp);
   const [hienUrl, setHienUrl] = useState(false);
@@ -219,7 +219,7 @@ export default function XemCamera() {
         ) : null}
 
         <Lua tron chon={detSize === 480} tat={chay} onPress={() => setDetSize(480)} ten="Dò mặt 480 (như máy AI)" />
-        <Lua tron chon={detSize === 320} tat={chay} onPress={() => setDetSize(320)} ten="Dò mặt 320 (nhanh hơn, bỏ sót mặt nhỏ)" />
+        <Lua tron chon={detSize === 384} tat={chay} onPress={() => setDetSize(384)} ten="Dò mặt 384 (nhanh hơn, vẫn đủ cho mặt cỡ nhận diện)" />
         {chay
           ? <Nut ten="Dừng" phu onPress={() => { dangChay.current = false; }} />
           : <Nut ten="Bắt đầu nhận diện trên điện thoại" onPress={batDau} tat={nguon === 'he_thong' ? !chon : nguon === 'ip' ? !rtsp.trim() : !coQuyen} />}

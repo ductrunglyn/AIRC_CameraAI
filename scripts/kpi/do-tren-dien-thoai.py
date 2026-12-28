@@ -76,9 +76,12 @@ GIOI_HAN_GUI = 30 * 1024 * 1024
 # Hai cấu hình lượng tử hoá cả ArcFace để bỏ chọn vì đã trượt chất lượng (recall −3 đến −4 điểm).
 CAU_HINH = [
     ("goc", True, ""),
-    ("do320", True, "Ứng viên khi chạy trong trình duyệt (iMac, WASM: p95 −29%)"),
-    ("int8_do", False, "Trong trình duyệt INT8 chậm hơn FP32"),
-    ("int8_do_320", True, "Ứng viên cho ứng dụng gốc (iMac, ORT gốc: p95 −29%)"),
+    ("do384", True, "Giữ 99% mặt đủ cỡ nhận diện trên khung camera thật"),
+    ("int8k_do_384", True, "INT8 hiệu chỉnh lại bằng khung thật 28/12"),
+    ("int8k_do_320", False, "Mất gần hết mặt nhỏ hơn 50 px"),
+    ("do320", False, "Recall giảm 2,1 điểm với nhãn đã xác nhận; mất gần hết mặt nhỏ hơn 50 px"),
+    ("int8_do", False, "HỎNG: bỏ sót mặt trên khung camera thật"),
+    ("int8_do_320", False, "HỎNG: bỏ sót mặt trên khung camera thật"),
     ("int8", False, "Trượt chất lượng trên iMac"),
     ("int8_do320", False, "Trượt chất lượng trên iMac"),
 ]
@@ -352,6 +355,26 @@ def bang_md(ds, tb, che_do):
 # Chế độ luồng: FPS và mất kết nối
 # ---------------------------------------------------------------------------
 
+def la_may_ao(tb):
+    """Máy ảo Android tự khai trong tên máy (sdk_gphone…, emulator)."""
+    return any(k in str(tb.get("ua", "")).lower() for k in ("sdk_gphone", "emulator", "android sdk built for"))
+
+
+def danh_dau_may_ao(md, tb):
+    """Số đo trên máy ảo phải nhìn là biết: CPU là của máy tính, không phải điện thoại."""
+    if not la_may_ao(tb):
+        return md
+    md = md.replace("trên điện thoại —", "trên MÁY ẢO Android —", 1).replace("CÙNG điện thoại", "CÙNG máy ảo").replace(
+        "cùng điện thoại", "cùng máy ảo")
+    return md.replace("\n\n", "\n\n- **Máy ảo, không phải điện thoại:** CPU là CPU của máy tính chạy máy ảo. Chỉ dùng "
+                      "để so trước–sau trên cùng máy ảo.\n", 1)
+
+
+def ten_tep(gui, loai=""):
+    dau = "thu-mayao-android-" if la_may_ao(gui["thiet_bi"]) else "dien-thoai-"
+    return dau + loai + time.strftime("%Y%m%d-%H%M%S")
+
+
 def hop_le_luong(gui):
     if not isinstance(gui, dict) or not isinstance(gui.get("cau_hinh"), list) or not gui["cau_hinh"]:
         return False
@@ -587,10 +610,10 @@ class XuLy(BaseHTTPRequestHandler):
                 return self.send_error(400)
             gui["luong"] = NGUON.mo_ta() if NGUON else None
             ds = tom_luong(gui)
-            md = bang_md_luong(ds, gui)
+            md = danh_dau_may_ao(bang_md_luong(ds, gui), gui["thiet_bi"])
             thu_muc = os.path.join(B.THU_MUC, "ket-qua")
             os.makedirs(thu_muc, exist_ok=True)
-            tep = os.path.join(thu_muc, "dien-thoai-luong-" + time.strftime("%Y%m%d-%H%M%S"))
+            tep = os.path.join(thu_muc, ten_tep(gui, "luong-"))
             with open(tep + ".md", "w", encoding="utf-8") as f:
                 f.write(md)
             B.ghi_json(tep + ".json", {"thiet_bi": gui["thiet_bi"], "luong": gui["luong"], "ket_qua": ds,
@@ -604,10 +627,10 @@ class XuLy(BaseHTTPRequestHandler):
         if not hop_le(gui):
             return self.send_error(400)
         ds, _ = cham(gui)
-        md = bang_md(ds, gui["thiet_bi"], gui.get("che_do"))
+        md = danh_dau_may_ao(bang_md(ds, gui["thiet_bi"], gui.get("che_do")), gui["thiet_bi"])
         thu_muc = os.path.join(B.THU_MUC, "ket-qua")
         os.makedirs(thu_muc, exist_ok=True)
-        tep = os.path.join(thu_muc, "dien-thoai-" + time.strftime("%Y%m%d-%H%M%S"))
+        tep = os.path.join(thu_muc, ten_tep(gui))
         with open(tep + ".md", "w", encoding="utf-8") as f:
             f.write(md)
         B.ghi_json(tep + ".json", {"thiet_bi": gui["thiet_bi"], "che_do": gui.get("che_do"),

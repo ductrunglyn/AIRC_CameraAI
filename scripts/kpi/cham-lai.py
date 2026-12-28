@@ -30,7 +30,7 @@ def main():
     if gui.get("che_do") != "day_du":
         raise SystemExit("Chỉ chấm lại được kết quả chế độ Đầy đủ (có dự đoán từng ảnh).")
     ds, _ = DT.cham(gui)
-    md = DT.bang_md(ds, gui["thiet_bi"], gui.get("che_do"))
+    md = DT.danh_dau_may_ao(DT.bang_md(ds, gui["thiet_bi"], gui.get("che_do")), gui["thiet_bi"])
     md = md.replace("\n", f"\n- Chấm lại ngày {__import__('time').strftime('%d/%m/%Y %H:%M')} theo nhãn xác nhận "
                           f"trong state/bo_thu/nhan.json, từ dữ liệu thô của {os.path.basename(nguon)}.\n", 1)
     goc = nguon[:-5] if nguon.endswith(".json") else nguon

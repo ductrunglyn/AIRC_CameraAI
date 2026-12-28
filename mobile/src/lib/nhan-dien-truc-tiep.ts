@@ -37,13 +37,16 @@ export async function napMoHinhGoc(mt: MoiTruong): Promise<void> {
   await napMoHinh(MO_HINH_GOC.rec, () => bytesAsset(MO_HINH_GOC.rec), mt);
 }
 
-/** Ba cấu hình đo trên điện thoại, cùng tên với máy chủ đo (scripts/kpi/do-tren-dien-thoai.py)
+/** Dò 320 và INT8 bản cũ bị bỏ ngày 28/12/2026: trên khung camera thật, dò 320 mất gần hết
+ *  mặt nhỏ hơn 50 px, còn INT8 cũ (hiệu chỉnh bằng ảnh mặt cắt sẵn) không thấy mặt nào.
+ *
+ *  Ba cấu hình đo trên điện thoại, cùng tên với máy chủ đo (scripts/kpi/do-tren-dien-thoai.py)
  *  để số đo trực tiếp so được với số đo bằng bộ ảnh thử. Mô hình đều đóng sẵn trong app. */
 export type CauHinhMay = { ten: string; mo_ta: string; det: string; rec: string; det_size: number };
 export const CAU_HINH_MAY: CauHinhMay[] = [
   { ten: 'goc', mo_ta: 'Gốc: FP32, dò mặt 480', det: MO_HINH_GOC.det, rec: MO_HINH_GOC.rec, det_size: 480 },
-  { ten: 'do320', mo_ta: 'Giảm độ phân giải dò mặt 480 → 320', det: MO_HINH_GOC.det, rec: MO_HINH_GOC.rec, det_size: 320 },
-  { ten: 'int8_do_320', mo_ta: 'INT8 chỉ bộ dò + dò mặt 320, nhận diện FP32', det: DET_INT8, rec: MO_HINH_GOC.rec, det_size: 320 },
+  { ten: 'do384', mo_ta: 'Giảm độ phân giải dò mặt 480 → 384', det: MO_HINH_GOC.det, rec: MO_HINH_GOC.rec, det_size: 384 },
+  { ten: 'int8k_do_384', mo_ta: 'INT8 bộ dò (hiệu chỉnh khung thật) + dò mặt 384, nhận diện FP32', det: DET_INT8, rec: MO_HINH_GOC.rec, det_size: 384 },
 ];
 
 export async function napCauHinhMay(ch: CauHinhMay, mt: MoiTruong): Promise<void> {

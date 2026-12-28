@@ -12,10 +12,19 @@
 Dữ liệu hiệu chỉnh INT8 lấy từ ẢNH HUẤN LUYỆN của kho (state/bo_thu/kho/), KHÔNG
 lấy từ ảnh thử — hiệu chỉnh trên ảnh thử là học tủ, số đo chất lượng sẽ đẹp giả.
 
+  det_int8_khung.onnx            Bộ dò INT8 làm lại ngày 28/12/2026. Bản det_int8 hiệu
+                                 chỉnh chỉ bằng ảnh mặt CẮT SẴN (mặt to), nên trên khung
+                                 camera thật nó bỏ sót 100% số mặt đủ cỡ nhận diện — mà
+                                 bộ thử 363 ảnh cắt sẵn không hề cho thấy. Bản này hiệu
+                                 chỉnh bằng khung camera thật (lay-khung-that.py) cùng
+                                 ảnh cắt, và giữ các lớp đầu ra ở FP32.
+
 Cần thư viện `onnx`, có trong môi trường riêng state/venv-kpi (không cài vào môi
 trường đang chạy hệ thống):
     state/venv-kpi/bin/python scripts/kpi/toi-uu-mo-hinh.py
+    state/venv-kpi/bin/python scripts/kpi/toi-uu-mo-hinh.py --chi-khung   # chỉ det_int8_khung
 """
+import glob
 import os
 import sys
 
@@ -55,6 +64,30 @@ def blob_do(img):
     return cv2.dnn.blobFromImage(canvas, 1.0 / 128.0, (CO_DO, CO_DO), (127.5, 127.5, 127.5), swapRB=True)
 
 
+def blob_khung(img, co):
+    """Khung camera: đúng tiền xử lý của FaceDetector.detect, không độn viền."""
+    h, w = img.shape[:2]
+    nh, nw = (co, int(co * w / h)) if h / w > 1 else (int(co * h / w), co)
+    canvas = np.zeros((co, co, 3), np.uint8)
+    canvas[:nh, :nw] = cv2.resize(img, (nw, nh))
+    return cv2.dnn.blobFromImage(canvas, 1.0 / 128.0, (co, co), (127.5, 127.5, 127.5), swapRB=True)
+
+
+def lop_dau_ra(m):
+    """Tên các nút từ Conv cuối cùng tới đầu ra. Điểm mặt và toạ độ có dải giá trị rất
+    khác nhau giữa ba tầng; ép về 8 bit là mất hẳn điểm của mặt nhỏ."""
+    sinh = {o: n for n in m.graph.node for o in n.output}
+    bo, hang = set(), [o.name for o in m.graph.output]
+    while hang:
+        n = sinh.get(hang.pop())
+        if n is None or n.name in bo:
+            continue
+        bo.add(n.name)
+        if n.op_type != "Conv":
+            hang += list(n.input)
+    return sorted(bo)
+
+
 def blob_nhan_dien(may):
     for img in anh_kho():
         vien = int(max(img.shape[:2]) * 0.5)
@@ -78,7 +111,7 @@ class Doc:
         return next(self.ds, None)
 
 
-def luong_tu_int8(goc, dich, blobs):
+def luong_tu_int8(goc, dich, blobs, giu_dau_ra=False):
     import onnxruntime as ort
     from onnxruntime.quantization import CalibrationMethod, QuantFormat, QuantType, quantize_static
     from onnxruntime.quantization.shape_inference import quant_pre_process
@@ -102,7 +135,11 @@ def luong_tu_int8(goc, dich, blobs):
         print(f"  (bỏ bước tiền xử lý: {e})")
         nguon = op13
     ten_vao = ort.InferenceSession(nguon, providers=["CPUExecutionProvider"]).get_inputs()[0].name
-    quantize_static(nguon, dich, Doc(ten_vao, blobs), quant_format=QuantFormat.QDQ,
+    them = {}
+    if giu_dau_ra:
+        them = {"nodes_to_exclude": lop_dau_ra(onnx.load(nguon)), "op_types_to_quantize": ["Conv"]}
+        print(f"  giữ FP32 {len(them['nodes_to_exclude'])} nút đầu ra")
+    quantize_static(nguon, dich, Doc(ten_vao, blobs), quant_format=QuantFormat.QDQ, **them,
                     per_channel=True, weight_type=QuantType.QInt8, activation_type=QuantType.QUInt8,
                     calibrate_method=CalibrationMethod.MinMax)
     for f in (tam, op13):
@@ -120,6 +157,17 @@ def fp16(goc, dich):
 def main():
     os.makedirs(B.THU_MUC_MODEL, exist_ok=True)
     det, rec = B._model_goc()
+
+    print("INT8 bộ dò, hiệu chỉnh bằng khung camera thật…")
+    khung = sorted(glob.glob(os.path.join(B.THU_MUC, "khung_hieu_chinh", "*.jpg")))
+    if not khung:
+        raise SystemExit("Chưa có khung hiệu chỉnh. Chạy trước: scripts/kpi/lay-khung-that.py")
+    # Mỗi blob phải cùng cỡ để gộp thống kê; hiệu chỉnh ở 480 rồi dùng được ở cỡ khác.
+    luong_tu_int8(det, os.path.join(B.THU_MUC_MODEL, "det_int8_khung.onnx"),
+                  [blob_khung(cv2.imread(k), CO_DO) for k in khung] + [blob_do(i) for i in list(anh_kho())[::2]],
+                  giu_dau_ra=True)
+    if "--chi-khung" in sys.argv:
+        return
     may = B.BoMay(B.cau_hinh("goc"))
 
     print("INT8 bộ dò (SCRFD)…")

@@ -90,6 +90,16 @@ def cau_hinh(ten):
                     "mo_ta": "INT8 chỉ bộ dò, nhận diện FP32"},
         "int8_do_320": {"det": m("det_int8.onnx"), "rec": rec, "det_size": 320,
                         "mo_ta": "INT8 chỉ bộ dò + dò mặt 320, nhận diện FP32"},
+        # 28/12/2026: det_int8 cũ bỏ sót toàn bộ mặt trên khung camera thật (hiệu chỉnh
+        # chỉ bằng ảnh cắt sẵn); det_int8_khung hiệu chỉnh lại bằng khung thật.
+        "do384": {"det": det, "rec": rec, "det_size": 384,
+                  "mo_ta": "Giảm độ phân giải dò mặt 480 → 384"},
+        "int8k_do": {"det": m("det_int8_khung.onnx"), "rec": rec, "det_size": 480,
+                     "mo_ta": "INT8 bộ dò (hiệu chỉnh khung thật), dò mặt 480, nhận diện FP32"},
+        "int8k_do_384": {"det": m("det_int8_khung.onnx"), "rec": rec, "det_size": 384,
+                         "mo_ta": "INT8 bộ dò (hiệu chỉnh khung thật) + dò mặt 384, nhận diện FP32"},
+        "int8k_do_320": {"det": m("det_int8_khung.onnx"), "rec": rec, "det_size": 320,
+                         "mo_ta": "INT8 bộ dò (hiệu chỉnh khung thật) + dò mặt 320, nhận diện FP32"},
         "fp16": {"det": m("det_fp16.onnx"), "rec": m("rec_fp16.onnx"), "det_size": 480,
                  "mo_ta": "FP16 cả dò và nhận diện"},
     }

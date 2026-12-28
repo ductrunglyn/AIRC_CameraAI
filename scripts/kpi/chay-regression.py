@@ -173,6 +173,9 @@ CA = [
     dict(ma="R31", nhom="Bảo mật", ten="API khoá theo vai trò, không lộ mật khẩu camera",
          goc="11/12/2026: gần như mọi API mở cho người có link; /cameras/health lộ chuỗi kết nối camera",
          node=["tests/access-policy.test.js"]),
+    dict(ma="R32", nhom="Chất lượng", ten="Bộ dò tối ưu vẫn thấy mặt trên khung camera thật",
+         goc="28/12/2026: bộ dò INT8 hiệu chỉnh bằng ảnh cắt sẵn đạt bộ thử 363 ảnh nhưng thấy 0% mặt trên khung thật",
+         bo_sot=dict(cau_hinh=["do384", "int8k_do_384"], giu_lai=0.95)),
 ]
 
 
@@ -231,6 +234,21 @@ def chay_mat_ket_noi(nguong):
         and all(v is not None and v <= nguong["phuc_hoi_s"] for v in hoi) and nap == 0
     f = lambda xs: ", ".join("—" if v is None else f"{v:.1f}" for v in xs)  # noqa: E731
     return ok, f"{len(ds)} lần (đóng, treo): phát hiện {f(ph)} s; có hình lại {f(hoi)} s; nạp lại máy AI {nap}", ""
+
+
+def chay_bo_sot(nguong):
+    mau = os.path.join(GOC, "state", "bo_thu", "ket-qua", "bo-sot-khung-that-*.json")
+    truoc = set(glob.glob(mau))
+    r = subprocess.run([sys.executable, os.path.join(KPI, "bo-sot-khung-that.py"), "--cach", "4",
+                        "--cau-hinh", *nguong["cau_hinh"]], cwd=GOC, capture_output=True, text=True)
+    moi = sorted(set(glob.glob(mau)) - truoc)
+    if r.returncode or not moi:
+        return False, "không chạy được", (r.stderr or r.stdout)[-1500:]
+    d = json.load(open(moi[-1], encoding="utf-8"))["tu_50px"]
+    ti_le = {c: d[c] / max(1, d["goc"]) for c in nguong["cau_hinh"]}
+    ok = d["goc"] >= 20 and all(v >= nguong["giu_lai"] for v in ti_le.values())
+    return ok, (f"mặt rộng ≥ 50 px, gốc thấy {d['goc']}: "
+                + ", ".join(f"{c} giữ {v * 100:.0f}%" for c, v in ti_le.items()) + f" (cần ≥ {nguong['giu_lai'] * 100:.0f}%)"), ""
 
 
 def lay_json(url):
@@ -294,7 +312,7 @@ def main():
     t_dau = time.time()
 
     # Ca kiểm thử (unit, node) độc lập nhau — mỗi ca một tiến trình, dùng thư mục tạm
-    # riêng — nên chạy song song. Ca ĐO (R28–R30) vẫn chạy lần lượt sau đó: đo lúc máy
+    # riêng — nên chạy song song. Ca ĐO (R28–R30, R32) vẫn chạy lần lượt sau đó: đo lúc máy
     # đang bận kiểm thử thì số đo sai.
     def kiem_thu(c):
         t0 = time.time()
@@ -315,6 +333,8 @@ def main():
             t0 = time.time() - giay
         elif "chat_luong" in c:
             ok, ct, loi = chay_chat_luong(c["chat_luong"])
+        elif "bo_sot" in c:
+            ok, ct, loi = chay_bo_sot(c["bo_sot"])
         elif "mat_ket_noi" in c:
             ok, ct, loi = chay_mat_ket_noi(c["mat_ket_noi"])
         else:
@@ -360,6 +380,8 @@ def main():
             cach = ", ".join(f"`{n}`" for n in k["node"])
         elif "chat_luong" in k:
             cach = "`scripts/kpi/danh-gia.py --mot goc`: P/R giảm ≤ 1 điểm, gọi sai tên ≤ mốc + 2"
+        elif "bo_sot" in k:
+            cach = "`scripts/kpi/bo-sot-khung-that.py --cach 4`: giữ ≥ 95% số mặt đủ cỡ nhận diện so với cấu hình gốc"
         elif "mat_ket_noi" in k:
             cach = ("`scripts/kpi/thu-mat-ket-noi.py --lan 1 --mat 10 --bo-dai`: phát hiện ≤ "
                     f"{k['mat_ket_noi']['phat_hien_s']} s, có hình lại ≤ {k['mat_ket_noi']['phuc_hoi_s']} s, không nạp lại máy AI")
