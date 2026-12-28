@@ -29,6 +29,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 GOC = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -169,6 +170,9 @@ CA = [
     dict(ma="R30", nhom="Hệ thống đang chạy", ten="Dịch vụ, mô hình, camera và khoá hành vi trên bản đang chạy",
          goc="Kiểm trước demo và trước khi gắn tag release",
          song=True, can="song"),
+    dict(ma="R31", nhom="Bảo mật", ten="API khoá theo vai trò, không lộ mật khẩu camera",
+         goc="11/12/2026: gần như mọi API mở cho người có link; /cameras/health lộ chuỗi kết nối camera",
+         node=["tests/access-policy.test.js"]),
 ]
 
 
@@ -196,7 +200,7 @@ def chay_node(files):
 
 def chay_chat_luong(moc):
     r = subprocess.run([sys.executable, os.path.join(KPI, "danh-gia.py"), "--mot", "goc"],
-                       cwd=GOC, capture_output=True, text=True)
+                       cwd=GOC, capture_output=True, text=True, env={**os.environ, "BO_THU_NHAN_TAM": "1"})
     dong = [x for x in r.stdout.splitlines() if x.startswith("@@KQ@@")]
     if r.returncode or not dong:
         return False, "không chạy được", (r.stderr or r.stdout)[-1500:]
@@ -281,12 +285,24 @@ def main():
     ap.add_argument("--song", action="store_true", help="kiểm thêm hệ thống đang chạy (chỉ GET)")
     ap.add_argument("--day-du", action="store_true", help="chạy thêm giả lập mất kết nối (~2 phút)")
     ap.add_argument("--ca", nargs="*", help="chỉ chạy các ca này, ví dụ R04 R17")
+    ap.add_argument("--song-song", type=int, default=3, help="số ca kiểm thử chạy cùng lúc (mặc định 3)")
     ap.add_argument("--khong-ghi", action="store_true", help="không ghi báo cáo ra tệp")
     a = ap.parse_args()
 
     ds = [c for c in CA if not a.ca or c["ma"] in a.ca]
     ket = []
     t_dau = time.time()
+
+    # Ca kiểm thử (unit, node) độc lập nhau — mỗi ca một tiến trình, dùng thư mục tạm
+    # riêng — nên chạy song song. Ca ĐO (R28–R30) vẫn chạy lần lượt sau đó: đo lúc máy
+    # đang bận kiểm thử thì số đo sai.
+    def kiem_thu(c):
+        t0 = time.time()
+        return (*(chay_unit(c["unit"]) if "unit" in c else chay_node(c["node"])), time.time() - t0)
+
+    with ThreadPoolExecutor(max(1, a.song_song)) as ex:
+        xong = dict(zip([c["ma"] for c in ds if "unit" in c or "node" in c],
+                        ex.map(kiem_thu, [c for c in ds if "unit" in c or "node" in c])))
     for c in ds:
         can = c.get("can")
         if (can == "song" and not a.song) or (can == "day_du" and not a.day_du):
@@ -294,10 +310,9 @@ def main():
             print(f"  –  {c['ma']} {c['ten']}: bỏ qua (cần --{can.replace('_', '-')})", flush=True)
             continue
         t0 = time.time()
-        if "unit" in c:
-            ok, ct, loi = chay_unit(c["unit"])
-        elif "node" in c:
-            ok, ct, loi = chay_node(c["node"])
+        if c["ma"] in xong:
+            ok, ct, loi, giay = xong[c["ma"]]
+            t0 = time.time() - giay
         elif "chat_luong" in c:
             ok, ct, loi = chay_chat_luong(c["chat_luong"])
         elif "mat_ket_noi" in c:

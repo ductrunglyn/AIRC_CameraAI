@@ -17,10 +17,19 @@ const CAMERA_ID = process.env.TEST_CAMERA_ID || '68c64d8d37a90808d37e0d0d';
 
 const created = [];
 
+// Từ 11/12/2026 API khoá theo vai trò; máy chủ AI tự giới thiệu bằng khoá nội bộ
+// (modules/khoa_noi_bo.py) nên bài kiểm thử hợp đồng cũng gọi y như vậy.
+const KHOA = process.env.INTERNAL_API_KEY || (() => {
+    try {
+        const env = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'backend', '.env'), 'utf8');
+        return (env.match(/^INTERNAL_API_KEY=(.*)$/m) || [])[1]?.trim();
+    } catch { return undefined; }
+})();
+
 async function api(path, init = {}) {
     const res = await fetch(`${API}${path}`, {
         ...init,
-        headers: { 'Content-Type': 'application/json', ...(init.headers || {}) },
+        headers: { 'Content-Type': 'application/json', ...(KHOA ? { 'X-Service-Key': KHOA } : {}), ...(init.headers || {}) },
     });
     let body = null;
     const text = await res.text();

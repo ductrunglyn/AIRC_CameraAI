@@ -41,6 +41,10 @@ def nhan_that():
     if not m:
         raise SystemExit("Chưa có bộ thử. Chạy: scripts/kpi/tao-bo-thu.py")
     da = (B.doc_json(B.NHAN, {}) or {}).get("nhan", {})
+    # Ca regression R28 so với mốc 30/11 đo bằng nhãn TẠM: phải chấm lại đúng bằng nhãn
+    # tạm, nếu không người xác nhận sửa vài nhãn là ca hỏng dù mô hình không đổi.
+    if os.environ.get("BO_THU_NHAN_TAM") == "1":
+        da = {}
     out, tam = {}, 0
     for it in m["anh"]:
         if it["id"] in da:
