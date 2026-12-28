@@ -20,6 +20,7 @@ export interface ICameraInVideo {
 export interface IVideo {
     _id: Types.ObjectId;
     video_code: string;
+    video_bytes?: number;
     video_url: string;
     person_ids: Types.ObjectId[];
     start_time: Date;

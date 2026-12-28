@@ -24,6 +24,19 @@ personAppearanceRouter.get(
     asyncHandler(personAppearanceController.advancedQuery)
 );
 
+// Phải khai TRƯỚC "/:id", không thì "groups" bị hiểu là một _id.
+personAppearanceRouter.get(
+    "/groups",
+    [],
+    asyncHandler(personAppearanceController.listPersonGroups)
+);
+
+personAppearanceRouter.post(
+    "/strangers/sync",
+    [],
+    asyncHandler(personAppearanceController.syncStrangers)
+);
+
 personAppearanceRouter.get(
     "/:id",
     [

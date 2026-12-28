@@ -49,7 +49,21 @@ const PersonAppearanceSchema = new Schema<IPersonAppearance>(
     _id: { type: Schema.Types.ObjectId, auto: true },
     video_id: { type: Schema.Types.ObjectId, ref: "Video" },
     person_id: { type: Schema.Types.ObjectId, ref: "Person" },
+    // Tên theo vết lúc ghi nhận: tên thật, hoặc "Người lạ 1/2..." khi không nhận ra.
+    // person_id vẫn trỏ về bản ghi giữ chỗ Unknown; trường này chỉ để đọc lịch sử.
+    display_name: { type: String, default: null },
     capture_image_url: { type: String, default: null },
+    // Ảnh khuôn mặt ĐÃ CẮT của người này trong lượt xuất hiện đó.
+    // Danh sách vì một lượt có thể giữ vài tấm ở các thời điểm khác nhau; chỉ lưu
+    // những khuôn mặt đã CHỐT được danh tính, không lưu mặt còn đang đoán dở.
+    face_image_urls: { type: [String], default: [] },
+    // Đã nhận diện lại bằng TOÀN BỘ khuôn mặt trong đoạn video chưa (2/10/2026).
+    // Lượt mới làm ngay lúc quay xong (máy AI); lượt cũ do việc rà soát lịch sử đọc
+    // lại video từ Cloudinary — xem stranger-review.service.ts. null = chưa.
+    video_scanned_at: { type: Date, default: null },
+    video_scan_note: { type: String, default: "" },
+    // Số lần đọc video lỗi (mạng chập chờn) — thử lại tối đa 3 lần rồi thôi.
+    video_scan_tries: { type: Number, default: 0 },
     person_info: PersonSchema,
     appearances: AppearanceSchema,
     created_by: { type: Schema.Types.ObjectId, ref: "User", default: null },

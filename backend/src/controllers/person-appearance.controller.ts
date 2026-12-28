@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { PersonAppearanceService } from "../services/person-appearance.service";
 import { idSchema } from "../validation/objectid.validation";
 import NotFoundError from "../errors/not-found.error";
-import { CreatePersonAppearanceSchema, UpdatePersonAppearanceSchema } from '../validation/person-appearance.validation';
+import { CreatePersonAppearanceSchema, UpdatePersonAppearanceSchema, StrangerSyncSchema } from '../validation/person-appearance.validation';
 
 export class PersonAppearanceController {
     private readonly personAppearanceService: PersonAppearanceService;
@@ -12,8 +12,8 @@ export class PersonAppearanceController {
     }
 
     listAllPersonAppearances = async (req: Request, res: Response) => {
-        const { video_id, person_id } = req.query ;
-        const filterParams = { video_id, person_id };
+        const { video_id, person_id, kind, group, day } = req.query ;
+        const filterParams = { video_id, person_id, kind, group, day };
         const page = parseInt(req.query.page as string) || 1;
         const limit = parseInt(req.query.limit as string) || 10;
 
@@ -27,6 +27,36 @@ export class PersonAppearanceController {
             pages: Math.ceil(total / limit),
             data: personAppearances,
             success: true,
+        });
+    };
+
+    /** Danh sách đã gom theo người: mỗi người một dòng. */
+    listPersonGroups = async (req: Request, res: Response) => {
+        const { video_id, person_id, kind, day } = req.query;
+        const page = parseInt(req.query.page as string) || 1;
+        const limit = Math.min(parseInt(req.query.limit as string) || 10, 100);
+
+        const { total, groups, days } = await this.personAppearanceService.listPersonGroups({ video_id, person_id, kind, day }, page, limit);
+
+        res.status(200).json({
+            page,
+            limit,
+            total,
+            pages: Math.ceil(total / limit),
+            data: groups,
+            days,
+            success: true,
+        });
+    };
+
+    /** Máy AI báo các nhãn người lạ đã gộp / đã chuyển sang người quen. */
+    syncStrangers = async (req: Request, res: Response) => {
+        const { changes } = StrangerSyncSchema.parse(req.body);
+        const results = await this.personAppearanceService.syncStrangers(changes);
+
+        res.status(200).json({
+            success: true,
+            data: results,
         });
     };
 

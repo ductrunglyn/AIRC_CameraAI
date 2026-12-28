@@ -17,6 +17,10 @@ import { LayoutContext } from './context/layoutcontext';
 import { ChildContainerProps, LayoutState, AppTopbarRef } from '@/types';
 
 import ClientOnly from './components/ClientOnly';
+import { useQuyen } from './hooks/useQuyen';
+import { useUserContext } from './context/usercontext';
+import { Button } from 'primereact/button';
+import { useTranslation } from 'react-i18next';
 
 const Layout = ({ children }: ChildContainerProps) => {
     const { layoutConfig, layoutState, setLayoutState } = useContext(LayoutContext);
@@ -116,6 +120,14 @@ const Layout = ({ children }: ChildContainerProps) => {
         unbindProfileMenuOutsideClickListener();
     });
 
+    // Chặn trang theo vai trò: Người xem gõ thẳng địa chỉ trang quản trị thì thấy
+    // lời báo rõ ràng thay vì một trang mà mọi lệnh gọi API đều bị từ chối.
+    const { t } = useTranslation();
+    const { duocVaoTrang } = useQuyen();
+    const dieuHuong = useRouter();
+    const { user, isLoading } = useUserContext();
+    const biChan = !isLoading && !!user && !duocVaoTrang(pathname);
+
     const containerClass = classNames('layout-wrapper', {
         'layout-overlay': layoutConfig.menuMode === 'overlay',
         'layout-static': layoutConfig.menuMode === 'static',
@@ -123,7 +135,13 @@ const Layout = ({ children }: ChildContainerProps) => {
         'layout-overlay-active': layoutState.overlayMenuActive,
         'layout-mobile-active': layoutState.staticMenuMobileActive,
         'p-input-filled': layoutConfig.inputStyle === 'filled',
-        'p-ripple-disabled': !layoutConfig.ripple
+        'p-ripple-disabled': !layoutConfig.ripple,
+        // Lớp bản sắc cần biết đang là nền sáng hay tối để chọn sắc đậm/nhạt cho
+        // màu nhấn — cùng một màu không đủ tương phản trên cả hai nền. Chỗ này
+        // là phương án dự phòng cho trình duyệt chưa hỗ trợ :has() (xem
+        // styles/layout/_identity.scss).
+        'layout-light': layoutConfig.colorScheme !== 'dark',
+        'layout-dark': layoutConfig.colorScheme === 'dark'
     });
 
     return (
@@ -135,7 +153,24 @@ const Layout = ({ children }: ChildContainerProps) => {
                         <AppSidebar />
                     </div>
                     <div className="layout-main-container">
-                        <div className="layout-main">{children}</div>
+                        {/* key theo đường dẫn: đổi trang thì khối này dựng lại và
+                            chạy hiệu ứng vào trang (.page-enter, _identity.scss) —
+                            một nhịp mờ-hiện ngắn cho biết nội dung đã đổi. Đổi tham
+                            số ?group= trên cùng trang thì KHÔNG chạy lại. */}
+                        <div className="layout-main">
+                            <div key={pathname} className="page-enter">
+                                {biChan ? (
+                                    <div className="khong-quyen" role="alert">
+                                        <i className="pi pi-lock" aria-hidden="true" />
+                                        <h1 className="display-title">{t('This page is for administrators')}</h1>
+                                        <p>{t('Your account can view the dashboard, cameras, videos and appearances. Ask an administrator if you need more access.')}</p>
+                                        <Button label={t('Back to dashboard')} icon="pi pi-home" onClick={() => dieuHuong.push('/')} />
+                                    </div>
+                                ) : (
+                                    children
+                                )}
+                            </div>
+                        </div>
                         <AppFooter />
                     </div>
                     <AppConfig />

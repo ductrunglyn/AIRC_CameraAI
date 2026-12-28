@@ -25,8 +25,9 @@
 
     .layout-root-menuitem {
         >.layout-menuitem-root-text {
+            // Viết thường như câu (11/12/2026): tên nhóm tiếng Việt có dấu viết HOA
+            // khó đọc, và trông như nhãn mẫu dựng sẵn.
             font-size: .857rem;
-            text-transform: uppercase;
             font-weight: 700;
             color: var(--surface-900);
             margin: .75rem 0;

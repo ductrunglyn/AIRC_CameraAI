@@ -33,7 +33,11 @@ const userSchema = new Schema<IUser>(
         createdBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
         updatedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
         status: { type: Boolean, default: true },
+        // Bản cũ: MỘT token/tài khoản — mỗi lần đăng nhập (ở bất kỳ máy nào) ghi đè và
+        // đá văng mọi phiên khác. Giữ lại để đọc token đã cấp trước 21/10/2026.
         refreshToken: { type: String, default: null, select: false },
+        // Mỗi phiên đăng nhập một token (tối đa MAX_PHIEN trong user.repository.ts).
+        refreshTokens: { type: [String], default: [], select: false },
         detail_user: { type: detailSchema, required: true },
     },
     { 

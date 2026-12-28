@@ -3,6 +3,8 @@ import ConflictError from "../errors/conflict.error";
 import NotFoundError from "../errors/not-found.error";
 import { SeverityRepository } from "../repositories/severity.repository";
 import { CreateSeveritySchema } from "../validation/severity.validation";
+import { SeverityModel } from "../models/severity.model";
+import { withGeneratedCode } from "../utils/code-generator";
 
 const SQLParser = require("@synatic/noql");
 
@@ -47,24 +49,39 @@ export class SeverityService {
 
   getSeverityDropdown = async () => {
     const severities = await this.severityRepository.findAll({}, 1, 1000);
-    return severities.map(severity => ({
+    // Ô chọn phải xếp theo mã cho dễ tìm (CAM001, CAM002…). findAll giờ mặc
+    // định trả mới nhất trước — đúng cho trang danh sách, nhưng lộn xộn ở đây.
+    return severities
+      .map(severity => ({
       _id: severity._id,
       severity_display: `${severity.severity_code} - ${severity.severity_name}`
-    }));
+    }))
+      .sort((a, b) => a.severity_display.localeCompare(b.severity_display));
   };
 
   createSeverity = async (userId: any, severityData: z.infer<typeof CreateSeveritySchema>) => {
     const { severity_code } = severityData;
 
-    const existingSeverityCode = await this.severityRepository.findSeverityByCode(severity_code);
-    if (existingSeverityCode) {
-      throw new ConflictError("Severity code already exists");
+    // Có nhập mã thì tôn trọng lựa chọn của người dùng và kiểm tra trùng như cũ.
+    if (severity_code) {
+      const existingSeverityCode = await this.severityRepository.findSeverityByCode(severity_code);
+      if (existingSeverityCode) {
+        throw new ConflictError("Severity code already exists");
+      }
+      return await this.severityRepository.create({
+        ...severityData,
+        created_by: userId,
+      });
     }
 
-    return await this.severityRepository.create({
-      ...severityData,
-      created_by: userId,
-    });
+    // Bỏ trống thì máy chủ tự sinh mã tuần tự, và tự thử lại nếu đụng chỉ số duy nhất.
+    return await withGeneratedCode(SeverityModel, "severity_code", "SEV", (code) =>
+      this.severityRepository.create({
+        ...severityData,
+        severity_code: code,
+        created_by: userId,
+      })
+    );
   };
 
   updateSeverity = async (userId: any, id: string, severityData: any) => {

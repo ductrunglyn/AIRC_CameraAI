@@ -9,8 +9,10 @@ const AppFooter = () => {
     const { t } = useTranslation();
     return (
         <div className="layout-footer">
-            {/* <img src={`/layout/images/logo.svg`} alt="Logo" height="20" className="mr-2" /> */}
-            <span className="mr-2">{t('Copyright © 2024')}</span>
+            {/* Năm lấy từ đồng hồ máy, không ghi cứng — chuỗi "Copyright © 2024"
+                trước đây nằm trong tệp dịch, nên mỗi lần sang năm mới là phải sửa
+                cả 48 bản dịch mới hết cũ. */}
+            <span className="mr-2">{`© ${new Date().getFullYear()}`}</span>
             {t('Developed by')}
             <span className="font-medium ml-2">{t('AIRC')}</span>
         </div>

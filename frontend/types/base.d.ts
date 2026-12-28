@@ -249,20 +249,6 @@ declare namespace Base {
     };
 
     /** ------------ Device and System Management ------------ */
-    export interface Key {
-        key_value: string;
-        status: 'UNUSED' | 'USED' | 'EXPIRED';
-        exp: number;
-        used_at: string | null;
-        created_by: string | null;
-        updated_by: string | null;
-        workstation_link: string | null;
-        _id: string;
-        __v: number;
-        createdAt: string;
-        updatedAt: string;
-    }
-
     type WorkstationData = {
         _id: string;
         name: string;

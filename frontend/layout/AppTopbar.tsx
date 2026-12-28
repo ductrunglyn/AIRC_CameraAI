@@ -20,7 +20,7 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
         setIsOpen(!isOpen);
     };
 
-    const { layoutConfig, layoutState, onMenuToggle, showProfileSidebar } = useContext(LayoutContext);
+    const { layoutConfig, layoutState, setLayoutState, onMenuToggle, showProfileSidebar } = useContext(LayoutContext);
     const menubuttonRef = useRef(null);
     const topbarmenuRef = useRef(null);
     const topbarmenubuttonRef = useRef(null);
@@ -32,7 +32,8 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
     }));
 
     const user = JSON.parse(localStorage.getItem('user') ?? '{}');
-    const userRole = user?.detail_user?.role || t('Technician');
+    // Hiện đúng vai trò thật (11/12/2026) — trước đây mọi tài khoản đều ghi "Technician".
+    const userRole = (user as any)?.grantAll ? t('Administrator') : t('Viewer');
     const userName = user?.detail_user?.name || '';
     const displayName = userName ? `${userName} (${userRole})` : userRole;
 
@@ -56,6 +57,10 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
 
                 <div ref={topbarmenuRef} className={classNames('layout-topbar-menu', { 'layout-topbar-menu-mobile-active': layoutState.profileSidebarVisible })}>
                     <ChangeLangMenu buttonClassName="p-link layout-topbar-button" />
+                    <button type="button" className="p-link layout-topbar-button" title={t('Display settings')} onClick={() => setLayoutState((prev: any) => ({ ...prev, configSidebarVisible: true, profileSidebarVisible: false }))}>
+                        <i className="pi pi-palette"></i>
+                        <span>{t('Display settings')}</span>
+                    </button>
                     {/* <button type="button" className="p-link layout-topbar-button">
                         <i className="pi pi-calendar"></i>
                         <span>{t('Calendar')}</span>

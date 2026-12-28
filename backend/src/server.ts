@@ -7,8 +7,38 @@ import { bootstrap } from "./bootstrap";
 
 let isShuttingDown = false; // Prevent multiple shutdown calls
 
+/**
+ * In nguyên nhân sập ra stderr NGAY LẬP TỨC, đồng bộ.
+ *
+ * Vì sao không dùng logger: winston ghi bất đồng bộ và `logger.error(msg, err)`
+ * không trải ngăn xếp của Error ra. Tiến trình thoát trước khi winston kịp ghi
+ * xong, nên nhật ký vận hành chỉ còn đúng dòng "app crashed" trống trơn. Ngày
+ * 14-15/8 backend sập ba lần và cả ba lần đều không truy được nguyên nhân.
+ *
+ * process.stderr.write là đồng bộ với tệp và ống dẫn, nên chắc chắn ra được nhật
+ * ký trước khi tiến trình chết.
+ */
+const reportFatal = (label: string, error: unknown) => {
+    const line = "=".repeat(78);
+    const err = error instanceof Error ? error : new Error(String(error));
+    process.stderr.write(
+        `\n${line}\n` +
+        `LOI NGHIEM TRONG (${label}) luc ${new Date().toISOString()}\n` +
+        `${line}\n` +
+        `${err.name}: ${err.message}\n` +
+        `${err.stack ?? "(khong co ngan xep loi)"}\n` +
+        `${line}\n\n`
+    );
+    try {
+        logger.error(`Fatal (${label}): ${err.message}`, { stack: err.stack });
+    } catch {
+        /* winston hỏng thì stderr ở trên đã đủ */
+    }
+};
+
 // Exit handler to gracefully shut down the server
-const exitHandler = async (server: Server | null) => {
+// `code` mặc định 0 cho lần dừng có chủ ý; đường lỗi PHẢI truyền mã khác 0.
+const exitHandler = async (server: Server | null, code = 0) => {
     if (isShuttingDown) return;
     isShuttingDown = true;
 
@@ -19,23 +49,42 @@ const exitHandler = async (server: Server | null) => {
         }
         await mongoose.connection.close();
         logger.info("Database connection closed");
-        process.exit(0);
+        process.exit(code);
     } catch (error) {
-        logger.error("Error during shutdown: ", error);
+        reportFatal("shutdown", error);
         process.exit(1);
     }
 };
 
 // Error handler for unexpected exceptions or rejections
-const unExpectedErrorHandler = (server: Server) => {
+const unExpectedErrorHandler = (server: Server, label: string) => {
     return (error: Error) => {
-        logger.error("Unexpected error: ", error);
-        exitHandler(server);
+        reportFatal(label, error);
+        // Thoát với mã 1. Trước đây đường này gọi exitHandler() mặc định mã 0,
+        // nghĩa là một lần SẬP trông y hệt một lần dừng có chủ ý — script giám sát
+        // và nodemon --exitcrash đều không phân biệt được.
+        exitHandler(server, 1);
     };
 };
 
 const startServer = async () => {
     const app: Express = express();
+
+    // CỐ Ý KHÔNG đặt `app.set("trust proxy", ...)`.
+    //
+    // Cần biết địa chỉ IP thật của người dùng để giới hạn tần suất đăng nhập —
+    // qua tunnel thì req.ip của mọi người đều là 127.0.0.1. Nhưng bật trust proxy
+    // ở mức ứng dụng bắt Express phân tích header proxy trên MỌI request, kể cả
+    // hàng nghìn lượt đọc chẳng cần tới nó.
+    //
+    // Đo ngày 27/8/2026, 500 người đồng thời duyệt trang:
+    //     bật  -> 584 req/s, 11,5% lỗi kết nối
+    //     tắt  -> 881 req/s, 0% lỗi
+    // Tức là trả 30% năng suất của toàn hệ thống để phục vụ một endpoint hiếm khi
+    // được gọi. Không đáng.
+    //
+    // Thay vào đó, phần giới hạn tần suất tự đọc header ở ĐÚNG route đăng nhập —
+    // xem middleware/rate-limit.middleware.ts.
 
     // Initialize app configurations
     await bootstrap(app);
@@ -50,8 +99,8 @@ const startServer = async () => {
     });
 
     // Handle process events for graceful shutdown
-    process.on("uncaughtException", unExpectedErrorHandler(server));
-    process.on("unhandledRejection", unExpectedErrorHandler(server));
+    process.on("uncaughtException", unExpectedErrorHandler(server, "uncaughtException"));
+    process.on("unhandledRejection", unExpectedErrorHandler(server, "unhandledRejection"));
     process.on("SIGTERM", () => {
         logger.info("SIGTERM received. Closing server...");
         exitHandler(server);

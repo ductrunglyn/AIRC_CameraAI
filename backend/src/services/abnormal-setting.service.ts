@@ -45,7 +45,7 @@ export class AbnormalSettingService {
         const abn = item.toObject?.() ?? item;
       
         const formatDisplay = (obj: any, codeKey: string, nameKey: string) =>
-          obj?.[codeKey] && obj?.[nameKey] ? `${obj[codeKey]} - ${obj[nameKey]}` : "Does not exist or has been deleted.";
+          obj?.[codeKey] && obj?.[nameKey] ? `${obj[codeKey]} - ${obj[nameKey]}` : null; // null = đã bị xoá; giao diện tự ghi chữ theo ngôn ngữ
       
         return {
           ...abn,

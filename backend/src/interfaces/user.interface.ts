@@ -22,5 +22,6 @@ export interface IUser {
     updatedBy?: string;
     status: boolean;
     refreshToken?: string;
+    refreshTokens?: string[];
     detail_user: IDetailUser;
 }

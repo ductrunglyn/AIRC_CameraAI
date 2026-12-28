@@ -26,6 +26,9 @@ const VideoSchema = new Schema<IVideo>(
   {
     _id: { type: Schema.Types.ObjectId, auto: true },
     video_code: { type: String, required: true },
+    // Kich thuoc file tren Cloudinary — script don theo dung luong doc truong nay
+    // thay vi goi api.resource() cho tung video.
+    video_bytes: { type: Number, default: 0 },
     video_url: { type: String, required: false, default: "" },
     person_ids: { type: [Types.ObjectId], required: false, default: [] },
     start_time: { type: Date, required: false },

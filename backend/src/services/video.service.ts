@@ -47,6 +47,15 @@ export class VideoService {
         filter.start_time = { $lte: filterParams.end_time };
       }
 
+      // Chỉ video CÓ NGƯỜI (người quen hoặc người lạ). Gần một nửa số video là đoạn
+      // chỉ có chuyển động — 936/2055 ngày 2/10/2026 — và chúng đẩy hết video có
+      // người ra khỏi trang đầu. Trang Danh sách video bật lọc này mặc định.
+      if (filterParams.has_people === "true") {
+        filter["person_ids.0"] = { $exists: true };
+      } else if (filterParams.has_people === "false") {
+        filter["person_ids.0"] = { $exists: false };
+      }
+
       if (filterParams.camera_id) {
         filter["camera.camera_id"] = filterParams.camera_id;
       }
@@ -68,19 +77,50 @@ export class VideoService {
 
       const videos = await this.videoRepository.findAll(filter, page, limit)
 
-      const videosWithCameraAndLocation = videos.map(video => {
-        const vid = video.toObject ? video.toObject() : video;
+      // TÊN camera và địa điểm lấy từ bản HIỆN TẠI, không lấy bản chụp lưu kèm video.
+      //
+      // Mỗi video lưu sẵn một bản chụp {mã, tên} của camera và địa điểm lúc quay.
+      // Hiển thị thẳng bản chụp đó thì đổi tên địa điểm (ví dụ LOC002 -> "HUB")
+      // xong, danh sách video vẫn hiện tên cũ mãi mãi — lỗi người dùng báo ngày
+      // 30/9/2026. Nay tra theo MÃ ĐỊNH DANH đã chụp: đổi tên thì hiện tên mới,
+      // còn video vẫn thuộc đúng địa điểm nơi nó được quay (camera có chuyển chỗ
+      // về sau cũng không kéo video cũ theo). Bản chụp chỉ còn là dự phòng khi bản
+      // gốc đã bị xoá. Hai truy vấn gộp cho cả trang, không phải mỗi dòng một lượt.
+      const plainVideos = videos.map((v: any) => (v.toObject ? v.toObject() : v));
+      const idsOf = (xs: any[]) => [...new Set(xs.filter(Boolean).map(String))].filter((x) => Types.ObjectId.isValid(x));
+      const [camerasNow, locationsNow] = await Promise.all([
+        CameraModel.find({ _id: { $in: idsOf(plainVideos.map((v) => v.camera?.camera_id)) } })
+          .select("camera_code camera_name").lean(),
+        LocationModel.find({ _id: { $in: idsOf(plainVideos.map((v) => v.camera?.location?.location_id)) } })
+          .select("location_code location_name").lean(),
+      ]);
+      const cameraById = new Map(camerasNow.map((c: any) => [String(c._id), c]));
+      const locationById = new Map(locationsNow.map((l: any) => [String(l._id), l]));
 
-        const camera = vid.camera || {};
-        const location = camera.location || {};
+      const videosWithCameraAndLocation = plainVideos.map(vid => {
+        const snapCamera = vid.camera || {};
+        const snapLocation = snapCamera.location || {};
+        const liveCamera: any = cameraById.get(String(snapCamera.camera_id)) || {};
+        const liveLocation: any = locationById.get(String(snapLocation.location_id)) || {};
+
+        const camera = {
+          ...snapCamera,
+          camera_code: liveCamera.camera_code ?? snapCamera.camera_code,
+          camera_name: liveCamera.camera_name ?? snapCamera.camera_name,
+        };
+        const location = {
+          ...snapLocation,
+          location_code: liveLocation.location_code ?? snapLocation.location_code,
+          location_name: liveLocation.location_name ?? snapLocation.location_name,
+        };
 
         const camera_display = camera.camera_code && camera.camera_name
         ? `${camera.camera_code} - ${camera.camera_name}`
-        : "Camera does not exist or has been deleted.";
+        : "--";
 
         const location_display = location.location_code && location.location_name
         ? `${location.location_code} - ${location.location_name}`
-        : "Location does not exist or has been deleted.";
+        : "--";
 
         const locationData = {
           ...location,

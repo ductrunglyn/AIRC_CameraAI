@@ -31,7 +31,7 @@ const UserMenu = ({ setIsLoggingOut }: UserMenuProps) => {
                 position: 'absolute',
                 top: '50px',
                 right: '0',
-                background: '#fff',
+                background: 'var(--surface-overlay)',
                 boxShadow: '0 8px 16px rgba(0, 0, 0, 0.2)',
                 borderRadius: '8px',
                 width: '220px',
@@ -43,10 +43,10 @@ const UserMenu = ({ setIsLoggingOut }: UserMenuProps) => {
             <div
                 style={{
                     padding: '12px 16px',
-                    background: '#f0f0f0',
+                    background: 'var(--surface-100)',
                     fontWeight: 'bold',
-                    color: '#333',
-                    borderBottom: '1px solid #ddd'
+                    color: 'var(--text-color)',
+                    borderBottom: '1px solid var(--surface-border)'
                 }}
             >
                 {t('Your Account')}
@@ -61,11 +61,11 @@ const UserMenu = ({ setIsLoggingOut }: UserMenuProps) => {
                         cursor: 'pointer',
                         transition: 'background 0.3s ease'
                     }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#f9f9f9')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--surface-hover)')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                 >
                     <img src={user?.detail_user?.avatar || '/layout/images/logo.svg'} alt="User Information" style={{ width: '20px', height: '20px', borderRadius: '50%' }} />
-                    <a href="/user-info" style={{ textDecoration: 'none', color: '#333' }}>
+                    <a href="/user-info" style={{ textDecoration: 'none', color: 'var(--text-color)' }}>
                         {t('User Information')}
                     </a>
                 </li>
@@ -74,7 +74,7 @@ const UserMenu = ({ setIsLoggingOut }: UserMenuProps) => {
                         padding: '12px 16px',
                         textAlign: 'center',
                         cursor: 'pointer',
-                        color: '#ff4d4f',
+                        color: 'var(--red-500)',
                         fontWeight: 'bold',
                         transition: 'background 0.3s ease, color 0.3s ease'
                     }}

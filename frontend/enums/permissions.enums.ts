@@ -30,6 +30,13 @@ export enum Permissions {
     // Access History Resources
     LIST_ALL_ACCESS_HISTORY = 'access_history.list_all',
 
+    // Báo cáo qua email: gửi tay mail báo cáo xuất hiện
+    SEND_DAILY_REPORT = 'report.send',
+
+    // Vai trò "Người xem" (11/12/2026): xem Tổng quan, camera, video, lượt xuất
+    // hiện — chỉ đọc. Xem middleware/chinh-sach-truy-cap.middleware.ts ở backend.
+    MONITOR_VIEW = 'monitor.view',
+
     // Device Resources
     LIST_ALL_DEVICES = 'device.list_all',
     GET_DEVICE = 'device.get',

@@ -12,7 +12,7 @@ import { PositionRepository } from "../repositories/position.repository";
 import { Permissions } from "../enums/permissions.enum";
 import { connectToDB } from "../config/mongoose";
 import readline from "readline";
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import { CameraStatus } from "../enums/camera.enum";
 import { Gender } from "../enums/gender.enum";
 

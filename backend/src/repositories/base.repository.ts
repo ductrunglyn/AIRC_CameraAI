@@ -39,6 +39,19 @@ export class BaseRepository<T> {
             query.populate(populateOptions);
         }
 
+        // Mới nhất lên trang 1.
+        //
+        // Trước đây không sắp xếp gì cả, MongoDB trả về theo thứ tự tự nhiên tức
+        // gần đúng thứ tự chèn vào — bản ghi cũ nhất nằm trang 1, bản ghi vừa
+        // sinh ra nằm tận trang 151. Mọi trang danh sách đều dùng findAll nên sửa
+        // ở đây là đổi được cho toàn hệ thống.
+        //
+        // Sắp theo _id chứ không theo created_at: ObjectId đã chứa sẵn mốc thời
+        // gian tạo, luôn tồn tại (kể cả collection không bật timestamps), luôn duy
+        // nhất — nên thứ tự ổn định, không có hai bản ghi "bằng điểm" nhảy qua lại
+        // giữa các trang. Và _id có sẵn chỉ mục, không tốn thêm gì.
+        query.sort({ _id: -1 });
+
         // Xử lý phân trang
         if (page && limit) {
             const startIndex = (page - 1) * limit;

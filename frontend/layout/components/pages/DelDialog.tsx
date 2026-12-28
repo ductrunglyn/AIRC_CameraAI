@@ -18,7 +18,7 @@ export function DelDialog<T>({ label, display, toDelete, identifier, onCancel, o
         <Dialog
             header={t('Confirm Deletion')}
             visible={display}
-            style={{ width: '450px' }}
+            breakpoints={{ '1200px': '75vw', '960px': '85vw', '641px': '95vw' }} style={{ width: '450px' }}
             modal
             footer={
                 <div>

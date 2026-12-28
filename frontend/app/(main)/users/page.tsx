@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from 'react';
 
 // Next.js and utilities
 import { format, isValid } from 'date-fns';
-import Box from '@mui/material/Box';
 
 // PrimeReact components
 import { Badge } from 'primereact/badge';
@@ -20,13 +19,12 @@ import { RadioButton } from 'primereact/radiobutton';
 import { Tag } from 'primereact/tag';
 import { Toast } from 'primereact/toast';
 import { Toolbar } from 'primereact/toolbar';
-import { Tooltip } from 'primereact/tooltip';
 import { classNames } from 'primereact/utils';
 import { FilterMatchMode, FilterOperator } from 'primereact/api';
 
 // Icon imports
 import { FiGrid, FiUser, FiUserPlus, FiUsers } from 'react-icons/fi';
-import { FaPencilAlt, FaUserLock, FaUsers } from 'react-icons/fa';
+import { FaPencilAlt, FaUserLock } from 'react-icons/fa';
 
 // Services and API
 import UserService from '../../../modules/admin/service/UserService';
@@ -46,8 +44,23 @@ import EditButton from '@/layout/components/EditButton';
 import NewButton from '@/layout/components/NewButton';
 import SaveButton from '@/layout/components/SaveButton';
 import { Paginator } from 'primereact/paginator';
+import { useTranslation } from 'react-i18next';
+
+/** Dấu sao cho trường bắt buộc.
+ *
+ *  Hộp thoại này vốn đã chặn lưu khi thiếu — nhưng chỉ báo SAU khi bấm Lưu. Người
+ *  dùng phải điền hết rồi bấm mới biết mình bỏ sót ô nào. Dấu sao nói trước, và
+ *  dùng đúng quy ước với biểu mẫu dùng chung ở FormData.tsx.
+ *
+ *  Danh sách trường bắt buộc theo CreateUserSchema — backend/src/validation/user.validation.ts */
+const Req = () => (
+    <span className="ml-1" style={{ color: 'var(--red-500)' }} aria-hidden="true">
+        *
+    </span>
+);
 
 const Crud = () => {
+    const { t } = useTranslation();
     let emptyUser: Base.User = {
         _id: '',
         username: '',
@@ -86,8 +99,9 @@ const Crud = () => {
     const userService = new UserService();
     const roleService = new RoleService();
     const breadcrumbHome = { icon: 'pi pi-home', to: '/' };
-    const breadcrumbItems = [{ label: 'Quản lý người dùng' }];
+    const breadcrumbItems = [{ label: t('User management') }];
     const [filteredUsers, setFilteredUsers] = useState<Base.User[] | null>(null);
+    const [loading, setLoading] = useState<boolean>(true);
     const [selectedUser, setSelectedUser] = useState<Base.User | null>(null);
     const [detailDialog, setDetailDialog] = useState(false);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -95,12 +109,19 @@ const Crud = () => {
 
     let permissions = RBAC();
     const fetchUsers = async (page: number, rows: number) => {
+        // Trang này tự gọi API chứ không qua EntityPageTemplate, nên phải tự lo
+        // trạng thái đang tải. Thiếu nó thì trong lúc chờ mạng bảng hiện rỗng
+        // trơn, nhìn y hệt như {t('No users found')} — người xem không phân
+        // biệt được đang tải với không có dữ liệu.
+        setLoading(true);
         try {
             const response = await userService.getUsers(page, rows);
             setFilteredUsers(response.data);
             setTotalRecords(response.total);
         } catch (error) {
-            toast.current?.show({ severity: 'error', summary: 'Error', detail: 'Failed to fetch users' });
+            toast.current?.show({ severity: 'error', summary: t('Error'), detail: t('Failed to fetch users') });
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -174,6 +195,35 @@ const Crud = () => {
 
     const saveUser = async () => {
         setSubmitted(true);
+
+        // Chặn ngay ở đây khi còn thiếu trường bắt buộc.
+        //
+        // Trước đây điều kiện duy nhất là `user.username.trim()`. Nghĩa là các ô
+        // khác vẫn tô đỏ và vẫn hiện dòng "... là bắt buộc", nhưng yêu cầu VẪN được
+        // gửi đi — rồi máy chủ trả lỗi bằng tiếng Anh của thư viện kiểm tra. Người
+        // dùng thấy hai thông báo khác nhau cho cùng một lỗi, và cái đỏ ngay dưới ô
+        // thì hoá ra chỉ để trang trí.
+        //
+        // Mật khẩu chỉ bắt buộc khi tạo mới: sửa mà để trống là giữ mật khẩu cũ.
+        const d = user.detail_user;
+        const missing =
+            !user.username?.trim() ||
+            (!user._id && !user.password?.trim()) ||
+            !user.roles?.length ||
+            !d?.name?.trim() ||
+            !d?.user_code?.trim() ||
+            !d?.birth_date ||
+            !d?.address?.trim() ||
+            !d?.gender;
+
+        if (missing) {
+            toast.current?.show({
+                severity: 'warn',
+                summary: t('Please fill in all required fields'),
+                life: 3000
+            });
+            return;
+        }
 
         if (user.username.trim()) {
             let _users = [...(users || [])];
@@ -338,8 +388,8 @@ const Crud = () => {
     const leftToolbarTemplate = () => {
         return (
             <React.Fragment>
-                <NewButton permissions={permissions} onClick={openNew} label="New" />
-                <DeleteButton permissions={permissions} onClick={confirmDeleteSelected} selected={selectedUsers || []} label="Delete" />
+                <NewButton permissions={permissions} onClick={openNew} label={t('New')} />
+                <DeleteButton permissions={permissions} onClick={confirmDeleteSelected} selected={selectedUsers || []} label={t('Delete')} />
             </React.Fragment>
         );
     };
@@ -347,29 +397,31 @@ const Crud = () => {
     const rightToolbarTemplate = () => {
         return (
             <React.Fragment>
-                <GenericButton label="Export" icon="pi pi-upload" className="p-button-help" onClick={exportCSV} />
+                {/* Không dùng p-button-help (tím): xuất dữ liệu là việc phụ, không
+                    cần một màu riêng — để dạng viền cho nó lùi sau nút chính. */}
+                <GenericButton label={t('Export')} icon="pi pi-upload" className="p-button-outlined p-button-secondary" onClick={exportCSV} />
             </React.Fragment>
         );
     };
 
     const userDialogFooter = (
         <React.Fragment>
-            <GenericButton label="Cancel" icon="pi pi-times" className="p-button-text" onClick={hideDialog} />
-            <GenericButton label="Save" icon="pi pi-check" className="p-button-text" onClick={saveUser} />
+            <GenericButton label={t('Cancel')} icon="pi pi-times" className="p-button-text" onClick={hideDialog} />
+            <GenericButton label={t('Save')} icon="pi pi-check" className="p-button-text" onClick={saveUser} />
         </React.Fragment>
     );
 
     const deleteUserDialogFooter = (
         <React.Fragment>
-            <GenericButton label="No" icon="pi pi-times" className="p-button-text" onClick={hideDeleteUserDialog} />
-            <GenericButton label="Yes" icon="pi pi-check" className="p-button-text" onClick={changeUserStatus} />
+            <GenericButton label={t('No')} icon="pi pi-times" className="p-button-text" onClick={hideDeleteUserDialog} />
+            <GenericButton label={t('Yes')} icon="pi pi-check" className="p-button-text" onClick={changeUserStatus} />
         </React.Fragment>
     );
 
     const deleteUsersDialogFooter = (
         <React.Fragment>
-            <GenericButton label="No" icon="pi pi-times" className="p-button-text" onClick={hideDeleteUsersDialog} />
-            <GenericButton label="Yes" icon="pi pi-check" className="p-button-text" onClick={deleteSelectedUsers} />
+            <GenericButton label={t('No')} icon="pi pi-times" className="p-button-text" onClick={hideDeleteUsersDialog} />
+            <GenericButton label={t('Yes')} icon="pi pi-check" className="p-button-text" onClick={deleteSelectedUsers} />
         </React.Fragment>
     );
 
@@ -385,7 +437,7 @@ const Crud = () => {
             <div className="table-header">
                 <span className="p-input-icon-left">
                     <i className="pi pi-search" />
-                    <InputText type="text" placeholder="Search..." />
+                    <InputText type="text" placeholder={t('Search...')} />
                 </span>
             </div>
         );
@@ -398,41 +450,29 @@ const Crud = () => {
             );
         }; */
 
-    const statusBodyTemplate = (rowData: Base.User) => {
-        return (
-            <div className="flex justify-content-center">
-                <span
-                    className={`status-badge ${rowData.status ? 'active' : 'deactivate'}`}
-                    style={{
-                        backgroundColor: rowData.status ? '#E7F3FF' : '#FFE7E7',
-                        color: rowData.status ? '#0D6EFD' : '#DC3545',
-                        padding: '4px 12px',
-                        borderRadius: '4px',
-                        fontSize: '14px',
-                        fontWeight: '600'
-                    }}
-                >
-                    {rowData.status ? 'Active' : 'Deactivate'}
-                </span>
-            </div>
-        );
-    };
+    // Dùng <Tag> của PrimeReact thay cho <span> tự kẻ màu.
+    //
+    // Bản cũ ghi cứng #E7F3FF / #0D6EFD — nền xanh dương rất nhạt, tính cho giao
+    // diện nền sáng, nên trên nền tối nó thành một mảng sáng chói. Tệ hơn là màu
+    // đó TRÙNG với màu nút bấm, khiến "đang hoạt động" trông như một thứ bấm được.
+    // Lục/đỏ mới đúng nghĩa còn/không hoạt động, và Tag tự lấy màu từ chủ đề.
+    const statusBodyTemplate = (rowData: Base.User) => (
+        <div className="flex justify-content-center">
+            <Tag severity={rowData.status ? 'success' : 'danger'} value={rowData.status ? t('Active') : t('Deactivate')} />
+        </div>
+    );
 
-    const rolesBodyTemplate = (rowData: Base.User) => {
-        return (
-            <div className="flex align-items-center justify-content-center flex-wrap gap-2">
-                {Array.isArray(rowData.roles) ? (
-                    rowData.roles.map((role: Base.Role) => (
-                        <span key={role._id} className="role-badge">
-                            {role.name}
-                        </span>
-                    ))
-                ) : (
-                    <span>N/A</span>
-                )}
-            </div>
-        );
-    };
+    // `role-badge` không hề có định nghĩa CSS ở đâu trong dự án, nên các vai trò
+    // trước giờ hiện ra như chữ trần dính liền nhau.
+    const rolesBodyTemplate = (rowData: Base.User) => (
+        <div className="flex align-items-center justify-content-center flex-wrap gap-1">
+            {Array.isArray(rowData.roles) && rowData.roles.length > 0 ? (
+                rowData.roles.map((role: Base.Role) => <Tag key={role._id} severity="info" value={role.name} />)
+            ) : (
+                <span style={{ color: 'var(--text-color-secondary)' }}>—</span>
+            )}
+        </div>
+    );
 
     const UpdateByBodyTemplate = (rowData: Base.User) => {
         const renderUpdatedBy = () => {
@@ -482,13 +522,13 @@ const Crud = () => {
                             cursor: 'pointer',
                             padding: 0
                         }}
-                        aria-label="Chỉnh sửa người dùng"
-                        data-pr-tooltip="Chỉnh sửa"
+                        aria-label={t('Edit user')}
+                        data-pr-tooltip={t('Edit')}
                     >
                         <FaPencilAlt
                             size={20}
                             style={{
-                                color: '#0D6EFD',
+                                color: 'var(--primary-color)',
                                 marginRight: '10px',
                                 width: '20px',
                                 height: '21px'
@@ -506,13 +546,13 @@ const Crud = () => {
                             cursor: 'pointer',
                             padding: 0
                         }}
-                        aria-label="Xóa người dùng"
-                        data-pr-tooltip="Xóa"
+                        aria-label={t('Delete user')}
+                        data-pr-tooltip={t('Delete')}
                     >
                         <FaUserLock
                             size={20}
                             style={{
-                                color: '#0D6EFD',
+                                color: 'var(--primary-color)',
                                 width: '20px',
                                 height: '21px'
                             }}
@@ -530,13 +570,6 @@ const Crud = () => {
         }
         return format(date, 'dd/MM/yyyy HH:mm:ss');
     };
-
-    const moreInfoTemplate = (rowData: any) => (
-        <div className="flex justify-content-center">
-            <i className="pi pi-eye" style={{ cursor: 'pointer', color: '#0D6EFD' }} onClick={() => showDetailDialog(rowData)} data-pr-tooltip="Xem chi tiết" />
-            <Tooltip target=".pi-eye" />
-        </div>
-    );
 
     const hideDetailDialog = () => {
         setDetailDialog(false);
@@ -581,20 +614,24 @@ const Crud = () => {
                             gap: '10px'
                         }}
                     >
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '10px'
-                            }}
-                        >
-                            <FaUsers size={50} />
-                            <h2>Quản lý người dùng</h2>
-                        </Box>
+                        {/* Tiêu đề trước đây là chuỗi tiếng Việt ghi cứng kèm biểu
+                            tượng 50px — không dịch được, và to gấp đôi tiêu đề của
+                            mọi trang khác. Dùng chung kiểu .page-head để các trang
+                            trông như cùng một hệ thống. */}
+                        <div className="page-head">
+                            <div>
+                                <h1 className="page-head-title">{t('User management')}</h1>
+                                {!loading && <div className="page-head-count">{`${(filteredUsers || users || []).length} ${t('Users')}`}</div>}
+                            </div>
+                        </div>
 
                         <Toast ref={toast} />
-                        <Toolbar className="" left={leftToolbarTemplate} right={rightToolbarTemplate}></Toolbar>
+                        <Toolbar className="mb-3" left={leftToolbarTemplate} right={rightToolbarTemplate}></Toolbar>
 
+                        {/* Bảng gọn (26/10/2026): cột phụ tự ẩn khi bảng hẹp (lớp col-hide-*,
+                            đo theo bề ngang bảng); bấm vào dòng mở hộp Chi tiết người dùng
+                            — thay cho cột "Chi tiết" chỉ có một biểu tượng con mắt. */}
+                        <div className="entity-table-wrap">
                         <DataTable
                             ref={dt}
                             value={filteredUsers || users || []}
@@ -603,35 +640,59 @@ const Crud = () => {
                             dataKey="_id"
                             rows={rows}
                             rowsPerPageOptions={[5, 10, 25]}
-                            showGridlines
+                            size="small"
                             globalFilterFields={['detail_user.name', 'username', 'detail_user.user_code']}
                             globalFilter={globalFilter}
                             header={header}
                             responsiveLayout="scroll"
                             removableSort
+                            loading={loading}
+                            emptyMessage={t('No users found')}
+                            className="p-datatable-gridlines"
+                            onRowClick={(e) => {
+                                // Ô chọn và nút thao tác làm việc của chúng, không mở chi tiết.
+                                const dich = e.originalEvent?.target as HTMLElement | null;
+                                if (dich?.closest?.('.p-checkbox, .p-selection-column, button, a, .p-column-filter, .edit-icon')) return;
+                                showDetailDialog(e.data as Base.User);
+                            }}
+                            rowClassName={() => 'row-clickable'}
                         >
                             <Column selectionMode="multiple" headerStyle={{ width: '3rem' }}></Column>
-                            <Column field="detail_user.name" header="Họ tên" filter sortable style={{ minWidth: '12rem' }}></Column>
-                            <Column field="detail_user.user_code" header="Mã nhân viên" filter sortable style={{ minWidth: '10rem' }}></Column>
-                            <Column field="username" header="Username" filter sortable style={{ minWidth: '10rem' }}></Column>
-                            <Column field="roles" header="Vai trò" body={rolesBodyTemplate} sortable style={{ minWidth: '12rem' }}></Column>
-                            <Column field="status" header="Trạng thái" body={statusBodyTemplate} sortable style={{ minWidth: '8rem' }}></Column>
-                            <Column header="Thông tin chi tiết" body={moreInfoTemplate} style={{ minWidth: '8rem', textAlign: 'center' }}></Column>
-                            <Column header="Thao tác" body={actionBodyTemplate} style={{ minWidth: '8rem', textAlign: 'center' }}></Column>
+                            <Column
+                                field="detail_user.name"
+                                header={t('Full name')}
+                                filter
+                                sortable
+                                body={(u: Base.User) => (
+                                    <div>
+                                        {u.detail_user?.name}
+                                        {/* Cột Trạng thái ẩn trên điện thoại thì nhãn theo xuống dưới tên. */}
+                                        <div className="show-below-sm mt-1">
+                                            <Tag severity={u.status ? 'success' : 'danger'} value={u.status ? t('Active') : t('Deactivate')} />
+                                        </div>
+                                    </div>
+                                )}
+                            ></Column>
+                            <Column field="detail_user.user_code" header={t('Staff code')} filter sortable className="col-hide-lg" headerClassName="col-hide-lg"></Column>
+                            <Column field="username" header={t('Username')} filter sortable className="col-hide-md" headerClassName="col-hide-md"></Column>
+                            <Column field="roles" header={t('Role')} body={rolesBodyTemplate} sortable className="col-hide-sm" headerClassName="col-hide-sm"></Column>
+                            <Column field="status" header={t('Status')} body={statusBodyTemplate} sortable style={{ width: '8rem' }} className="col-hide-sm" headerClassName="col-hide-sm"></Column>
+                            <Column header={t('Actions')} body={actionBodyTemplate} style={{ width: '7rem', textAlign: 'center' }}></Column>
                         </DataTable>
+                        </div>
                         <Paginator first={(page - 1) * rows} rows={rows} totalRecords={totalRecords} rowsPerPageOptions={[5, 10, 15]} onPageChange={handlePageChange} />
                     </div>
 
                     {/* User Details Dialog */}
                     <Dialog
                         visible={detailDialog}
-                        style={{ width: '500px' }}
-                        header="Chi tiết người dùng"
+                        breakpoints={{ '1200px': '75vw', '960px': '85vw', '641px': '95vw' }} style={{ width: '500px' }}
+                        header={t('User details')}
                         modal
                         onHide={hideDetailDialog}
                         footer={
                             <div className="flex justify-content-end">
-                                <Button label="Đóng" icon="pi pi-times" outlined onClick={hideDetailDialog} />
+                                <Button label={t('Close')} icon="pi pi-times" outlined onClick={hideDetailDialog} />
                             </div>
                         }
                     >
@@ -677,15 +738,11 @@ const Crud = () => {
                                             </span>
                                         </div>
                                         <div className="flex justify-content-between">
-                                            <span className="font-bold">Trạng thái:</span>
+                                            <span className="font-bold">{t('Status')}:</span>
                                             <Tag
-                                                value={selectedUser.status ? 'Active' : 'Deactivate'}
-                                                style={{
-                                                    borderRadius: '20px',
-                                                    padding: '4px 12px',
-                                                    backgroundColor: selectedUser.status ? '#0D6EFD' : '#DC3545',
-                                                    color: 'white'
-                                                }}
+                                                value={selectedUser.status ? t('Active') : t('Inactive')}
+                                                severity={selectedUser.status ? 'success' : 'danger'}
+                                                style={{ borderRadius: '20px', padding: '4px 12px' }}
                                             />
                                         </div>
                                         <div className="flex justify-content-between">
@@ -710,7 +767,7 @@ const Crud = () => {
                         )}
                     </Dialog>
 
-                    <Dialog visible={deleteUserDialog} style={{ width: '450px' }} header="Confirm" modal footer={deleteUserDialogFooter} onHide={hideDeleteUserDialog}>
+                    <Dialog visible={deleteUserDialog} breakpoints={{ '1200px': '75vw', '960px': '85vw', '641px': '95vw' }} style={{ width: '450px' }} header={t('Confirm')} modal footer={deleteUserDialogFooter} onHide={hideDeleteUserDialog}>
                         <div className="confirmation-content">
                             <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem' }} />
                             {user && (
@@ -721,28 +778,30 @@ const Crud = () => {
                         </div>
                     </Dialog>
 
-                    <Dialog visible={deleteUsersDialog} style={{ width: '450px' }} header="Confirm" modal footer={deleteUsersDialogFooter} onHide={hideDeleteUsersDialog}>
+                    <Dialog visible={deleteUsersDialog} breakpoints={{ '1200px': '75vw', '960px': '85vw', '641px': '95vw' }} style={{ width: '450px' }} header={t('Confirm')} modal footer={deleteUsersDialogFooter} onHide={hideDeleteUsersDialog}>
                         <div className="confirmation-content">
                             <i className="pi pi-exclamation-triangle mr-3" style={{ fontSize: '2rem' }} />
                             {selectedUsers && <span>Bạn có chắc chắn muốn tiếp tục không?</span>}
                         </div>
                     </Dialog>
 
-                    <Dialog visible={userDialog} style={{ width: '450px' }} header={user._id ? 'Sửa tài khoản' : 'Thêm tài khoản'} modal className="p-fluid" footer={userDialogFooter} onHide={hideDialog}>
+                    <Dialog visible={userDialog} breakpoints={{ '1200px': '75vw', '960px': '85vw', '641px': '95vw' }} style={{ width: '450px' }} header={user._id ? t('Edit account') : t('Add account')} modal className="p-fluid" footer={userDialogFooter} onHide={hideDialog}>
                         <div className="field">
-                            <label htmlFor="name">Họ tên</label>
+                            <label htmlFor="name">Họ tên<Req /></label>
                             <InputText id="name" value={user.detail_user?.name || ''} onChange={(e) => onInputChange(e, 'detail_user.name')} className={classNames({ 'p-invalid': submitted && !user.detail_user?.name })} />
                             {submitted && !user.detail_user?.name && <small className="p-error">Họ tên là bắt buộc.</small>}
                         </div>
 
                         <div className="field">
-                            <label htmlFor="username">Tên đăng nhập</label>
+                            <label htmlFor="username">Tên đăng nhập<Req /></label>
                             <InputText id="username" value={user.username} onChange={(e) => onInputChange(e, 'username')} className={classNames({ 'p-invalid': submitted && !user.username })} />
                             {submitted && !user.username && <small className="p-error">Tên đăng nhập là bắt buộc.</small>}
                         </div>
 
                         <div className="field">
-                            <label htmlFor="password">Mật khẩu</label>
+                            {/* Chỉ bắt buộc khi TẠO MỚI: sửa người dùng cũ mà để trống
+                                nghĩa là giữ nguyên mật khẩu hiện tại. */}
+                            <label htmlFor="password">Mật khẩu{!user._id && <Req />}</label>
                             <InputText id="password" type="password" value={user.password || ''} onChange={(e) => onInputChange(e, 'password')} className={classNames({ 'p-invalid': submitted && !user.password && !user._id })} />
                             {submitted && !user.password && !user._id && <small className="p-error">Mật khẩu là bắt buộc cho người dùng mới.</small>}
                         </div>
@@ -764,18 +823,30 @@ const Crud = () => {
                         </div>
 
                         <div className="field">
-                            <label htmlFor="roles">Vai trò</label>
-                            <MultiSelect id="roles" value={user.roles} options={roles} onChange={(e) => onMultiSelectChange(e, 'roles')} placeholder="Chọn vai trò" display="chip" />
+                            <label htmlFor="roles">Vai trò<Req /></label>
+                            {/* CreateUserSchema đòi roles có ít nhất 1 phần tử, nhưng ô này
+                                trước đây không kiểm gì — để trống rồi bấm Lưu thì lỗi mới
+                                từ máy chủ trả về. */}
+                            <MultiSelect
+                                id="roles"
+                                value={user.roles}
+                                options={roles}
+                                onChange={(e) => onMultiSelectChange(e, 'roles')}
+                                placeholder={t('Choose role')}
+                                display="chip"
+                                className={classNames({ 'p-invalid': submitted && !user.roles?.length })}
+                            />
+                            {submitted && !user.roles?.length && <small className="p-error">Vai trò là bắt buộc.</small>}
                         </div>
 
                         <div className="field">
-                            <label htmlFor="user_code">Mã nhân viên</label>
+                            <label htmlFor="user_code">Mã nhân viên<Req /></label>
                             <InputText id="user_code" value={user.detail_user?.user_code || ''} onChange={(e) => onInputChange(e, 'detail_user.user_code')} className={classNames({ 'p-invalid': submitted && !user.detail_user?.user_code })} />
                             {submitted && !user.detail_user?.user_code && <small className="p-error">Mã nhân viên là bắt buộc.</small>}
                         </div>
 
                         <div className="field">
-                            <label htmlFor="birth_date">Ngày sinh</label>
+                            <label htmlFor="birth_date">Ngày sinh<Req /></label>
                             <Calendar
                                 showButtonBar
                                 showIcon
@@ -790,12 +861,12 @@ const Crud = () => {
                                     onInputChange(customEvent, 'detail_user.birth_date');
                                 }}
                                 dateFormat="dd/mm/yy"
-                                placeholder="Chọn ngày sinh"
+                                placeholder={t('Choose birth date')}
                             />
                         </div>
 
                         <div className="field">
-                            <label htmlFor="gender">Giới tính</label>
+                            <label htmlFor="gender">Giới tính<Req /></label>
                             <div className="grid">
                                 <div className="col-12 md:col-4">
                                     <div className="field-radiobutton">
@@ -837,7 +908,7 @@ const Crud = () => {
                         </div>
 
                         <div className="field">
-                            <label htmlFor="address">Địa chỉ</label>
+                            <label htmlFor="address">Địa chỉ<Req /></label>
                             <InputText id="address" value={user.detail_user.address} onChange={(e) => onInputChange(e, 'detail_user.address')} className={classNames({ 'p-invalid': submitted && !user.detail_user?.address })} />
                             {submitted && !user.detail_user?.address && <small className="p-error">Địa chỉ là bắt buộc.</small>}
                         </div>

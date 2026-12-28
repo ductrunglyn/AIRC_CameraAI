@@ -179,12 +179,80 @@ export class CameraController {
     }
 
     stopCamera = async (req: Request, res: Response): Promise<void> => {
-        const camera = await this.cameraService.stopCamera();
+        // camera_id có thì chỉ dừng camera đó; bỏ trống thì dừng hết như trước.
+        const cameraId = (req.query.camera_id ?? req.body?.camera_id) as string | undefined;
+        const camera = await this.cameraService.stopCamera(cameraId ? String(cameraId) : undefined);
 
         res.status(200).json({
             message: "Camera stopped successfully",
             success: true,
             data: camera,
+        });
+    }
+
+    getCameraHealth = async (req: Request, res: Response): Promise<void> => {
+        // ?probe=false: chỉ hỏi camera nào ĐANG CHẠY, không dò thử camera tắt. Ô chọn
+        // nguồn ở hộp thoại lấy dữ liệu khuôn mặt dùng cái này — dò thử một camera
+        // RTSP không tới được mất 5 giây, danh sách trống suốt thời gian đó.
+        const cameras = await this.cameraService.getCameraHealth(req.query.probe !== "false");
+
+        res.status(200).json({
+            message: "Camera health fetched successfully",
+            success: true,
+            data: cameras,
+        });
+    }
+
+    getAiFeatures = async (req: Request, res: Response): Promise<void> => {
+        const features = await this.cameraService.getAiFeatures();
+
+        res.status(200).json({
+            message: "AI features fetched successfully",
+            success: true,
+            data: features,
+        });
+    }
+
+    setAiFeatures = async (req: Request, res: Response): Promise<void> => {
+        const features = await this.cameraService.setAiFeatures(req.body);
+
+        res.status(200).json({
+            message: "AI features updated successfully",
+            success: true,
+            data: features,
+        });
+    }
+
+    getGreetings = async (req: Request, res: Response): Promise<void> => {
+        const rawAfter = req.query.after;
+        const after = rawAfter === undefined || rawAfter === "" ? undefined : Number(rawAfter);
+        const limit = Number(req.query.limit) || 10;
+
+        const greetings = await this.cameraService.getGreetings(after, limit);
+
+        res.status(200).json({
+            message: "Greetings fetched successfully",
+            success: true,
+            data: greetings,
+        });
+    }
+
+    getGreetingAudio = async (req: Request, res: Response): Promise<void> => {
+        const audio = await this.cameraService.getGreetingAudio(String(req.params.token));
+
+        res.setHeader("Content-Type", "audio/wav");
+        // Mỗi câu chào có mã băm riêng nên nội dung không bao giờ đổi -> cho cache lâu.
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        res.status(200).send(audio);
+    }
+
+    testGreeting = async (req: Request, res: Response): Promise<void> => {
+        const greeting = await this.cameraService.testGreeting(req.body?.full_name, req.body?.lang);
+
+        res.status(200).json({
+            message: "Greeting played successfully",
+            success: true,
+            data: greeting,
         });
     }
 
@@ -255,7 +323,66 @@ export class CameraController {
     //     });
     // };
 
+    /** Luong xem truoc luc quay khuon mat (key Redis rieng, khung hinh SACH). */
+    streamEnrollment = async (req: Request, res: Response): Promise<void> => {
+        await this.streamFromRedis(req, res, 'enroll_frame');
+    }
+
+    getGreetingSettings = async (_req: Request, res: Response): Promise<void> => {
+        res.status(200).json({
+            message: "Greeting settings fetched successfully",
+            success: true,
+            data: await this.cameraService.getGreetingSettings(),
+        });
+    };
+
+    updateGreetingSettings = async (req: Request, res: Response): Promise<void> => {
+        res.status(200).json({
+            message: "Greeting settings updated successfully",
+            success: true,
+            data: await this.cameraService.updateGreetingSettings(req.body),
+        });
+    };
+
+    /**
+     * MỘT khung SẠCH (chưa vẽ khung/tên) cho app điện thoại tự dò mặt và nhận diện.
+     * Mỗi lần xin khung, đặt khoá app_xem:<camera> sống 5 s: máy AI chỉ nén thêm
+     * khung sạch khi khoá còn (modules/storage/main.py), nên không ai xem thì không tốn gì.
+     * Lần xin đầu có thể chưa có khung (máy AI chưa kịp thấy khoá) → 503, app thử lại.
+     */
+    frameForApp = async (req: Request, res: Response): Promise<void> => {
+        const cameraId = String(req.query.camera_id ?? '').trim();
+        if (!/^[A-Za-z0-9_-]{1,64}$/.test(cameraId)) {
+            res.status(400).json({ success: false, message: 'camera_id không hợp lệ' });
+            return;
+        }
+        if (!this.isRedisConnected) {
+            res.status(503).json({ success: false, message: 'Redis chưa sẵn sàng' });
+            return;
+        }
+        await this.redisClient.set(`app_xem:${cameraId}`, '1', { EX: 5 });
+        const khung: Buffer | null = await this.redisClient.get(`latest_raw:${cameraId}`);
+        if (!khung) {
+            res.status(503).json({ success: false, message: 'Chưa có khung sạch; thử lại sau giây lát' });
+            return;
+        }
+        res.setHeader('Content-Type', 'image/jpeg');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(khung);
+    };
+
     streamVideo = async (req: Request, res: Response): Promise<void> => {
+        // Mỗi camera ghi khung hình vào khoá riêng nên trang xem trực tiếp chọn
+        // được camera nào. Bỏ trống thì lấy khoá cũ — camera chính vẫn ghi vào đó.
+        const cameraId = req.query.camera_id ? String(req.query.camera_id) : '';
+        // ?fps=N: giới hạn số khung mỗi giây. Chế độ LƯỚI xem 2–4 camera cùng lúc
+        // xin thấp hơn (ô nhỏ, không cần mượt bằng khi xem một camera), để tổng
+        // băng thông không nhân lên theo số camera.
+        const fps = Math.min(20, Math.max(1, Number(req.query.fps) || 20));
+        await this.streamFromRedis(req, res, cameraId ? `latest_frame:${cameraId}` : 'latest_frame', fps);
+    }
+
+    private streamFromRedis = async (req: Request, res: Response, streamKey: string, fps = 20): Promise<void> => {
         try {
             // Check if Redis is connected
             if (!this.isRedisConnected) {
@@ -297,7 +424,7 @@ export class CameraController {
             
             logger.info('Starting video stream...');
             // Use generator function to yield frames
-            const frameGenerator = this.createFrameGenerator();
+            const frameGenerator = this.createFrameGenerator(streamKey, fps);
             
             // Process frames as they become available
             for await (const frameBytes of frameGenerator) {
@@ -338,8 +465,14 @@ export class CameraController {
     };
     
     // Generator function that yields frames from Redis
-    private async *createFrameGenerator() {
+    private async *createFrameGenerator(key: string = 'latest_frame', fps = 20) {
         let reconnectAttempt = 0;
+        const minGapMs = Math.round(1000 / fps);
+        // Khung vừa gửi. Camera chỉ ra ~7 khung/giây mà vòng này hỏi Redis 20 lần/
+        // giây; trước 2/10/2026 cứ hỏi được là GỬI, nên 2/3 số khung là bản lặp —
+        // ~73 KB mỗi khung, ~11 Mbps mỗi người xem một camera. Nay khung y hệt thì
+        // bỏ qua, chỉ gửi khi camera thật sự có khung mới.
+        let lastSent: Buffer | null = null;
         const maxReconnectDelay = 5000; // Maximum reconnect delay in ms
         
         while (true) {
@@ -374,21 +507,27 @@ export class CameraController {
                 }
                 
                 // Get frame from Redis using the correct method for binary data
-                const frameBuffer = await this.redisClient.get('latest_frame', { returnBuffers: true });
+                const frameBuffer = await this.redisClient.get(key, { returnBuffers: true });
                 
                 if (!frameBuffer) {
                     // If no frame available, wait a bit and continue
                     await new Promise(resolve => setTimeout(resolve, 100));
                     continue;
                 }
+
+                if (lastSent && lastSent.equals(frameBuffer as Buffer)) {
+                    await new Promise(resolve => setTimeout(resolve, 30));
+                    continue;
+                }
+                lastSent = frameBuffer as Buffer;
                 
                 // console.log('Buffer:', frameBuffer instanceof Buffer); // true
                 // console.log('Hex:', frameBuffer.slice(0, 20).toString('hex'));
                 
                 yield frameBuffer;
                 
-                // Add a small delay between frames (20 FPS)
-                await new Promise(resolve => setTimeout(resolve, 50));
+                // Giãn cách tối thiểu giữa hai khung (mặc định 20 khung/giây).
+                await new Promise(resolve => setTimeout(resolve, minGapMs));
             } catch (error: unknown) {
                 logger.error('Error getting frame from Redis:', error);
                 

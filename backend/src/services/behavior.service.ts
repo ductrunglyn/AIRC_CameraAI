@@ -3,6 +3,8 @@ import ConflictError from "../errors/conflict.error";
 import NotFoundError from "../errors/not-found.error";
 import { BehaviorRepository } from "../repositories/behavior.repository";
 import { CreateBehaviorSchema } from "../validation/behavior.validation";
+import { BehaviorModel } from "../models/behavior.model";
+import { withGeneratedCode } from "../utils/code-generator";
 
 const SQLParser = require("@synatic/noql");
 export class BehaviorService {
@@ -52,10 +54,14 @@ export class BehaviorService {
 
   getBehaviorDropdown = async () => {
     const behaviors = await this.behaviorRepository.findAll({}, 1, 1000);
-    return behaviors.map((behavior) => ({
+    // Ô chọn phải xếp theo mã cho dễ tìm (CAM001, CAM002…). findAll giờ mặc
+    // định trả mới nhất trước — đúng cho trang danh sách, nhưng lộn xộn ở đây.
+    return behaviors
+      .map((behavior) => ({
       _id: behavior._id,
       behavior_display: `${behavior.behavior_code} - ${behavior.behavior_name}`,
-    }));
+    }))
+      .sort((a, b) => a.behavior_display.localeCompare(b.behavior_display));
   };
 
   createBehavior = async (
@@ -64,16 +70,27 @@ export class BehaviorService {
   ) => {
     const { behavior_code } = behaviorData;
 
-    const existingBehaviorCode =
-      await this.behaviorRepository.findBehaviorByCode(behavior_code);
-    if (existingBehaviorCode) {
-      throw new ConflictError("Behavior code already exists");
+    // Có nhập mã thì tôn trọng lựa chọn của người dùng và kiểm tra trùng như cũ.
+    if (behavior_code) {
+      const existingBehaviorCode =
+        await this.behaviorRepository.findBehaviorByCode(behavior_code);
+      if (existingBehaviorCode) {
+        throw new ConflictError("Behavior code already exists");
+      }
+      return await this.behaviorRepository.create({
+        ...behaviorData,
+        created_by: userId,
+      });
     }
 
-    return await this.behaviorRepository.create({
-      ...behaviorData,
-      created_by: userId,
-    });
+    // Bỏ trống thì máy chủ tự sinh mã tuần tự, và tự thử lại nếu đụng chỉ số duy nhất.
+    return await withGeneratedCode(BehaviorModel, "behavior_code", "BEH", (code) =>
+      this.behaviorRepository.create({
+        ...behaviorData,
+        behavior_code: code,
+        created_by: userId,
+      })
+    );
   };
 
   updateBehavior = async (userId: any, id: string, behaviorData: any) => {

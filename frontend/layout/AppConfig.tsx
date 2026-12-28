@@ -63,9 +63,14 @@ const AppConfig = (props: AppConfigProps) => {
 
     return (
         <>
-            <button className="layout-config-button config-link" type="button" onClick={onConfigButtonClick}>
-                <i className="pi pi-cog"></i>
-            </button>
+            {/* Nút nổi ở mép phải chỉ còn ở các trang toàn màn hình (đăng nhập, khách).
+                Trong các trang quản trị nó đè lên cột Thao tác của bảng (che nút xoá),
+                nên từ 2/10/2026 chuyển lên thanh đầu trang — xem AppTopbar. */}
+            {props.simple && (
+                <button className="layout-config-button config-link" type="button" onClick={onConfigButtonClick}>
+                    <i className="pi pi-cog"></i>
+                </button>
+            )}
 
             <Sidebar visible={layoutState.configSidebarVisible} onHide={onConfigSidebarHide} position="right" className="layout-config-sidebar w-20rem">
                 {!props.simple && (

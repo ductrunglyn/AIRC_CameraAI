@@ -9,6 +9,9 @@
 @use "./_responsive";
 @use "./_utils";
 @use "./_typography";
+// Lớp bản sắc đặt CUỐI: nó đè lên bộ chủ đề PrimeReact, nên phải là thứ cuối
+// cùng được nạp trong bó CSS này.
+@use "./_identity";
 
 .center-datatable-header .p-column-header-content {
   justify-content: center !important;
@@ -35,8 +38,6 @@
   transform: translateY(-50%);
 }
 
-.highlight-active {
-  border: 2px solid var(--primary-color);
-  box-shadow: 0 0 0 0.15rem rgba(0, 123, 255, 0.25);
-  border-radius: var(--border-radius);
-}
+/* .highlight-active định nghĩa trong _identity.scss — trước đây nó dùng
+   rgba(0,123,255,…) viết cứng, tức luôn là xanh dương kể cả khi màu nhấn của hệ
+   thống đã đổi. */

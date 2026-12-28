@@ -10,6 +10,7 @@ dayjs.extend(tz);
 const TZ = "Asia/Bangkok";
 
 export type Preset =
+  | "last_24h"
   | "today_hourly"
   | "month_daily"
   | "year_monthly"
@@ -171,6 +172,28 @@ export class SeverityReportService {
   } {
     const now = dayjs().tz(TZ);
     switch (params.preset) {
+      // 24 GIỜ GẦN NHẤT — cửa sổ trượt, không phải "hôm nay".
+      //
+      // "today_hourly" bắt đầu lại từ 0 giờ mỗi ngày: mở trang lúc 1 giờ sáng thì
+      // biểu đồ gần như trống dù đêm qua có đầy dữ liệu, và không so được hôm nay
+      // với hôm qua ở cùng khung giờ. Cửa sổ trượt luôn cho cùng một lượng dữ liệu
+      // bất kể xem lúc nào.
+      //
+      // Lấy tròn giờ hai đầu để các cột thẳng hàng với nhau; không làm tròn thì
+      // cột đầu và cột cuối chỉ chứa một phần giờ nên luôn thấp hơn thực tế.
+      //
+      // LÙI 24 GIỜ, KHÔNG PHẢI 23. Bản trước lùi 23 giờ rồi mới làm tròn xuống,
+      // nên cửa sổ thật chỉ dài 23–24 giờ tuỳ phút hiện tại. Hệ quả đo được ngày
+      // 27/8/2026: Do Thi Chung xuất hiện lúc 11:44:59 ngày 26/8 nhưng đến
+      // 11:00 hôm sau — mới 23 giờ 15 phút — đã rơi khỏi biểu đồ, trong khi nhãn
+      // vẫn ghi "24 giờ gần nhất". Lùi 24 giờ cho ra 25 cột: thừa tối đa một giờ
+      // còn hơn nuốt mất dữ liệu thật ngay trước mắt người xem.
+      case "last_24h":
+        return {
+          start: now.subtract(24, "hour").startOf("hour"),
+          end: now.endOf("hour"),
+          granularity: "hour",
+        };
       case "today_hourly":
         return { start: now.startOf("day"), end: now.endOf("day"), granularity: "hour" };
       case "month_daily":

@@ -1,4 +1,18 @@
-import bcrypt from "bcryptjs";
+// bcrypt NATIVE, không phải bcryptjs.
+//
+// Chi phí CPU của hai thư viện gần như y hệt (đo 27/8/2026: 58,4ms so với 59ms
+// mỗi lần so khớp, cost 10). Khác biệt nằm ở CHỖ CHẠY:
+//
+//   · bcryptjs viết thuần JavaScript -> chạy trên chính luồng chính của Node.
+//     Trong lúc nó băm, máy chủ không làm được gì khác. Đo được: 17 lượt đăng
+//     nhập/giây dù có bao nhiêu người cùng gọi, và người chỉ đang XEM trang cũng
+//     phải chờ tới 15 giây vì kết nối mới xếp hàng phía sau.
+//   · bcrypt native đẩy việc băm sang bể luồng của libuv -> luồng chính rảnh để
+//     phục vụ người khác, và nhiều lượt băm chạy song song thật.
+//
+// Định dạng hash tương thích hai chiều ($2a$ và $2b$), đã kiểm chứng, nên mật
+// khẩu cũ trong CSDL vẫn đăng nhập được bình thường.
+import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
 import { validateEnv } from "../config/env.config";
@@ -10,6 +24,7 @@ import { UserRepository } from "../repositories/user.repository";
 import { signJwt } from "../utils/jwt";
 import { addTokenToBlockList } from "../utils/token-cache";
 import { Types } from "mongoose";
+import { randomUUID } from "crypto";
 
 export class AuthService {
     private readonly userRepository: UserRepository;
@@ -32,7 +47,9 @@ export class AuthService {
             expiresIn: this.accessExpiration,
         });
 
-        const refreshToken = signJwt({ userId }, this.refreshAccessSecret, {
+        // `sid` cho mỗi phiên một token riêng: hai lần đăng nhập trong cùng một giây
+        // (cùng iat) sẽ ra hai token y hệt nhau nếu chỉ có userId.
+        const refreshToken = signJwt({ userId, sid: randomUUID() }, this.refreshAccessSecret, {
             expiresIn: this.refreshAccessExpiration,
         });
 
@@ -40,7 +57,12 @@ export class AuthService {
     }
 
     refreshToken = async (refreshToken: string) => {
-        jwt.verify(refreshToken, this.refreshAccessSecret);
+        try {
+            jwt.verify(refreshToken, this.refreshAccessSecret);
+        } catch {
+            // Hỏng hoặc hết hạn (7 ngày): 403 như token đã bị thay, không phải lỗi máy chủ 500.
+            throw new ForbiddenError("Invalid refresh token");
+        }
 
         const user = await this.userRepository.findUserByRefreshToken(
             refreshToken
@@ -51,8 +73,9 @@ export class AuthService {
 
         const { accessToken, refreshToken: newRefreshToken } =
             this.generateTokens(user._id);
-        await this.userRepository.updateUserRefreshToken(
+        await this.userRepository.replaceUserRefreshToken(
             user._id.toString(),
+            refreshToken,
             newRefreshToken
         );
 
@@ -76,7 +99,7 @@ export class AuthService {
         }
 
         const { accessToken, refreshToken } = this.generateTokens(user._id);
-        await this.userRepository.updateUserRefreshToken(
+        await this.userRepository.addUserRefreshToken(
             user._id.toString(),
             refreshToken
         );
@@ -126,8 +149,8 @@ export class AuthService {
                 ) as any;
                 userId = payload.userId;
             }
-            if (userId) {
-                await this.userRepository.updateUserRefreshToken(userId, "");
+            if (userId && refreshToken) {
+                await this.userRepository.removeUserRefreshToken(userId, refreshToken);
             }
         } catch (error) {
             throw new BadRequestError("Invalid token");

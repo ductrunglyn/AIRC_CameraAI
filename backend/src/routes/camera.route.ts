@@ -26,6 +26,20 @@ cameraRouter.get(
     asyncHandler(cameraController.streamVideo)
 );
 
+// Khung SẠCH cho app điện thoại (mobile/) tự nhận diện. Bắt buộc đăng nhập.
+cameraRouter.get(
+    "/frame",
+    [authMiddleware],
+    asyncHandler(cameraController.frameForApp)
+);
+
+// Xem truoc trong luc quay khuon mat de ghi danh (khung hinh chua ve gi len).
+cameraRouter.get(
+    "/enroll-stream",
+    [],
+    asyncHandler(cameraController.streamEnrollment)
+);
+
 cameraRouter.get(
     "/dropdown",
     [],
@@ -36,6 +50,59 @@ cameraRouter.get(
     "/check-connection",
     [],
     asyncHandler(cameraController.checkConnection)
+);
+
+// Danh sách camera kèm tình trạng kết nối (chấm xanh/đỏ ở trang Watch Stream)
+cameraRouter.get(
+    "/health",
+    [],
+    asyncHandler(cameraController.getCameraHealth)
+);
+
+// Công tắc bật/tắt từng phần mô hình AI (nhận diện khuôn mặt / người / hành động)
+cameraRouter.get(
+    "/ai-features",
+    [],
+    asyncHandler(cameraController.getAiFeatures)
+);
+
+cameraRouter.post(
+    "/ai-features",
+    [],
+    asyncHandler(cameraController.setAiFeatures)
+);
+
+// Chào bằng giọng nói khi nhận ra người có trong CSDL.
+// Phải khai báo TRƯỚC "/:id", nếu không Express coi "greetings" là một id camera.
+cameraRouter.get(
+    "/greetings",
+    [],
+    asyncHandler(cameraController.getGreetings)
+);
+
+cameraRouter.get(
+    "/greetings/audio/:token",
+    [],
+    asyncHandler(cameraController.getGreetingAudio)
+);
+
+// Thời gian chờ trước khi chào lại cùng một người. Cũng phải khai TRƯỚC "/:id".
+cameraRouter.get(
+    "/greetings/settings",
+    [],
+    asyncHandler(cameraController.getGreetingSettings)
+);
+
+cameraRouter.post(
+    "/greetings/settings",
+    [],
+    asyncHandler(cameraController.updateGreetingSettings)
+);
+
+cameraRouter.post(
+    "/greetings/test",
+    [],
+    asyncHandler(cameraController.testGreeting)
 );
 
 cameraRouter.get(

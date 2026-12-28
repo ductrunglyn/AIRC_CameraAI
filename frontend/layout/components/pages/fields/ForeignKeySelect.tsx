@@ -1,8 +1,26 @@
-import { AutoComplete } from 'primereact/autocomplete';
-import { useEffect, useState, useRef } from 'react';
+import { Dropdown } from 'primereact/dropdown';
+import { useTranslation } from 'react-i18next';
 import { useForeignKeyDropdown } from '../../../hooks/useForeignKeyDropdown';
-import { formatMatchPreview } from '../../../utils/highlightUtils';
+import { hienThiHanhVi } from '@/modules/behavior/tenHanhVi';
 
+/** Ô chọn một bản ghi liên kết (Vị trí, Camera, Chức vụ, Hành vi…).
+ *
+ *  Bấm vào là danh sách bung ra ngay, kèm ô lọc ở đầu — giống hệt ô "Select People"
+ *  ở trang Video List.
+ *
+ *  Trước đây ô này dùng <AutoComplete>, và nó bắt người dùng làm một trong hai
+ *  việc trước khi thấy được lựa chọn nào: gõ vài chữ, hoặc bấm trúng cái mũi tên
+ *  nhỏ bên cạnh. Ai không biết trong đó có gì thì không biết phải gõ gì — mà đó
+ *  chính là lúc người ta cần xem danh sách nhất.
+ *
+ *  Bỏ AutoComplete còn gỡ được ba thứ dễ hỏng đi kèm:
+ *    - `forceSelection` + kiểm tra lúc rời ô: gõ gần đúng rồi rời ô là mất trắng
+ *      lựa chọn, không báo gì.
+ *    - Nút xoá tự đặt bằng toạ độ tuyệt đối tính từ offsetTop/offsetWidth của ô
+ *      nhập — sai chỗ ngay khi cỡ chữ hay khoảng đệm đổi. Dropdown có sẵn showClear.
+ *    - Nhãn gợi ý bị chèn HTML tô sáng, phải lần ngược tìm lại nhãn gốc mỗi lần
+ *      chọn, nếu không phép so sánh chuỗi lúc rời ô sẽ xoá mất lựa chọn.
+ */
 export function ForeignKeySelect({
     value,
     onChange,
@@ -12,97 +30,53 @@ export function ForeignKeySelect({
     displayField,
     onKeyDown,
     placeholder,
-    className
+    className,
+    invalid
 }: {
     value: string | undefined;
     onChange: (id: string | undefined) => void;
-    onSelect?: () => void; // optional callback for when an option is selected
-    onClear?: () => void; // optional callback for when the input is cleared
-    endpoint: string; // e.g. 'positions'
-    displayField: string; // e.g. 'position_display'
+    onSelect?: () => void;
+    onClear?: () => void;
+    endpoint: string; // ví dụ 'positions'
+    displayField: string; // ví dụ 'position_display'
     onKeyDown?: (e: React.KeyboardEvent) => void;
     placeholder?: string;
     className?: string;
+    invalid?: boolean;
 }) {
-    const { data } = useForeignKeyDropdown(endpoint, displayField);
-    const [filtered, setFiltered] = useState<{ label: string; value: string }[]>([]);
-    const [input, setInput] = useState<string>(''); // raw user input
-    const inputRef = useRef<HTMLInputElement>(null);
-
-    useEffect(() => {
-        if (data && data.options) {
-            const selected = data.options.find((o) => o.value === value);
-            setInput(selected?.label || '');
-        }
-    }, [data, value]);
-
-    const handleFilter = (e: { query: string }) => {
-        const keyword = e.query.trim();
-        const filteredList = (data?.options || [])
-            .filter((o) => o.label.toLowerCase().includes(keyword.toLowerCase()))
-            .map((o) => ({
-                ...o,
-                label: formatMatchPreview(o.label, keyword)
-            }));
-        setFiltered(filteredList);
-    };
-
-    const validateInput = () => {
-        const match = data?.options?.find((o) => o.label === input);
-        if (match) {
-            onChange(match.value);
-        } else {
-            onChange(undefined); // or show error
-            setInput('');
-        }
-    };
+    const { data, isLoading } = useForeignKeyDropdown(endpoint, displayField);
+    const { i18n } = useTranslation();
+    const lang = i18n.resolvedLanguage ?? i18n.language;
+    // Tên hành vi lưu tiếng Anh (máy AI tra theo tên) — dịch khi hiện.
+    const options =
+        endpoint === 'behaviors'
+            ? (data?.options ?? []).map((o: any) => ({ ...o, label: hienThiHanhVi(o.label, lang) }))
+            : data?.options ?? [];
 
     return (
-        <div className="relative w-full">
-            <AutoComplete
-                value={input}
-                suggestions={filtered}
-                completeMethod={handleFilter}
-                field="label"
-                onChange={(e) => {
-                    setInput(e.value);
-                }}
-                onSelect={(e) => {
-                    onSelect?.();
-                    setInput(e.value.label);
-                    onChange(e.value.value);
-                }}
-                dropdown
-                forceSelection
-                placeholder={placeholder}
-                inputRef={inputRef}
-                onBlur={validateInput}
-                onKeyDown={onKeyDown}
-                itemTemplate={(item) => <span dangerouslySetInnerHTML={{ __html: item.label }} />}
-                className={`${className || ''}`}
-            />
-            {input && inputRef.current && (
-                <button
-                    type="button"
-                    className="absolute text-gray-500 hover:text-black"
-                    style={{
-                        top: inputRef.current.offsetTop + inputRef.current.offsetHeight / 2 - 8,
-                        left: inputRef.current.offsetLeft + inputRef.current.offsetWidth - 24,
-                        transform: 'translateX(-50%)',
-                        background: 'transparent',
-                        border: 'none',
-                        cursor: 'pointer',
-                        zIndex: 10
-                    }}
-                    onClick={() => {
-                        setInput('');
-                        onChange('');
-                        onClear?.();
-                    }}
-                >
-                    <i className="pi pi-times text-sm" />
-                </button>
-            )}
-        </div>
+        <Dropdown
+            value={value || null}
+            options={options}
+            optionLabel="label"
+            optionValue="value"
+            onChange={(e) => {
+                const next = e.value ?? undefined;
+                onChange(next);
+                if (next) onSelect?.();
+                else onClear?.();
+            }}
+            // `filter` chỉ bật khi danh sách đủ dài để phải tìm. Với ba bốn lựa chọn
+            // thì ô tìm kiếm chỉ thêm một bước bấm vô ích.
+            filter={options.length > 8}
+            showClear={!!value}
+            // PrimeReact 10.2.1 chưa có thuộc tính `loading` cho Dropdown, nên báo
+            // trạng thái đang tải bằng chính chữ gợi ý.
+            disabled={isLoading}
+            placeholder={isLoading ? '…' : placeholder}
+            onKeyDown={onKeyDown}
+            className={`w-full${className ? ` ${className}` : ''}${invalid ? ' p-invalid' : ''}`}
+            emptyMessage=" "
+            emptyFilterMessage=" "
+        />
     );
 }

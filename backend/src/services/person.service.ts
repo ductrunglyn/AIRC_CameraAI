@@ -8,8 +8,13 @@ import BadRequestError from "../errors/bad-request.error";
 import { Gender } from "../enums/gender.enum";
 import { Types } from "mongoose";
 import dayjs from "dayjs";
+import { PersonModel } from "../models/person.model";
+import { withGeneratedCode } from "../utils/code-generator";
 
 const SQLParser = require("@synatic/noql");
+
+const NGUOI_CU = /^\s*Nguoi\s+Cu\s+\d+\s*$/i;
+const MA_GIU_CHO = ["UNKNOWN", "GUEST"];
 
 export class PersonService {
   private readonly personRepository: PersonRepository;
@@ -96,6 +101,22 @@ export class PersonService {
       filter.latest_image_version = filterParams.latest_image_version;
     }
 
+    // Trang Quản lý nhân sự tách hai danh sách (yêu cầu 26/10/2026):
+    //   group=returning  "Người cũ N" — người lạ đã duyệt vào nhận diện, chưa có tên thật
+    //   group=staff      còn lại, trừ hồ sơ giữ chỗ UNKNOWN/GUEST của hệ thống
+    // Người cũ nhận diện qua TÊN (lưu không dấu "Nguoi Cu N", xem stranger-review),
+    // nên sửa tên thật cho một người cũ là họ tự sang danh sách nhân sự.
+    // Không truyền group thì như cũ: mọi trang khác vẫn lấy đủ danh sách.
+    if (filterParams.group === "returning" || filterParams.group === "staff") {
+      const laNguoiCu = { full_name: { $regex: NGUOI_CU } };
+      filter.$and = [
+        ...(filter.$and || []),
+        ...(filterParams.group === "returning"
+          ? [laNguoiCu]
+          : [{ $nor: [laNguoiCu] }, { person_code: { $nin: MA_GIU_CHO } }]),
+      ];
+    }
+
     const total = await this.personRepository.count(filter);
     const persons = await this.personRepository.findAll(filter, page, limit).populate("position_id", "position_code position_name");
     const personsWithPosition = persons.map(person => {
@@ -114,7 +135,12 @@ export class PersonService {
         position_code = per.position_id.position_code;
         position_name = per.position_id.position_name;
         position_display = `${position_code} - ${position_name}`;
-      } else { position_display = "Position does not exist or has been deleted."; }
+      } else {
+        // Chưa gán chức vụ (từ 29/9/2026 chức vụ không còn bắt buộc) hoặc chức vụ đã
+        // bị xoá: để trống, giao diện tự hiện chữ ngắn đã dịch. Trước đây là cả câu
+        // tiếng Anh "Position does not exist or has been deleted.".
+        position_display = "";
+      }
     
       return {
         ...per,
@@ -136,18 +162,42 @@ export class PersonService {
 
   getPersonDropdown = async () => {
     const persons = await this.personRepository.findAll({}, 1, 1000000);
-    return persons.map(person => ({
+    // Ô chọn phải xếp theo mã cho dễ tìm (CAM001, CAM002…). findAll giờ mặc
+    // định trả mới nhất trước — đúng cho trang danh sách, nhưng lộn xộn ở đây.
+    return persons
+      .map(person => ({
       _id: person._id,
       person_display: `${person.person_code} - ${person.full_name}`,
-    }));
+    }))
+      .sort((a, b) => a.person_display.localeCompare(b.person_display));
+  };
+
+  /** Chức vụ để trống -> null. Có giá trị -> ObjectId.
+   *
+   *  KHÔNG được gọi thẳng `new Types.ObjectId(position_id)` khi trường này có thể
+   *  thiếu: với `undefined`, mongoose không báo lỗi mà lặng lẽ SINH RA một mã ngẫu
+   *  nhiên mới — hồ sơ trỏ tới một chức vụ không hề tồn tại và không ai phát hiện.
+   *  Còn chuỗi rỗng "" (ô để trống trên form) thì ném lỗi ép kiểu, làm hỏng cả lượt
+   *  tạo người. Cả hai trường hợp đều thành null ở đây.
+   */
+  #chucVu = (position_id: unknown): Types.ObjectId | null => {
+    const v = typeof position_id === "string" ? position_id.trim() : position_id;
+    if (!v) return null;
+    if (v instanceof Types.ObjectId) return v;
+    if (typeof v === "string" && Types.ObjectId.isValid(v)) return new Types.ObjectId(v);
+    throw new BadRequestError("Position is invalid");
   };
 
   createPerson = async (userId: any, personData: z.infer<typeof CreatePersonSchema>) => {
     const { person_code, birth_date, position_id, email, phone_number } = personData;
 
-    const existingPersonCode = await this.personRepository.findPersonByCode(person_code);
-    if (existingPersonCode) {
-      throw new ConflictError("Person code already exists");
+    // Chỉ kiểm tra trùng khi người dùng tự nhập mã. Bỏ trống thì máy chủ sinh mã
+    // tuần tự ở cuối hàm, và bộ sinh tự lo chuyện trùng.
+    if (person_code) {
+      const existingPersonCode = await this.personRepository.findPersonByCode(person_code);
+      if (existingPersonCode) {
+        throw new ConflictError("Person code already exists");
+      }
     }
 
     // const existingPhoneNumber = await this.personRepository.findPersonByPhoneNumber(phone_number);
@@ -160,12 +210,24 @@ export class PersonService {
     //   throw new ConflictError("Email already exists");
     // }
     
-    return await this.personRepository.create({
-      ...personData,
-      birth_date: new Date(birth_date),
-      position_id: new Types.ObjectId(position_id),
-      created_by: userId,
-    });
+    if (person_code) {
+      return await this.personRepository.create({
+        ...personData,
+        birth_date: new Date(birth_date),
+        position_id: this.#chucVu(position_id),
+        created_by: userId,
+      });
+    }
+
+    return await withGeneratedCode(PersonModel, "person_code", "PER", (code) =>
+      this.personRepository.create({
+        ...personData,
+        person_code: code,
+        birth_date: new Date(birth_date),
+        position_id: this.#chucVu(position_id),
+        created_by: userId,
+      })
+    );
   };
 
   updatePerson = async (userId: any, id: string, personData: any) => {
@@ -190,8 +252,13 @@ export class PersonService {
     //   }
     // }
 
+    // Sửa hồ sơ: chỉ chuẩn hoá chức vụ khi form THẬT SỰ gửi trường đó lên — bỏ
+    // qua khoá thì giữ nguyên chức vụ cũ, gửi "" thì xoá chức vụ.
+    const data = { ...personData };
+    if ("position_id" in data) data.position_id = this.#chucVu(data.position_id);
+
     return await this.personRepository.updateById(id, {
-      ...personData,
+      ...data,
       updatedBy: userId,
     });
   };

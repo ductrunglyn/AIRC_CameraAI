@@ -14,13 +14,18 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Toast } from 'primereact/toast';
 import { TabView, TabPanel } from 'primereact/tabview';
 import Webcam from 'react-webcam';
-import * as faceapi from 'face-api.js';
 import { ProgressBar } from 'primereact/progressbar';
 import { Message } from 'primereact/message';
 
 import { DelDialog } from '@/layout/components/pages/DelDialog';
 
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL as string;
+
+/** face-api.js kéo theo cả TensorFlow.js — riêng nó đã làm gói của trang Person
+ *  Management phình lên 14 MB ở chế độ dev, và trước đây được nạp ngay khi mở
+ *  trang dù người dùng chưa chắc đã chụp ảnh. Giờ chỉ nạp khi thực sự mở hộp
+ *  thoại tải ảnh lên. */
+type FaceApi = typeof import('face-api.js');
 
 interface ImageData {
   _id: string;
@@ -67,10 +72,20 @@ export default function ImageDialog({ visible, onHide, personId, latestVersion }
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const [modelReady, setModelReady] = useState(false);
+  const faceapiRef = useRef<FaceApi | null>(null);
+  const loadingFaceApiRef = useRef(false);
+
+  // Chỉ tải thư viện + trọng số mô hình khi người dùng mở hộp thoại tải ảnh.
+  // Mở xong một lần thì giữ lại, lần sau không tải lại nữa.
+  const needFaceApi = showUploadNewDialog || showUploadSelectedDialog;
   useEffect(() => {
+    if (!needFaceApi || modelReady || loadingFaceApiRef.current) return;
+    loadingFaceApiRef.current = true;
     let mounted = true;
     (async () => {
       try {
+        const faceapi = await import('face-api.js');
+        faceapiRef.current = faceapi;
         const MODEL_URL = '/models/face-api';
         await Promise.all([
           faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
@@ -80,10 +95,12 @@ export default function ImageDialog({ visible, onHide, personId, latestVersion }
         if (mounted) setModelReady(true);
       } catch {
         toast.current?.show({ severity:'error', summary:'FaceAPI', detail:'Failed to load face models.' });
+      } finally {
+        loadingFaceApiRef.current = false;
       }
     })();
     return () => { mounted = false; };
-  }, []);
+  }, [needFaceApi, modelReady]);
 
   useEffect(() => {
     const vers = latestVersion > 0 ? Array.from({ length: latestVersion }, (_, i) => i + 1) : [];
@@ -192,6 +209,8 @@ export default function ImageDialog({ visible, onHide, personId, latestVersion }
     lastCapture: number,
     setLastCapture: (n:number)=>void
   ) => {
+    const faceapi = faceapiRef.current;
+    if (!faceapi) return;
     if (!webcam.current || !webcam.current.video || webcam.current.video.readyState !== 4) return;
     const video = webcam.current.video!;
     const detections = await faceapi

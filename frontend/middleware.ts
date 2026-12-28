@@ -26,5 +26,12 @@ export function middleware(request: NextRequest) {
 
 // See "Matching Paths" below to learn more
 export const config = {
-    matcher: ['/((?!api|_next/static|_next/image|static|layout|themes|locales|demo|favicon.ico).*)']
+    // `models` phải nằm trong danh sách loại trừ: đó là trọng số face-api.js trong
+    // public/models, trình duyệt tải bằng fetch thường. Thiếu nó thì middleware
+    // chuyển hướng 307 sang trang đăng nhập và face-api nhận về HTML thay vì JSON,
+    // báo "không tải được mô hình nhận diện góc mặt" dù file vẫn nằm đúng chỗ.
+    // `healthz` cũng phải loại trừ: công cụ giám sát gọi nó khi chưa đăng nhập,
+    // để middleware xử lý thì nó nhận 307 sang /guest và tưởng frontend vẫn khoẻ
+    // dù thực tế chỉ là một lần chuyển hướng.
+    matcher: ['/((?!api|healthz|_next/static|_next/image|static|layout|themes|locales|models|favicon.ico).*)']
 };

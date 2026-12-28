@@ -35,7 +35,28 @@ export default function UserProvider({ children }: { children: React.ReactNode }
 
     useEffect(() => {
         const _user = localStorage.getItem('user');
-        setUserState(_user ? JSON.parse(_user) : null);
+        const daLuu = _user ? JSON.parse(_user) : null;
+        setUserState(daLuu);
+        setIsLoading(false);
+
+        // Quyền lưu từ lúc đăng nhập có thể đã cũ (quản trị vừa đổi vai trò).
+        // Hỏi lại backend một lần mỗi khi mở ứng dụng; chỉ cập nhật phần quyền,
+        // giữ nguyên hồ sơ đã lưu.
+        if (!daLuu || !localStorage.getItem('accessToken')) return;
+        const API = process.env.NEXT_PUBLIC_API_BASE_URL || '/api';
+        fetch(`${API}/auth/me`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((j) => {
+                const me = j?.data;
+                if (!me) return;
+                setUserState((cu: any) => {
+                    if (!cu) return cu;
+                    const moi = { ...cu, grantAll: !!me.grantAll, permissions: me.permissions ?? [] };
+                    localStorage.setItem('user', JSON.stringify(moi));
+                    return moi;
+                });
+            })
+            .catch(() => {});
     }, [setUserState]);
 
     return (

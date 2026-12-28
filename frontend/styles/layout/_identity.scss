@@ -1,0 +1,980 @@
+// ============================================================================
+//  LỚP BẢN SẮC — SmartCamera
+// ----------------------------------------------------------------------------
+//  Đè lên bộ chủ đề của PrimeReact, KHÔNG thay thế nó.
+//
+//  Vì sao cần: hệ thống đang mặc nguyên `lara-*-indigo`, tức là bộ chủ đề mẫu
+//  ai dùng PrimeReact cũng có. Nhìn thiếu bản sắc không phải vì thiếu hiệu ứng
+//  mà vì chưa có gì của riêng nó. Tệp này chỉ chỉnh vài chục biến CSS mà bộ chủ
+//  đề đã khai sẵn, nên vẫn đổi được sang bất kỳ bộ nào trong 32 bộ ở
+//  public/themes mà không hỏng.
+//
+//  Nạp SAU <link id="theme-css"> — xem thứ tự trong app/layout.tsx.
+// ============================================================================
+
+:root {
+    // --- Màu nhấn -----------------------------------------------------------
+    // Tím (violet) từ 2/10/2026 — người dùng chọn bộ sáng số 3 của PrimeOne Design
+    // (lara-light-purple, màu nhấn #8B5CF6). Trước đó là xanh mòng két (teal).
+    //
+    // Màu nhấn của các COMPONENT do bộ chủ đề lara-*-purple quyết định, KHÔNG khai
+    // đè ở đây — theme.css ghi cứng mã màu vào 82 chỗ chứ không đọc
+    // --primary-color, nên khai đè chỉ ăn một nửa: menu đổi màu còn nút thì không.
+    // Thang dưới đây chỉ dùng cho những mảng tự vẽ (dải kêu gọi hành động), và cố
+    // ý khớp với thang tím của bộ chủ đề để hai bên không lệch tông.
+    --brand-500: #a78bfa;
+    --brand-600: #8b5cf6;
+    --brand-700: #6d28d9;
+    --brand-800: #5b21b6;
+    --brand-400: #c4b5fd;
+    --brand-300: #ddd6fe;
+
+    // --- Nhịp khoảng cách ---------------------------------------------------
+    // Một thang duy nhất, bội của 4px. Trước đây mỗi trang tự đặt margin nên
+    // khoảng cách giữa các khối lệch nhau vài pixel ở khắp nơi.
+    --sp-1: 0.25rem;
+    --sp-2: 0.5rem;
+    --sp-3: 0.75rem;
+    --sp-4: 1rem;
+    --sp-5: 1.5rem;
+    --sp-6: 2rem;
+
+    // --- Bo góc -------------------------------------------------------------
+    // 8px cho khối, 6px cho ô nhập. Bo tròn vừa phải: quá tròn thì giống ứng
+    // dụng tiêu dùng, vuông cạnh thì khô khan với một trang có nhiều ảnh.
+    --border-radius: 8px;
+    --radius-sm: 6px;
+    --radius-lg: 12px;
+
+    // --- Font số ------------------------------------------------------------
+    --font-mono: ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
+}
+
+// ----------------------------------------------------------------------------
+//  Lưu ý về thứ tự nạp CSS
+// ----------------------------------------------------------------------------
+//  Bộ chủ đề nạp bằng <link id="theme-css"> đặt trong <head> của app/layout.tsx,
+//  và Next.js chèn CSS đã đóng gói — kể cả tệp này — LÊN TRƯỚC thẻ đó. Nghĩa là
+//  hễ hai bên cùng khai một thứ ở cùng độ ưu tiên thì BỘ CHỦ ĐỀ THẮNG.
+//
+//  Không đổi được thứ tự: thẻ chủ đề phải nạp sau thì nút đổi giao diện mới hoán
+//  được href lúc chạy. Nên nếu về sau cần khai đè một biến của bộ chủ đề, phải
+//  tăng độ ưu tiên — ví dụ `:root:root` là (0,2,0) so với (0,1,0) — chứ khai ở
+//  `:root` thì lặng lẽ không có tác dụng.
+//
+//  Còn màu nhấn thì đừng khai đè ở đây: xem chú thích ở khối --brand-* bên trên.
+
+// ============================================================================
+//  Chữ số
+// ============================================================================
+//  Thời gian, thời lượng, số đếm phải dùng font đều bề rộng. Nếu không, cột số
+//  trong bảng nhảy qua nhảy lại mỗi lần dữ liệu đổi — mắt phải căn lại từ đầu.
+.p-datatable .p-datatable-tbody > tr > td,
+.p-paginator,
+.p-badge,
+.p-tag {
+    font-variant-numeric: tabular-nums;
+}
+
+// Mã, id, mốc thời gian: dùng font đơn cách để dễ dò theo cột.
+.mono,
+.p-column-title.mono {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    letter-spacing: -0.01em;
+}
+
+// ============================================================================
+//  Bảng dữ liệu — nơi người dùng ở lâu nhất
+// ============================================================================
+.p-datatable {
+    .p-datatable-thead > tr > th {
+        // Tiêu đề cột là NHÃN, không phải nội dung: nhỏ hơn và màu phụ để dữ
+        // liệu nổi lên trước. Viết thường như câu (11/12/2026) — chữ IN HOA giãn
+        // cách đọc chậm hơn hẳn với tiếng Việt có dấu, và dấu bị dồn sát nhau.
+        font-size: 0.8rem;
+        letter-spacing: 0;
+        font-weight: 600;
+        color: var(--text-color-secondary);
+        white-space: nowrap;
+        background: var(--surface-50);
+        // Chỉ một đường kẻ dưới hàng tiêu đề. Kẻ ô đầy đủ biến bảng thành bảng
+        // tính; mắt phải vượt qua một lưới đường kẻ mới tới được dữ liệu.
+        border-width: 0 0 1px 0;
+    }
+
+    .p-datatable-tbody > tr {
+        transition: background-color 0.12s ease;
+
+        > td {
+            padding-top: var(--sp-3);
+            padding-bottom: var(--sp-3);
+            // Chỉ kẻ ngang. Hàng là đơn vị người ta đọc, nên chỉ cần vạch ngăn
+            // giữa các hàng; vạch dọc chia nhỏ hàng ra không phục vụ gì.
+            border-width: 0 0 1px 0;
+        }
+
+        &:hover {
+            background: var(--highlight-bg);
+        }
+
+        &:last-child > td {
+            border-bottom: none;
+        }
+    }
+
+    // Dòng đang chọn cần một dấu hiệu ở CẠNH, không chỉ đổi nền — nền đổi nhẹ
+    // rất khó thấy trên màn hình sáng.
+    .p-datatable-tbody > tr.p-highlight {
+        box-shadow: inset 3px 0 0 0 var(--primary-color);
+    }
+
+    // Ô chứa nút thao tác: giữ sát nhau và không bao giờ xuống dòng.
+    .cell-actions {
+        white-space: nowrap;
+        width: 1%;
+    }
+}
+
+// Mốc thời gian trong bảng: nhỏ hơn, màu phụ, font đều bề rộng. Ngày giờ là dữ
+// liệu tra cứu chứ không phải thứ cần đọc trước, mà ở bảng cũ nó đậm ngang tên
+// bản ghi và chiếm hai dòng.
+.cell-datetime {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-color-secondary);
+    white-space: nowrap;
+    line-height: 1.35;
+
+    .cell-datetime-time {
+        opacity: 0.75;
+    }
+}
+
+// Dòng bấm được để mở hộp chi tiết (EntityTable onRowClick).
+.p-datatable-tbody > tr.row-clickable {
+    cursor: pointer;
+}
+
+// Cột phụ nhường chỗ khi BẢNG hẹp (ColumnConfig.hideBelow), để khỏi cuộn ngang;
+// thông tin đó vẫn xem được trong hộp chi tiết của dòng. Đo theo bề ngang của
+// chính bảng (container query), không theo cửa sổ: cùng một màn hình 1280 px mà
+// mở thanh menu bên thì bảng chỉ còn ~900 px.
+//
+// Vùng chứa bọc RIÊNG DataTable (.entity-table-wrap): container-type kéo theo
+// layout containment, biến nó thành khung định vị cho cả phần tử position:fixed
+// bên trong — đặt lên khối có menu bật lên thì menu sẽ lệch chỗ.
+.entity-table-wrap {
+    container-type: inline-size;
+}
+.show-below-sm {
+    display: none;
+}
+@container (max-width: 839.98px) {
+    .p-datatable .col-hide-lg {
+        display: none;
+    }
+}
+@container (max-width: 699.98px) {
+    .p-datatable .col-hide-md {
+        display: none;
+    }
+}
+@container (max-width: 519.98px) {
+    .p-datatable .col-hide-sm {
+        display: none;
+    }
+    .show-below-sm {
+        display: block;
+    }
+}
+
+// ============================================================================
+//  Đầu trang tính năng
+// ============================================================================
+//  Trước đây mỗi trang chỉ có một dòng <h1>, còn nút "Thêm" thì nằm lẫn trong
+//  hàng nút của khối lọc — nên hành động chính của trang bị chôn giữa các nút lọc.
+.page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    flex-wrap: wrap;
+    margin-bottom: var(--sp-4);
+
+    .page-head-title {
+        font-family: var(--font-display), var(--font-family);
+        font-size: 1.625rem;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        margin: 0;
+        line-height: 1.2;
+        color: var(--text-color);
+    }
+
+    .page-head-count {
+        margin-top: 0.15rem;
+        font-size: 0.8rem;
+        color: var(--text-color-secondary);
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+// ============================================================================
+//  Khối lọc
+// ============================================================================
+.filter-card {
+    background: var(--surface-card);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--border-radius);
+    margin-bottom: var(--sp-4);
+    overflow: hidden;
+
+    .filter-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--sp-3);
+        padding: var(--sp-3) var(--sp-4);
+        cursor: pointer;
+        user-select: none;
+        background: var(--surface-50);
+        border-bottom: 1px solid transparent;
+
+        &:hover {
+            background: var(--surface-100);
+        }
+    }
+
+    &.is-open .filter-card-head {
+        border-bottom-color: var(--surface-border);
+    }
+
+    .filter-card-title {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-2);
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-color-secondary);
+    }
+
+    .filter-card-body {
+        padding: var(--sp-4);
+
+        // Ô lọc nhỏ hơn ô nhập trong biểu mẫu. Đây là chỗ gõ vài chữ rồi bấm tìm,
+        // không phải chỗ nhập liệu cẩn thận — mà trang Camera có tới 9 ô, để cỡ
+        // mặc định thì riêng khối lọc đã cao hơn cả bảng dữ liệu.
+        .p-inputtext,
+        .p-dropdown .p-dropdown-label,
+        .p-autocomplete-input {
+            padding-top: 0.45rem;
+            padding-bottom: 0.45rem;
+            font-size: 0.9rem;
+        }
+
+        .grid > [class*='col-'] {
+            padding-top: 0.35rem;
+            padding-bottom: 0.35rem;
+        }
+    }
+
+    .filter-card-foot {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--sp-2);
+        padding: 0 var(--sp-4) var(--sp-4);
+    }
+
+    // Nhãn của ô lọc: nhỏ và lùi lại, để giá trị người dùng gõ vào mới là thứ nổi.
+    label {
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-color-secondary);
+        margin-bottom: 0.35rem;
+    }
+}
+
+// Số bộ lọc đang bật, hiện ngay cạnh tiêu đề để khi khối bị thu gọn người dùng
+// vẫn biết bảng đang bị lọc — nếu không sẽ tưởng dữ liệu bị mất.
+.filter-badge {
+    background: var(--primary-color);
+    color: var(--primary-color-text);
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.4rem;
+}
+
+// Ô lọc đang có giá trị: viền màu nhấn, cộng một quầng rất nhạt cùng tông.
+// Lớp này được gắn thẳng lên component (thành .p-dropdown.highlight-active) ở chỗ
+// này, và lên phần tử bọc ngoài ở chỗ khác — nên phải bắt cả hai trường hợp.
+.highlight-active,
+.highlight-active .p-inputtext,
+.highlight-active .p-dropdown,
+.highlight-active .p-autocomplete-input {
+    border-color: var(--primary-color) !important;
+    box-shadow: 0 0 0 2px var(--highlight-bg) !important;
+}
+
+// ============================================================================
+//  Thẻ trạng thái
+// ============================================================================
+//  Chỉ dùng cho TRẠNG THÁI (mức nghiêm trọng, online/offline), không dùng làm
+//  nhãn trang trí — nếu màu xuất hiện ở chỗ không mang nghĩa thì lúc nó thật sự
+//  cảnh báo sẽ chẳng ai để ý.
+.p-tag {
+    font-weight: 600;
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+    border-radius: var(--radius-sm);
+    padding: 0.2rem 0.5rem;
+}
+
+// ============================================================================
+//  Khối nội dung
+// ============================================================================
+.p-panel,
+.p-card,
+.surface-card {
+    border-radius: var(--border-radius);
+}
+
+// Đổ bóng rất nhẹ thay cho viền: viền chia cắt màn hình thành nhiều ô, bóng thì
+// nâng khối lên mà vẫn giữ mặt phẳng liền mạch.
+.shadow-1 {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px -6px rgba(0, 0, 0, 0.12) !important;
+}
+
+// ============================================================================
+//  Ảnh — hệ thống này đầy khuôn mặt, hãy để chúng trông ra ảnh
+// ============================================================================
+.p-image img {
+    border-radius: var(--radius-sm);
+}
+
+.avatar-thumb {
+    width: 54px;
+    height: 54px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    background: var(--surface-200);
+}
+
+// ============================================================================
+//  Nút
+// ============================================================================
+.p-button {
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    transition: filter 0.12s ease, box-shadow 0.12s ease;
+
+    &:not(.p-button-text):not(.p-button-outlined):hover {
+        filter: brightness(1.08);
+    }
+}
+
+// ============================================================================
+//  Menu bên trái
+// ============================================================================
+.layout-menu {
+    // Tên nhóm là chỉ dẫn, không phải mục bấm được — phải nhìn khác hẳn mục con,
+    // nếu không bốn nhóm mới chia lại cũng vô nghĩa.
+    .layout-menuitem-root-text {
+        font-size: 0.8rem;
+        font-weight: 600;
+        opacity: 0.6;
+    }
+
+    a {
+        border-radius: var(--radius-sm);
+        transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    // Trang đang mở: một vạch dọc bên trái. Chỉ tô nền thì lẫn với trạng thái di
+    // chuột qua, người dùng mất dấu mình đang ở đâu.
+    a.active-route {
+        font-weight: 600;
+        box-shadow: inset 3px 0 0 0 var(--primary-color);
+    }
+}
+
+// ============================================================================
+//  Trạng thái rỗng
+// ============================================================================
+//  "Không có dữ liệu" nên trông như một câu trả lời bình tĩnh, không phải như
+//  trang bị lỗi.
+.p-datatable-emptymessage > td {
+    text-align: center !important;
+    padding: var(--sp-6) var(--sp-4) !important;
+    color: var(--text-color-secondary);
+    font-style: italic;
+}
+
+// ============================================================================
+//  Tôn trọng người tắt hiệu ứng chuyển động
+// ============================================================================
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+// ============================================================================
+//  Trang chủ
+// ============================================================================
+//  Trang chủ là bộ mặt của hệ thống và gần như toàn biểu đồ. Ba chỉnh sửa dưới
+//  đây làm nó bớt phẳng mà không thêm hiệu ứng rườm rà.
+
+.card {
+    // Khối nội dung nổi lên khỏi nền bằng nền riêng + bóng nhẹ, thay vì bằng
+    // đường viền. Nhiều viền chia màn hình thành một lưới ô vuông rối mắt.
+    background: var(--surface-card);
+    border-radius: var(--border-radius);
+    border: 1px solid var(--surface-border);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 16px -10px rgba(0, 0, 0, 0.18);
+    padding: var(--sp-5);
+}
+
+// Ô chỉ số ở dải trên cùng: nhấc nhẹ lên khi rê chuột để thấy nó là một khối
+// riêng, không phải một mảng chữ trôi nổi.
+.grid > [class*='col-'] > .card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06), 0 12px 24px -12px rgba(0, 0, 0, 0.28);
+    }
+}
+
+// Canvas biểu đồ không được kéo giãn quá đà khi khối cao lên.
+.card canvas {
+    max-height: 100%;
+}
+
+// ============================================================================
+//  Dải kêu gọi hành động (trang giới thiệu)
+// ============================================================================
+//  Dải này CỐ Ý giữ một bộ màu duy nhất cho cả chế độ sáng lẫn tối, thay vì bám
+//  theo thang surface-*. Lý do: thang đó đảo chiều giữa hai chế độ (surface-900 là
+//  #111827 ở bộ sáng nhưng #ffffff ở bộ tối), nên bất kỳ màu chữ cố định nào ghép
+//  vào nó cũng hỏng ở một chế độ. Tự quyết định cả nền lẫn chữ thì cặp tương phản
+//  luôn đúng.
+//
+//  Trắng trên #5b21b6 đạt ~8.6:1, vượt mức AA cho cả chữ thường.
+.cta-band {
+    background: linear-gradient(135deg, var(--brand-800) 0%, var(--brand-700) 60%, var(--brand-600) 100%);
+    color: #ffffff;
+
+    h2 {
+        color: #ffffff;
+    }
+}
+
+.cta-band-sub {
+    color: rgba(255, 255, 255, 0.82);
+}
+
+// Nút trên nền đậm: đảo lại thành nền sáng chữ đậm. Nút màu nhấn đặt trên chính
+// màu nhấn thì gần như biến mất.
+.cta-band-btn.p-button {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: var(--brand-700);
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.9);
+        border-color: rgba(255, 255, 255, 0.9);
+        color: var(--brand-700);
+    }
+}
+
+/* Mục "Xoá" trong menu thao tác trên điện thoại (EntityTable) — đỏ như nút thùng rác. */
+.p-menu .menu-item-danger .p-menuitem-text,
+.p-menu .menu-item-danger .p-menuitem-icon {
+    color: var(--red-500);
+}
+
+// Ô văn bản dài trong bảng gọn (mô tả…): tối đa 2 dòng, phần còn lại xem trong
+// hộp chi tiết của dòng.
+.cell-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.show-below-md-inline {
+    display: none;
+}
+@container (max-width: 699.98px) {
+    .show-below-md-inline {
+        display: inline;
+    }
+}
+.show-below-md {
+    display: none;
+}
+@container (max-width: 699.98px) {
+    .show-below-md {
+        display: block;
+    }
+}
+@container (max-width: 519.98px) {
+    .hide-below-sm {
+        display: none !important;
+    }
+}
+
+// Bảng rất hẹp (vd. bảng nằm trong thẻ tab trên điện thoại 360 px): thu lề ô cho
+// vừa, thay vì để thừa vài pixel phải cuộn ngang.
+@container (max-width: 299.98px) {
+    .p-datatable .p-datatable-thead > tr > th,
+    .p-datatable .p-datatable-tbody > tr > td {
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+}
+// Bảng hẹp: mốc ngày giờ được xuống dòng giữa ngày và giờ.
+@container (max-width: 519.98px) {
+    .p-datatable .cell-datetime {
+        white-space: normal;
+    }
+}
+
+// ============================================================================
+//  CHUYỂN ĐỘNG — 11/12/2026
+// ----------------------------------------------------------------------------
+//  Nguyên tắc: khu quản trị chỉ chuyển động KHI NGƯỜI DÙNG LÀM GÌ ĐÓ (đổi trang,
+//  mở khối lọc, chờ dữ liệu, mở hộp thoại, bấm nút) và chuyển động đó cho biết
+//  cái gì vừa đổi. Không có gì tự nhúc nhích khi ngồi yên — người trực camera
+//  nhìn màn hình này hàng giờ. Mọi hiệu ứng tắt theo prefers-reduced-motion ở
+//  khối phía trên.
+//
+//  Đường cong chung: ra nhanh, dừng êm — đủ để mắt bắt được, không đủ để chờ.
+// ============================================================================
+:root {
+    --ease-ra: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+// Tiêu đề trong khung Panel (Xem camera, Huấn luyện khuôn mặt) — cùng font với
+// .page-head-title để mọi trang mở đầu bằng một giọng chữ.
+.display-title {
+    font-family: var(--font-display), var(--font-family);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+// --- Vào trang ---------------------------------------------------------------
+// Một nhịp mờ-hiện 6px. Chỉ `backwards` (không `both`): xong hiệu ứng là khối
+// TRẢ LẠI transform: none. Nếu giữ transform sau khi chạy, khối này thành khung
+// định vị cho mọi phần tử position:fixed bên trong (bảng nhật ký, nút nổi…) và
+// chúng lệch chỗ vĩnh viễn.
+@keyframes vao-trang {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+.page-enter {
+    animation: vao-trang 0.26s var(--ease-ra) backwards;
+}
+
+// --- Khối lọc: mở/đóng trượt mượt ---------------------------------------------
+// Lưới 0fr → 1fr: trình duyệt tự tính chiều cao thật của nội dung, không phải
+// đoán một max-height. Khi đóng, phần thân vẫn nằm trong DOM nhưng bị `inert`
+// (EntityPageTemplate) nên Tab không lọt vào ô ẩn.
+.filter-card-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.24s var(--ease-ra);
+
+    > .filter-card-inner {
+        min-height: 0;
+        overflow: hidden;
+        opacity: 0;
+        transition: opacity 0.18s ease;
+    }
+}
+.filter-card.is-open .filter-card-collapse {
+    grid-template-rows: 1fr;
+
+    > .filter-card-inner {
+        opacity: 1;
+    }
+}
+.filter-card-chevron {
+    color: var(--text-color-secondary);
+    transition: transform 0.24s var(--ease-ra);
+}
+.filter-card.is-open .filter-card-chevron {
+    transform: rotate(180deg);
+}
+.filter-card .filter-card-head:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+}
+
+// --- Bảng đang tải: một vạch chạy thay cho vòng xoay che kín bảng --------------
+// Vòng xoay giữa lớp nền xám che hết dữ liệu cũ, nên mỗi lần lọc/sang trang cả
+// bảng "chớp tối". Giờ dữ liệu cũ chỉ nhạt đi và một vạch màu nhấn chạy trên mép
+// bảng — vẫn đọc được trong lúc chờ, và thấy rõ là đang tải.
+.p-datatable .p-datatable-loading-overlay.p-component-overlay {
+    // Hiệu ứng nền của bộ chủ đề đọc biến --maskbg; đặt lại ngay trên phần tử.
+    --maskbg: color-mix(in srgb, var(--surface-card) 55%, transparent);
+    align-items: flex-start;
+    justify-content: flex-start;
+    overflow: hidden;
+
+    .p-datatable-loading-icon {
+        display: none;
+    }
+
+    &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 30%;
+        height: 3px;
+        border-radius: 0 3px 3px 0;
+        background: var(--primary-color);
+        animation: vach-tai 1.1s var(--ease-ra) infinite;
+    }
+}
+@keyframes vach-tai {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(340%);
+    }
+}
+
+// --- Hộp thoại ---------------------------------------------------------------
+// Mặc định của PrimeReact phóng từ 70% lên — nhìn như bật nảy. Thay bằng trồi
+// lên 8px + phóng nhẹ từ 97%: thấy là hộp mở ra từ trang, không phải nhảy vào.
+// Nền mờ nhẹ để trang phía sau lùi lại mà vẫn nhận ra mình đang ở đâu.
+.p-dialog-mask.p-component-overlay {
+    backdrop-filter: blur(2px);
+}
+.p-dialog-enter {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+}
+.p-dialog-enter-active {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.2s ease, transform 0.24s var(--ease-ra);
+}
+.p-dialog-exit-active {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+    transition: opacity 0.14s ease, transform 0.14s ease;
+}
+.p-dialog .p-dialog-header .p-dialog-title {
+    font-family: var(--font-display), var(--font-family);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+// --- Nút: lún nhẹ khi bấm ------------------------------------------------------
+.p-button:not(:disabled):active {
+    transform: translateY(1px);
+}
+.p-button {
+    transition: filter 0.12s ease, box-shadow 0.12s ease, transform 0.08s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+// --- Menu bên: vạch trang hiện tại trượt vào ------------------------------------
+.layout-menu a {
+    position: relative;
+
+    > .layout-menuitem-icon {
+        transition: transform 0.18s var(--ease-ra);
+    }
+
+    &:hover > .layout-menuitem-icon {
+        transform: translateX(2px);
+    }
+}
+@keyframes vach-menu {
+    from {
+        box-shadow: inset 0 0 0 0 var(--primary-color);
+    }
+}
+.layout-menu a.active-route {
+    animation: vach-menu 0.28s var(--ease-ra);
+}
+
+// --- Thẻ tab (TabView) — gạch chân trượt thay cho nhảy -------------------------
+.p-tabview .p-tabview-nav li .p-tabview-nav-link {
+    transition: color 0.15s ease, border-color 0.2s var(--ease-ra), background-color 0.15s ease;
+}
+.p-tabview .p-tabview-panels > div[role='tabpanel']:not([hidden]) {
+    animation: vao-trang 0.22s var(--ease-ra) backwards;
+}
+
+// --- Thông báo nổi (Toast) trượt từ mép phải -----------------------------------
+.p-toast-message-enter {
+    opacity: 0;
+    transform: translateX(16px);
+}
+.p-toast-message-enter-active {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.2s ease, transform 0.26s var(--ease-ra);
+}
+
+// Bàn phím: viền tiêu điểm rõ ràng trên mọi thứ bấm được ngoài ô nhập.
+.p-button:focus-visible,
+.p-link:focus-visible,
+.layout-menu a:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+// Người tắt chuyển động vẫn cần biết bảng đang tải: vạch đứng yên, phủ ngang.
+@media (prefers-reduced-motion: reduce) {
+    .p-datatable .p-datatable-loading-overlay.p-component-overlay::before {
+        animation: none;
+        width: 100%;
+        opacity: 0.6;
+    }
+}
+
+// Trang bị chặn theo vai trò (layout/layout.tsx).
+.khong-quyen {
+    max-width: 34rem;
+    margin: 4rem auto;
+    text-align: center;
+    color: var(--text-color);
+
+    > .pi-lock {
+        font-size: 1.75rem;
+        color: var(--primary-color);
+        background: var(--highlight-bg);
+        width: 3.5rem;
+        height: 3.5rem;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: var(--sp-4);
+    }
+
+    h1 {
+        font-size: 1.5rem;
+        margin: 0 0 var(--sp-2);
+    }
+
+    p {
+        color: var(--text-color-secondary);
+        line-height: 1.55;
+        margin: 0 0 var(--sp-5);
+    }
+}
+
+// ============================================================================
+//  Xem camera (app/(main)/stream) — 11/12/2026
+// ============================================================================
+.cam-ds-tieu-de {
+    font-family: var(--font-display), var(--font-family);
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0;
+    color: var(--text-color);
+}
+.cam-ds {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.cam-ds-muc {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 0.65rem;
+    align-items: center;
+    text-align: left;
+    padding: 0.55rem 0.75rem;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-color);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color 0.12s ease, box-shadow 0.18s var(--ease-ra);
+
+    > :first-child {
+        grid-row: 1 / span 2;
+    }
+    &:hover {
+        background: var(--surface-hover);
+    }
+    &:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: -2px;
+    }
+    // Camera đang xem: vạch màu nhấn bên trái + nền nhạt, cùng kiểu với mục menu.
+    &.is-chon {
+        background: var(--highlight-bg);
+        box-shadow: inset 3px 0 0 0 var(--primary-color);
+    }
+}
+.cam-ds-ten {
+    font-weight: 600;
+    font-size: 0.925rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cam-ds-tt {
+    font-size: 0.78rem;
+    color: var(--text-color-secondary);
+}
+
+// Chữ trên hình kiểu màn hình giám sát (OSD). Nền mờ dưới chữ để đọc được trên
+// mọi khung hình, sáng hay tối.
+.cam-osd {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: #fff;
+}
+.cam-osd-o {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.55);
+    line-height: 1.3;
+    top: 0.75rem;
+    left: 0.75rem;
+}
+.cam-osd-ten {
+    top: auto;
+    bottom: 0.75rem;
+    font-family: var(--font-family);
+    font-weight: 600;
+}
+.cam-osd-gio {
+    left: auto;
+    right: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+// Chấm đỏ nhấp nháy chậm: quy ước "đang phát trực tiếp" ai cũng hiểu. Là chuyển
+// động tự chạy duy nhất của trang, và tắt theo prefers-reduced-motion.
+.cam-osd-cham {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: #ef4444;
+    animation: osd-nhay 2s ease-in-out infinite;
+}
+@keyframes osd-nhay {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+// ============================================================================
+//  Thẻ trạng thái dịu (11/12/2026)
+// ----------------------------------------------------------------------------
+//  Thẻ nền đặc (xanh, đỏ, cam rực) trên MỖI dòng biến bảng thành một mảng màu —
+//  trang Huấn luyện có cả cột "Trong model" xanh đặc từ trên xuống dưới. Giờ là
+//  nền nhạt + chữ đậm cùng sắc: màu vẫn mang nghĩa, nhưng không la hét.
+//  Chỉ đổi .p-tag; Badge (số đếm trên Tổng quan) giữ nguyên.
+// ============================================================================
+.p-tag {
+    --tag-mau: var(--primary-color);
+    --tag-chu: #6d28d9;
+    background: color-mix(in srgb, var(--tag-mau) 14%, var(--surface-card));
+    color: var(--tag-chu);
+    font-weight: 600;
+
+    &.p-tag-info {
+        --tag-mau: #0ea5e9;
+        --tag-chu: #0369a1;
+    }
+    &.p-tag-success {
+        --tag-mau: #22c55e;
+        --tag-chu: #15803d;
+    }
+    &.p-tag-warning {
+        --tag-mau: #f97316;
+        --tag-chu: #c2410c;
+    }
+    &.p-tag-danger {
+        --tag-mau: #ef4444;
+        --tag-chu: #b91c1c;
+    }
+    &.p-tag-secondary {
+        --tag-mau: #64748b;
+        --tag-chu: #475569;
+    }
+    .p-tag-icon {
+        color: inherit;
+    }
+}
+// Bộ chủ đề tối: chữ sáng hơn để đủ tương phản trên nền tối. :has() bắt được cả
+// thẻ nằm trong hộp thoại (được gắn thẳng vào <body>, ngoài .layout-wrapper).
+:root:has(.layout-dark) .p-tag {
+    --tag-chu: #c4b5fd;
+    &.p-tag-info {
+        --tag-chu: #7dd3fc;
+    }
+    &.p-tag-success {
+        --tag-chu: #86efac;
+    }
+    &.p-tag-warning {
+        --tag-chu: #fdba74;
+    }
+    &.p-tag-danger {
+        --tag-chu: #fca5a5;
+    }
+    &.p-tag-secondary {
+        --tag-chu: #cbd5e1;
+    }
+}
+
+// Tên người trong danh sách video: chip trung tính, người lạ màu cam.
+.chip-nguoi {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.4;
+    background: var(--surface-100);
+    color: var(--text-color);
+    white-space: nowrap;
+
+    &.is-la {
+        background: color-mix(in srgb, #f97316 14%, var(--surface-card));
+        color: #c2410c;
+    }
+    &.is-them {
+        color: var(--text-color-secondary);
+    }
+}

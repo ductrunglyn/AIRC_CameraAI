@@ -4,6 +4,7 @@ import { AuthController } from "../controllers/auth.controller";
 import { upload } from "../middleware/upload.middleware";
 import { authMiddleware } from "../middleware/auth.middleware";
 import accessHistoryMiddleware from "../middleware/access_log.middleware";
+import { gioiHanDangNhap } from "../middleware/rate-limit.middleware";
 
 const authRouter: Router = Router();
 const authController = new AuthController();
@@ -13,9 +14,11 @@ authRouter.get(
     [authMiddleware, accessHistoryMiddleware],
     asyncHandler(authController.me)
 );
+// gioiHanDangNhap đứng TRƯỚC accessHistoryMiddleware: chặn được thì chặn sớm,
+// đừng ghi một dòng nhật ký truy cập cho mỗi request của kẻ đang bắn phá.
 authRouter.post(
     "/login",
-    [accessHistoryMiddleware],
+    [gioiHanDangNhap, accessHistoryMiddleware],
     asyncHandler(authController.login)
 );
 

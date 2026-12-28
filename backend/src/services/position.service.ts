@@ -3,6 +3,8 @@ import ConflictError from "../errors/conflict.error";
 import NotFoundError from "../errors/not-found.error";
 import { PositionRepository } from "../repositories/position.repository";
 import { CreatePositionSchema, UpdatePositionSchema } from "../validation/position.validation";
+import { PositionModel } from "../models/position.model";
+import { withGeneratedCode } from "../utils/code-generator";
 
 const SQLParser = require("@synatic/noql");
 
@@ -43,24 +45,39 @@ export class PositionService {
 
   getPositionDropdown = async () => { 
     const positions = await this.positionRepository.findAll({}, 1, 1000);
-    return positions.map(position => ({
+    // Ô chọn phải xếp theo mã cho dễ tìm (CAM001, CAM002…). findAll giờ mặc
+    // định trả mới nhất trước — đúng cho trang danh sách, nhưng lộn xộn ở đây.
+    return positions
+      .map(position => ({
       _id: position._id,
       position_display: `${position.position_code} - ${position.position_name}`
-    }));
+    }))
+      .sort((a, b) => a.position_display.localeCompare(b.position_display));
   };
 
   createPosition = async (userId: any, positionData: z.infer<typeof CreatePositionSchema>) => {
     const { position_code } = positionData;
 
-    const existingPositionCode = await this.positionRepository.findPositionByCode(position_code);
-    if (existingPositionCode) {
-      throw new ConflictError("Position code already exists");
+    // Có nhập mã thì tôn trọng lựa chọn của người dùng và kiểm tra trùng như cũ.
+    if (position_code) {
+      const existingPositionCode = await this.positionRepository.findPositionByCode(position_code);
+      if (existingPositionCode) {
+        throw new ConflictError("Position code already exists");
+      }
+      return await this.positionRepository.create({
+        ...positionData,
+        created_by: userId,
+      });
     }
 
-    return await this.positionRepository.create({
-      ...positionData,
-      created_by: userId,
-    });
+    // Bỏ trống thì máy chủ tự sinh mã tuần tự, và tự thử lại nếu đụng chỉ số duy nhất.
+    return await withGeneratedCode(PositionModel, "position_code", "POS", (code) =>
+      this.positionRepository.create({
+        ...positionData,
+        position_code: code,
+        created_by: userId,
+      })
+    );
   };
 
   updatePosition = async (userId: any, id: string, positionData: z.infer<typeof UpdatePositionSchema>) => {

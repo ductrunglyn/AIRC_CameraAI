@@ -17,6 +17,11 @@ const CameraSchema = new Schema<ICamera>(
     fps: { type: Number, required: true },
     location_id: { type: Schema.Types.ObjectId, ref: "Location", required: true },
     status: { type: String, enum: Object.values(CameraStatus), default: CameraStatus.ACTIVE },
+    // Camera chính: nơi phát tiếng chào, nguồn mặc định của trang xem trực tiếp
+    // và của luồng ghi danh. Duy nhất một camera được bật — CameraService tự
+    // tắt cờ ở các camera còn lại, vì unique index sẽ chặn cả những camera
+    // cùng mang giá trị false.
+    is_main: { type: Boolean, default: false },
     created_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
     updated_by: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },

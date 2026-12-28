@@ -10,7 +10,10 @@ import JsonView from 'react18-json-view';
 import { ProgressSpinner } from 'primereact/progressspinner';
 
 import 'react18-json-view/src/style.css';
-// import 'react18-json-view/src/dark.css';
+// Bộ xem JSON có bảng màu riêng, không đọc biến của PrimeReact. Nạp thêm bản
+// tối và để lớp `json-view--dark` quyết định (đặt theo chế độ đang dùng ngay
+// dưới đây) — nếu không thì trên nền tối nó vẫn in chữ đen của bản sáng.
+import 'react18-json-view/src/dark.css';
 
 interface AdvancedQueryPanelProps {
     name: string;
@@ -251,8 +254,8 @@ const AdvancedQueryPanel: React.FC<AdvancedQueryPanelProps> = ({ name, isOpen, o
                                     <ProgressSpinner />
                                 </div>
                             ) : (
-                                <div style={{ height: '42vh', overflow: 'auto', padding: '1rem', backgroundColor: '#0E0832' }}>
-                                    <JsonView src={result} enableClipboard collapsed={2} theme="default" displaySize={true} collapseStringMode="word" collapseStringsAfterLength={30} />
+                                <div style={{ height: '42vh', overflow: 'auto', padding: '1rem', backgroundColor: 'var(--surface-ground)' }}>
+                                    <JsonView src={result} enableClipboard collapsed={2} dark={typeof document !== 'undefined' && document.documentElement.querySelector('#theme-css')?.getAttribute('href')?.includes('-dark-')} displaySize={true} collapseStringMode="word" collapseStringsAfterLength={30} />
                                 </div>
                             )}
                         </TabPanel>

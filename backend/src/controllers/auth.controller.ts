@@ -122,8 +122,22 @@ export class AuthController {
             throw new ForbiddenError("Refresh token is required");
         }
 
-        const { accessToken, newRefreshToken } =
-            await this.authService.refreshToken(refreshToken as string);
+        let kq: { accessToken: string; newRefreshToken: string };
+        try {
+            kq = await this.authService.refreshToken(refreshToken as string);
+        } catch (e) {
+            // Token hỏng/hết hạn/đã bị thay: XOÁ cookie. Để lại thì middleware của Next
+            // thấy cookie, coi là đã đăng nhập và đẩy trang /auth/login về trang chủ —
+            // người dùng kẹt trong vòng "lỗi, không vào được trang đăng nhập" (21/10/2026).
+            res.clearCookie("refreshToken", {
+                httpOnly: true,
+                secure: validateEnv()?.env === "production",
+                sameSite: "strict",
+                path: "/",
+            });
+            throw e;
+        }
+        const { accessToken, newRefreshToken } = kq;
 
         res.cookie("refreshToken", newRefreshToken, {
             httpOnly: true,

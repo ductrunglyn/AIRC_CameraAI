@@ -46,6 +46,13 @@ const baseUrl = 'https://raw.githubusercontent.com/justadudewhohacks/face-api.js
  */
 function downloadFile(url, dest) {
     return new Promise((resolve, reject) => {
+        // Bo qua file da co, de chay lai (hoac chay tu dong sau npm install) khong
+        // phai tai lai 15 MB moi lan.
+        if (fs.existsSync(dest) && fs.statSync(dest).size > 0) {
+            console.log(`Da co san, bo qua: ${path.basename(dest)}`);
+            resolve();
+            return;
+        }
         const file = fs.createWriteStream(dest);
         console.log(`Đang tải ${url}...`);
 

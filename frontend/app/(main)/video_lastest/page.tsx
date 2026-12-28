@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Toast } from 'primereact/toast';
 import { useTranslation } from 'react-i18next';
+import Thumb from '@/layout/components/pages/Thumb';
+import { videoPoster } from '@/layout/utils/media';
 
 import { EntityTable } from '@/layout/components/pages/EntityTable';
 import { SearchSection } from '@/layout/components/pages/FormData';
@@ -28,13 +30,14 @@ import { AutoComplete } from 'primereact/autocomplete';
 import { Calendar } from 'primereact/calendar';
 import { BlockUI } from 'primereact/blockui';
 import { formatMatchPreview } from '@/layout/utils/highlightUtils';
+import { tenHanhVi } from '@/modules/behavior/tenHanhVi';
+import { hienTen } from '@/modules/people/tenNguoi';
+import { useQuyen } from '@/layout/hooks/useQuyen';
 
 // Import styles
-import 'primereact/resources/themes/lara-light-indigo/theme.css';
-import 'primereact/resources/primereact.min.css';
-import 'primeicons/primeicons.css';
-import 'primeflex/primeflex.css';
-import '../../../styles/layout/layout.scss';
+// CSS chủ đề và CSS chung nạp một lần ở app/layout.tsx — xem ghi chú trong
+// EntityPageTemplate.tsx: import chủ đề ở đây sẽ khoá cứng bản sáng vào bundle
+// và vô hiệu hoá nút đổi giao diện.
 
 interface Person {
     person_code: string;
@@ -120,12 +123,18 @@ interface Video {
 const NEXT_PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 function VideoManagement() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const { chiXem } = useQuyen();
     const toast = useRef<any>(null);
     const [sortField, setSortField] = useState<string | undefined>(undefined);
     const [sortOrder, setSortOrder] = useState<1 | 0 | -1 | null | undefined>(undefined);
     // const [videos, setVideos] = useState<Video[]>([]);
     const [searchKeywords, setSearchKeywords] = useState<Partial<Video>>({});
+    // Mặc định CHỈ video có người. 936/2055 video (2/10/2026) là đoạn chỉ có chuyển
+    // động — bóng nắng, người đi ngang khuất mặt — và chúng lấp kín trang đầu bằng
+    // "Không tìm thấy người nào". Công tắc ở đầu trang để xem cả những đoạn đó.
+    // Khối lọc 7 ô thu gọn sẵn, như mọi trang danh sách khác.
+    const [filtersOpen, setFiltersOpen] = useState(false);
     const [personMap, setPersonMap] = useState<Record<string, Person>>({});
     // const [loading, setLoading] = useState<boolean>(true);
     // const [totalRecords, setTotalRecords] = useState<number>(0);
@@ -176,7 +185,9 @@ function VideoManagement() {
     };
 
     const LABEL = `${t('Video')}`;
-    const TITLE = `${t('Video Management System')}`;
+    // Đúng tên trên menu. Trước đây là "Hệ thống quản lý video" — bấm "Danh sách
+    // Video" mà vào một trang tên khác.
+    const TITLE = `${t('Video List')}`;
     const ENDPOINT = 'videos';
 
     const crudOptions = {
@@ -198,7 +209,8 @@ function VideoManagement() {
         foreignKeys: [],
         page: currentPage + 1,
         limit: rowsPerPage,
-        keywords: searchKeywords
+        // Chỉ lưu và chỉ hiện video có người — bỏ hẳn "chỉ có chuyển động" (2/10/2026).
+        keywords: { ...searchKeywords, has_people: 'true' }
     };
     const { data, loading, totalRecords, refetch, saveData, deleteData, saving, deleting } = useCrud<Video>(crudOptions);
 
@@ -239,32 +251,37 @@ function VideoManagement() {
         if (durationMs <= 0) {
             return <span>{t('N/A')}</span>;
         }
-        const seconds = Math.floor(durationMs / 1000);
-
-        return <span>{seconds} sec(s)</span>;
-    };
-
-    const statusTemplate = (rowData: Video) => {
-        if (rowData.video_url) {
-            return <Tag severity="success" value={t('Available')} />;
-        } else {
-            return <Tag severity="danger" value={t('Unavailable')} />;
-        }
+        // "18 giây", "4 phút 50 giây" — trước đây "18 sec(s)" bằng tiếng Anh.
+        const total = Math.round(durationMs / 1000);
+        const m = Math.floor(total / 60);
+        const sec = total % 60;
+        const text = m ? (sec ? `${m} ${t('min')} ${sec} ${t('sec')}` : `${m} ${t('min')}`) : `${total} ${t('sec')}`;
+        return <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{text}</span>;
     };
 
     const peopleTemplate = (rowData: Video) => {
         if (!rowData.person_ids || rowData.person_ids.length === 0) {
-            return <span>{t('No people found')}</span>;
+            return <span className="text-500">—</span>;
         }
 
-        const actualPeople = rowData.person_ids.map((id) => personMap[id]).filter(Boolean);
+        // Người lạ: person_id trỏ về bản ghi giữ chỗ "Unknown"/"Guest" — bản ghi này
+        // KHÔNG có trong danh sách người (personMap), nên trước đây bị lọc mất và
+        // cột trống trơn dù video có người. Không tra ra hồ sơ = người lạ.
+        const laNguoiLa = (p?: Person) => !p || !p.full_name || p.full_name === 'Unknown' || p.full_name === 'Guest';
+        const quen = rowData.person_ids.map((id) => personMap[id]).filter((p) => !laNguoiLa(p));
+        const coNguoiLa = rowData.person_ids.some((id) => laNguoiLa(personMap[id]));
+        const actualPeople = [...quen, ...(coNguoiLa ? [{ full_name: t('Stranger'), __la: true } as any] : [])];
 
         return (
-            <div>
+            <div className="flex flex-wrap gap-1">
                 {actualPeople.slice(0, 2).map((person, index) => (
-                    <Tag key={index} severity={person.full_name === 'Guest' ? 'warning' : 'info'} value={person.full_name} className="mr-1" />
+                    // Tên người: chip trung tính; chỉ người lạ mang màu (cam) vì đó là
+                    // thông tin cần để ý. Trước đây mọi tên đều là chip xanh đặc.
+                    <span key={index} className={`chip-nguoi${person.__la ? ' is-la' : ''}`}>
+                        {hienTen(person.full_name, t)}
+                    </span>
                 ))}
-                {actualPeople.length > 2 && <Tag severity="info" value={`+${actualPeople.length - 2}`} />}
+                {actualPeople.length > 2 && <span className="chip-nguoi is-them">{`+${actualPeople.length - 2}`}</span>}
             </div>
         );
     };
@@ -273,7 +290,7 @@ function VideoManagement() {
     const fetchPeople = async () => {
         let peopleArray: IDPerson[] = [];
         try {
-            const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/people`);
+            const response = await axios.get(`${NEXT_PUBLIC_API_BASE_URL}/people`, { params: { limit: 1000 } }); // mặc định chỉ 10 người — ai ngoài 10 người đó bị hiện thành "Người lạ"
             if (response.data.success) {
                 peopleArray = response.data.data;
                 const map: Record<string, Person> = {};
@@ -512,17 +529,18 @@ function VideoManagement() {
             <Dialog
                 header={t('Edit Appearance')}
                 visible={displayPersonEditDialog}
+                breakpoints={{ '1200px': '75vw', '960px': '85vw', '641px': '95vw' }}
                 style={{ width: '50vw' }}
                 footer={
                     <div>
-                        <Button label={t('Save')} icon="pi pi-check" onClick={handlePersonUpdate} className="p-button-success mr-2" disabled={!timesValid} />
+                        <Button label={t('Save')} icon="pi pi-check" onClick={handlePersonUpdate} className="mr-2" disabled={!timesValid} />
                         <Button label={t('Cancel')} icon="pi pi-times" onClick={hidePersonEditDialog} className="p-button-text" />
                     </div>
                 }
                 onHide={hidePersonEditDialog}
             >
                 <div className="grid p-fluid">
-                    <div className="col-6">
+                    <div className="col-12 md:col-6">
                         <label className="font-bold block mb-2">{t('Start Time')}</label>
                         <Calendar
                             value={editingAppearance.appearances.start_time ? new Date(editingAppearance.appearances.start_time) : null}
@@ -538,7 +556,7 @@ function VideoManagement() {
                             placeholder={t('Select start time')}
                         />
                     </div>
-                    <div className="col-6">
+                    <div className="col-12 md:col-6">
                         <label className="font-bold block mb-2">{t('End Time')}</label>
                         <Calendar
                             value={editingAppearance.appearances.end_time ? new Date(editingAppearance.appearances.end_time) : null}
@@ -576,13 +594,14 @@ function VideoManagement() {
 
     const renderAddAppearanceDialog = () => {
         if (!selectedVideo) return null;
-        const peopleOptions = peopleData?.map((p) => ({ label: p.full_name, value: p._id })) ?? [];
+        const peopleOptions = peopleData?.map((p) => ({ label: hienTen(p.full_name, t), value: p._id })) ?? [];
         const videoStart = new Date(selectedVideo.start_time);
         const videoEnd = new Date(selectedVideo.end_time);
         return (
             <Dialog
                 header={t('Add Appearance')}
                 visible={displayAddAppearanceDialog}
+                breakpoints={{ '1200px': '75vw', '960px': '85vw', '641px': '95vw' }}
                 style={{ width: '50vw' }}
                 footer={
                     <div>
@@ -590,7 +609,7 @@ function VideoManagement() {
                             label={t('Save')}
                             icon="pi pi-check"
                             onClick={handleAddPersonAppearance}
-                            className="p-button-success mr-2"
+                            className="mr-2"
                             disabled={!newPersonAppearance?.person_id || !newPersonAppearance.appearances?.start_time || !newPersonAppearance.appearances?.end_time}
                         />
                         <Button label={t('Cancel')} icon="pi pi-times" onClick={hideAddAppearanceDialog} className="p-button-text" />
@@ -600,12 +619,21 @@ function VideoManagement() {
             >
                 <div className="grid p-fluid">
                     <div className="col-12">
-                        <label className="font-bold block mb-2">{t('Person')}</label>
-                        <Dropdown value={newPersonAppearance.person_id} options={peopleOptions} placeholder={t('Choose a person')} onChange={(e) => setNewPersonAppearance({ ...newPersonAppearance, person_id: e.value })} className="w-full" />
+                        {/* Ba ô Người / Bắt đầu / Kết thúc vốn đã bắt buộc — nút Lưu bị
+                            khoá tới khi đủ cả ba. Nhưng nút xám không nói ra thiếu cái
+                            gì, nên thêm dấu sao cho người dùng biết trước. */}
+                        <label className="font-bold block mb-2">
+                            {t('Person')}
+                            <span style={{ color: 'var(--red-500)' }}> *</span>
+                        </label>
+                        <Dropdown value={newPersonAppearance.person_id} options={peopleOptions} placeholder={t('Choose a person')} onChange={(e) => setNewPersonAppearance({ ...newPersonAppearance, person_id: e.value })} className="w-full" filter />
                     </div>
 
-                    <div className="col-6">
-                        <label className="font-bold block mb-2">{t('Start Time')}</label>
+                    <div className="col-12 md:col-6">
+                        <label className="font-bold block mb-2">
+                            {t('Start Time')}
+                            <span style={{ color: 'var(--red-500)' }}> *</span>
+                        </label>
                         <Calendar
                             value={newPersonAppearance.appearances.start_time ? new Date(newPersonAppearance.appearances.start_time) : null}
                             onChange={(e) =>
@@ -625,8 +653,11 @@ function VideoManagement() {
                             className="w-full"
                         />
                     </div>
-                    <div className="col-6">
-                        <label className="font-bold block mb-2">{t('End Time')}</label>
+                    <div className="col-12 md:col-6">
+                        <label className="font-bold block mb-2">
+                            {t('End Time')}
+                            <span style={{ color: 'var(--red-500)' }}> *</span>
+                        </label>
                         <Calendar
                             value={newPersonAppearance.appearances.end_time ? new Date(newPersonAppearance.appearances.end_time) : null}
                             onChange={(e) =>
@@ -676,6 +707,7 @@ function VideoManagement() {
             <Dialog
                 header={t('Delete Appearance')}
                 visible={displayDeleteAppearanceDialog}
+                breakpoints={{ '1200px': '75vw', '960px': '85vw', '641px': '95vw' }}
                 style={{ width: '30vw' }}
                 footer={
                     <div>
@@ -697,7 +729,7 @@ function VideoManagement() {
             <div>
                 {isEditing ? (
                     <>
-                        <Button label={t('Save')} icon="pi pi-check" onClick={handleUpdate} className="p-button-success mr-2" />
+                        <Button label={t('Save')} icon="pi pi-check" onClick={handleUpdate} className="mr-2" />
                         <Button
                             label={t('Cancel')}
                             icon="pi pi-times"
@@ -710,7 +742,7 @@ function VideoManagement() {
                     </>
                 ) : (
                     <>
-                        <Button label={t('Edit')} icon="pi pi-pencil" onClick={() => setIsEditing(true)} className="p-button-primary mr-2" />
+                        {!chiXem && <Button label={t('Edit')} icon="pi pi-pencil" onClick={() => setIsEditing(true)} className="p-button-primary mr-2" />}
                         <Button label={t('Close')} icon="pi pi-times" onClick={hideVideoDialog} className="p-button-text" />
                     </>
                 )}
@@ -725,7 +757,7 @@ function VideoManagement() {
             }
             return rowData.appearances?.behaviors.map((b: Behavior, i: number) => {
                 const severityLvl = b.severity?.level || 0;
-                return <Tag key={i} value={b.behavior_name} className="mr-1" severity={getSeverityTag(severityLvl)} />;
+                return <Tag key={i} value={tenHanhVi(b.behavior_name, i18n.resolvedLanguage ?? i18n.language)} className="mr-1" severity={getSeverityTag(severityLvl)} />;
             });
         };
 
@@ -740,6 +772,7 @@ function VideoManagement() {
                 <Dialog
                     header={`Video details from ${selectedVideo.camera.camera_name} - ${selectedVideo.camera.location.location_name}`}
                     visible={displayVideoDialog}
+                    breakpoints={{ '1200px': '75vw', '960px': '85vw', '641px': '95vw' }}
                     style={{ width: '70vw' }}
                     footer={videoFooter}
                     onHide={hideVideoDialog}
@@ -749,11 +782,13 @@ function VideoManagement() {
                         <div className="col-12 mt-3">
                             <Card title={t('Video Information')}>
                                 <div className="grid">
-                                    <div className="col-6">
+                                    <div className="col-12 md:col-6">
                                         <h4>{t('Basic Information')}</h4>
                                         <div className="field">
-                                            <label className="font-bold">{t('Video ID')}:</label>
-                                            <div>{selectedVideo._id}</div>
+                                            {/* Mã video (VID…) như trên bảng cũ, không phải _id của CSDL:
+                                                từ 26/10/2026 bảng gọn bỏ cột mã, nên mã nằm ở đây. */}
+                                            <label className="font-bold">{t('Video Code')}:</label>
+                                            <div>{selectedVideo.video_code || selectedVideo._id}</div>
                                         </div>
                                         <div className="field">
                                             <label className="font-bold">{t('Camera')}:</label>
@@ -807,7 +842,7 @@ function VideoManagement() {
                                         </div>
                                     </div>
 
-                                    <div className="col-6">
+                                    <div className="col-12 md:col-6">
                                         <h4>{t('Other Information')}</h4>
                                         <div className="field">
                                             <label className="font-bold">{t('Status')}:</label>
@@ -824,6 +859,14 @@ function VideoManagement() {
                                                     ? `${Math.floor((new Date(selectedVideo.end_time).getTime() - new Date(selectedVideo.start_time).getTime()) / 1000)} sec(s)`
                                                     : 'N/A'}
                                             </div>
+                                        </div>
+                                        <div className="field">
+                                            <label className="font-bold">{t('Created At')}:</label>
+                                            <div>{formatDateTime(selectedVideo.created_at as string)}</div>
+                                        </div>
+                                        <div className="field">
+                                            <label className="font-bold">{t('Updated At')}:</label>
+                                            <div>{formatDateTime(selectedVideo.updated_at as string)}</div>
                                         </div>
                                         {/* <div className="field">
                                         <label className="font-bold">{t('Update Camera At:')}</label>
@@ -898,7 +941,7 @@ function VideoManagement() {
                         </div>
                     </div>
                 </Dialog>
-                <Dialog header={t('Preview')} visible={!!zoomImageUrl} style={{ width: '60vw' }} onHide={() => setZoomImageUrl(null)} modal>
+                <Dialog header={t('Preview')} visible={!!zoomImageUrl} breakpoints={{ '1200px': '75vw', '960px': '85vw', '641px': '95vw' }} style={{ width: '60vw' }} onHide={() => setZoomImageUrl(null)} modal>
                     {zoomImageUrl && <img src={zoomImageUrl} alt="Zoomed" style={{ width: '100%', height: 'auto' }} />}
                 </Dialog>
             </>
@@ -918,6 +961,7 @@ function VideoManagement() {
             <Dialog
                 header={`Video ${t('from')} ${selectedVideo.camera.camera_name} - ${selectedVideo.camera.location.location_name}`}
                 visible={displayVideoPlayerDialog}
+                breakpoints={{ '1200px': '75vw', '960px': '85vw', '641px': '95vw' }}
                 style={{ width: '80vw' }}
                 footer={videoFooter}
                 onHide={hideVideoPlayerDialog}
@@ -943,6 +987,7 @@ function VideoManagement() {
             <Dialog
                 header={t('Confirm Delete Video')}
                 visible={displayDeleteDialog}
+                breakpoints={{ '1200px': '75vw', '960px': '85vw', '641px': '95vw' }}
                 style={{ width: '450px' }}
                 modal
                 footer={
@@ -975,13 +1020,63 @@ function VideoManagement() {
     };
 
     const cols = [
-        { field: 'video_code', header: t('Video Code'), style: { minWidth: '5rem' } },
-        { field: 'camera.camera_display', header: 'Camera', style: { minWidth: '10rem' } },
-        { field: 'camera.location.location_display', header: 'Location', style: { minWidth: '10rem' } },
-        { field: 'start_time', header: 'Start Time', sortable: true, style: { minWidth: '8rem' }, body: (rowData: Video) => format(new Date(rowData.start_time), 'dd/MM/yyyy HH:mm:ss') },
-        { header: 'Duration', sortable: true, style: { minWidth: '5rem' }, body: durationTemplate },
-        { header: 'Appearances', style: { minWidth: '10rem' }, body: peopleTemplate },
-        { header: 'Status', style: { minWidth: '5rem' }, body: statusTemplate }
+        {
+            // Khung hình đại diện của đoạn, trích thẳng trên URL Cloudinary. Danh
+            // sách video mà chỉ có mã và giờ thì phải mở từng cái mới biết trong
+            // đó có gì.
+            header: t('Preview'),
+            style: { width: '4.5rem' },
+            // Điện thoại: bỏ ảnh xem trước để đủ chỗ cho giờ và người trong video.
+            hideBelow: 'sm' as const,
+            // Không phóng to ngay trong bảng: bấm vào dòng đã mở hộp chi tiết.
+            body: (row: any) => <Thumb src={videoPoster(row.video_url, { size: 108 })} alt={row.video_code || ''} icon="pi pi-video" size={48} preview={false} />
+        },
+        // Bảng gọn (26/10/2026): bỏ cột Mã video, Địa điểm, Ngày tạo/cập nhật —
+        // mã và hai mốc thời gian nằm trong hộp Chi tiết (bấm vào dòng), địa điểm
+        // đi kèm ngay dưới tên camera. Trước đó bảng phải cuộn ngang cả trên màn 1440.
+        // KHÔNG gắn nhãn MAIN ở đây: bản ghi video giữ ảnh chụp camera tại thời
+        // điểm quay, còn "camera chính" là trạng thái của HÔM NAY. Gắn vào sẽ nói
+        // sai về những video quay từ trước khi đổi camera chính. Ô lọc camera phía
+        // trên vẫn hiện nhãn MAIN, và ở đó thì nó đúng.
+        {
+            field: 'camera.camera_display',
+            header: 'Camera',
+            hideBelow: 'sm' as const,
+            body: (row: Video) => (
+                <div>
+                    <div>{row.camera?.camera_display || row.camera?.camera_code}</div>
+                    {row.camera?.location?.location_name && (
+                        <div className="text-sm" style={{ color: 'var(--text-color-secondary)' }}>
+                            {row.camera.location.location_name}
+                        </div>
+                    )}
+                </div>
+            )
+        },
+        {
+            field: 'start_time',
+            header: 'Start Time',
+            sortable: true,
+            style: { width: '7.5rem' },
+            // Giờ trước, ngày mờ bên dưới. Khi bảng hẹp thì thời lượng và mã camera
+            // (hai cột đã ẩn) theo xuống dưới cùng ô này.
+            body: (row: Video) => (
+                <div style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    <div>{format(new Date(row.start_time), 'HH:mm:ss')}</div>
+                    <div className="text-sm" style={{ color: 'var(--text-color-secondary)' }}>
+                        {format(new Date(row.start_time), 'dd/MM/yyyy')}
+                        <span className="show-below-md-inline"> · {durationTemplate(row)}</span>
+                    </div>
+                    <div className="show-below-sm text-sm" style={{ color: 'var(--text-color-secondary)' }}>
+                        {row.camera?.camera_code}
+                    </div>
+                </div>
+            )
+        },
+        { header: 'Duration', sortable: true, style: { width: '7rem' }, hideBelow: 'md' as const, body: durationTemplate },
+        { header: 'People in video', body: peopleTemplate }
+        // Bỏ cột "Trạng thái": trang chỉ còn video đã tải lên xong (bản ghi chỉ sinh
+        // ra SAU khi Cloudinary nhận video), nên cột này lúc nào cũng "Có sẵn".
     ];
 
     const fields = [
@@ -1011,6 +1106,9 @@ function VideoManagement() {
         }
     }, [sqlQuery, loading]);
 
+    // Số bộ lọc đang áp dụng, hiện trên khối lọc khi nó thu gọn.
+    const activeFilterCount = Object.values(searchKeywords as Record<string, unknown>).filter((v) => (Array.isArray(v) ? v.length > 0 : v !== undefined && v !== null && v !== '')).length;
+
     const getAll = () => {
         setCurrentPage(0);
         setSearchInputs({});
@@ -1026,116 +1124,157 @@ function VideoManagement() {
         <div className="main-layout">
             <Toast ref={toast} />
 
-            <h1 className="text-3xl font-bold mb-4">{TITLE}</h1>
-            <div className="p-4 mb-4 border-round border-1 surface-border shadow-1">
-                <BlockUI blocked={isQueryRunning} autoZIndex={false} baseZIndex={0} template={advancedQueryBlockTemplate}>
-                    <SearchSection
-                        label={'Video'}
-                        endpoint={'videos'}
-                        searchConfig={fields}
-                        searchKeywords={searchKeywords}
-                        setSearchKeywords={setSearchKeywords}
-                        searchInputs={searchInputs}
-                        setSearchInputs={setSearchInputs}
-                        onSearch={onSearch}
-                        t={t}
-                        components={[
-                            <div className="col-12" key="video_code">
-                                <label>{t('Video Code')}</label>
-                                <AutoComplete
-                                    value={searchInputs.video_code || ''}
-                                    suggestions={videoCodeSuggestions}
-                                    completeMethod={(e) => {
-                                        const q = e.query.toLowerCase();
-                                        setVideoCodeQuery(e.query);
-                                        const filtered = data.filter((v) => v.video_code.toLowerCase().includes(q)).map((v) => v.video_code);
-                                        setVideoCodeSuggestions(filtered);
-                                    }}
-                                    onChange={(e) => setSearchInputs({ ...searchInputs, video_code: e.value })}
-                                    onSelect={(e) => {
-                                        const nextKeywords = { ...searchInputs, video_code: e.value };
-                                        setSearchKeywords(nextKeywords);
-                                        refetch();
-                                    }}
-                                    placeholder={t('Search by Video Code')}
-                                    itemTemplate={(item) => (
-                                        <span
-                                            dangerouslySetInnerHTML={{
-                                                __html: formatMatchPreview(item, videoCodeQuery)
-                                            }}
-                                        />
-                                    )}
+            {/* Đầu trang và khối lọc theo đúng bố cục chung của các trang danh sách
+                (EntityPageTemplate): tên + số bản ghi;
+                khối lọc thu gọn được. */}
+            <div className="page-head">
+                <div>
+                    <h1 className="page-head-title">{TITLE}</h1>
+                    {!loading && (
+                        <div className="page-head-count">
+                            {totalRecords} {t('videos')}
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            <div className={`filter-card${filtersOpen ? ' is-open' : ''}`}>
+                <div
+                    className="filter-card-head"
+                    onClick={() => setFiltersOpen((v) => !v)}
+                    role="button"
+                    tabIndex={0}
+                    aria-expanded={filtersOpen}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setFiltersOpen((v) => !v);
+                        }
+                    }}
+                >
+                    <span className="filter-card-title">
+                        <i className="pi pi-filter" />
+                        {t('Filters')}
+                        {activeFilterCount > 0 && <span className="filter-badge">{activeFilterCount}</span>}
+                    </span>
+                    <i className="pi pi-chevron-down text-sm filter-card-chevron" aria-hidden="true" />
+                </div>
+                <div className="filter-card-collapse" {...(filtersOpen ? {} : ({ inert: '' } as Record<string, string>))}>
+                    <div className="filter-card-inner">
+                        <div className="filter-card-body">
+                            <BlockUI blocked={isQueryRunning} autoZIndex={false} baseZIndex={0} template={advancedQueryBlockTemplate}>
+                                <SearchSection
+                                    label={'Video'}
+                                    endpoint={'videos'}
+                                    searchConfig={fields}
+                                    searchKeywords={searchKeywords}
+                                    setSearchKeywords={setSearchKeywords}
+                                    searchInputs={searchInputs}
+                                    setSearchInputs={setSearchInputs}
+                                    onSearch={onSearch}
+                                    t={t}
+                                    components={[
+                                        <div className="col-12" key="video_code">
+                                            <label>{t('Video Code')}</label>
+                                            <AutoComplete
+                                                value={searchInputs.video_code || ''}
+                                                suggestions={videoCodeSuggestions}
+                                                completeMethod={(e) => {
+                                                    const q = e.query.toLowerCase();
+                                                    setVideoCodeQuery(e.query);
+                                                    const filtered = data.filter((v) => v.video_code.toLowerCase().includes(q)).map((v) => v.video_code);
+                                                    setVideoCodeSuggestions(filtered);
+                                                }}
+                                                onChange={(e) => setSearchInputs({ ...searchInputs, video_code: e.value })}
+                                                onSelect={(e) => {
+                                                    const nextKeywords = { ...searchInputs, video_code: e.value };
+                                                    setSearchKeywords(nextKeywords);
+                                                    refetch();
+                                                }}
+                                                placeholder={t('Search by Video Code')}
+                                                itemTemplate={(item) => (
+                                                    <span
+                                                        dangerouslySetInnerHTML={{
+                                                            __html: formatMatchPreview(item, videoCodeQuery)
+                                                        }}
+                                                    />
+                                                )}
+                                            />
+                                        </div>,
+                                        <div className="col-12 md:col-6" key="people">
+                                            <label>{t('People')}</label>
+                                            <MultiSelect
+                                                value={searchInputs.person_ids || []}
+                                                options={(peopleData ?? []).map((p) => ({ label: hienTen(p.full_name, t), value: p._id }))}
+                                                onChange={(e) => setSearchInputs({ ...searchInputs, person_ids: e.value as string[] })}
+                                                placeholder={t('Select People')}
+                                                filter
+                                                display="chip"
+                                                className="w-full"
+                                                onKeyDown={(e) => e.key === 'Enter' && onSearch()}
+                                            />
+                                        </div>,
+                                        <div className="col-12 md:col-6" key="behaviors">
+                                            <label>{t('Behavior')}</label>
+                                            <MultiSelect
+                                                value={searchInputs.behavior_ids || []}
+                                                options={behaviorsData?.options ?? []}
+                                                optionLabel="label"
+                                                optionValue="value"
+                                                onChange={(e) => setSearchInputs({ ...searchInputs, behavior_ids: e.value as string[] })}
+                                                placeholder={t('Choose behavior(s)')}
+                                                display="chip"
+                                                className="w-full"
+                                                onKeyDown={(e) => e.key === 'Enter' && onSearch()}
+                                            />
+                                        </div>,
+                                        <div className="col-12 md:col-6" key="start">
+                                            <label>{t('Start Time')}</label>
+                                            <Calendar
+                                                value={searchInputs.start_time ? new Date(searchInputs.start_time) : null}
+                                                onChange={(e) =>
+                                                    setSearchInputs({
+                                                        ...searchInputs,
+                                                        start_time: (e.value as Date).toISOString()
+                                                    })
+                                                }
+                                                showIcon
+                                                showTime
+                                                hourFormat="24"
+                                                showSeconds
+                                                dateFormat="dd/mm/yy"
+                                                placeholder={t('Select start time')}
+                                                className="w-full"
+                                            />
+                                        </div>,
+                                        <div className="col-12 md:col-6" key="end">
+                                            <label>{t('End Time')}</label>
+                                            <Calendar
+                                                value={searchInputs.end_time ? new Date(searchInputs.end_time) : null}
+                                                onChange={(e) =>
+                                                    setSearchInputs({
+                                                        ...searchInputs,
+                                                        end_time: (e.value as Date).toISOString()
+                                                    })
+                                                }
+                                                showIcon
+                                                showTime
+                                                hourFormat="24"
+                                                showSeconds
+                                                dateFormat="dd/mm/yy"
+                                                placeholder={t('Select end time')}
+                                                className="w-full"
+                                            />
+                                        </div>
+                                    ]}
                                 />
-                            </div>,
-                            <div className="col-6" key="people">
-                                <label>{t('People')}</label>
-                                <MultiSelect
-                                    value={searchInputs.person_ids || []}
-                                    options={(peopleData ?? []).map((p) => ({ label: p.full_name, value: p._id }))}
-                                    onChange={(e) => setSearchInputs({ ...searchInputs, person_ids: e.value as string[] })}
-                                    placeholder={t('Select People')}
-                                    filter
-                                    display="chip"
-                                    className="w-full"
-                                    onKeyDown={(e) => e.key === 'Enter' && onSearch()}
-                                />
-                            </div>,
-                            <div className="col-6" key="behaviors">
-                                <label>{t('Behavior')}</label>
-                                <MultiSelect
-                                    value={searchInputs.behavior_ids || []}
-                                    options={behaviorsData?.options ?? []}
-                                    optionLabel="label"
-                                    optionValue="value"
-                                    onChange={(e) => setSearchInputs({ ...searchInputs, behavior_ids: e.value as string[] })}
-                                    placeholder={t('Choose behavior(s)')}
-                                    display="chip"
-                                    className="w-full"
-                                    onKeyDown={(e) => e.key === 'Enter' && onSearch()}
-                                />
-                            </div>,
-                            <div className="col-6" key="start">
-                                <label>{t('Start Time')}</label>
-                                <Calendar
-                                    value={searchInputs.start_time ? new Date(searchInputs.start_time) : null}
-                                    onChange={(e) =>
-                                        setSearchInputs({
-                                            ...searchInputs,
-                                            start_time: (e.value as Date).toISOString()
-                                        })
-                                    }
-                                    showIcon
-                                    showTime
-                                    hourFormat="24"
-                                    showSeconds
-                                    dateFormat="dd/mm/yy"
-                                    placeholder={t('Select start time')}
-                                    className="w-full"
-                                />
-                            </div>,
-                            <div className="col-6" key="end">
-                                <label>{t('End Time')}</label>
-                                <Calendar
-                                    value={searchInputs.end_time ? new Date(searchInputs.end_time) : null}
-                                    onChange={(e) =>
-                                        setSearchInputs({
-                                            ...searchInputs,
-                                            end_time: (e.value as Date).toISOString()
-                                        })
-                                    }
-                                    showIcon
-                                    showTime
-                                    hourFormat="24"
-                                    showSeconds
-                                    dateFormat="dd/mm/yy"
-                                    placeholder={t('Select end time')}
-                                    className="w-full"
-                                />
-                            </div>
-                        ]}
-                    />
-                </BlockUI>
-                <SearchButtons noAdd={true} label={'Video'} openEditDialog={() => {}} getAll={getAll} onSearch={onSearch} openAdvancedQueryPanel={openAdvancedQueryPanel} t={t} />
+                            </BlockUI>
+                        </div>
+                        <div className="filter-card-foot">
+                            <SearchButtons noAdd={true} label={'Video'} openEditDialog={() => {}} getAll={getAll} onSearch={onSearch} openAdvancedQueryPanel={openAdvancedQueryPanel} t={t} />
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <EntityTable
@@ -1156,6 +1295,9 @@ function VideoManagement() {
                 currentPage={currentPage}
                 onEdit={openVideoDialog}
                 onDelete={() => setDisplayDeleteDialog(true)}
+                // Bấm vào dòng mở hộp Chi tiết sẵn có (mã, camera, giờ, các lượt xuất hiện…).
+                onRowClick={openVideoDialog}
+                hideTimestamps
                 label={LABEL}
                 customActions={{
                     mode: 'replace',

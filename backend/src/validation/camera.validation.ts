@@ -1,7 +1,9 @@
-import { object, string, number } from "zod";
+import { object, string, number, boolean } from "zod";
 
 export const CreateCameraSchema = object({
-    camera_code: string({ required_error: "Camera code is required" }),
+    // Tuỳ chọn: bỏ trống thì máy chủ tự sinh mã tuần tự (CAM001, CAM002…).
+    // Vẫn nhận mã do người dùng đặt, để không phá vỡ dữ liệu và quy ước sẵn có.
+    camera_code: string().optional(),
     camera_name: string({ required_error: "Camera name is required" }),
     ip_address: string({ required_error: "IP address is required" }),
     port: number({ required_error: "Port is required" }),
@@ -10,6 +12,7 @@ export const CreateCameraSchema = object({
     resolution: string().optional(),
     fps: number().optional(),
     status: string({ required_error: "Status is required" }),
+    is_main: boolean().optional(),
 
 });
 

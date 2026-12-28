@@ -17,7 +17,7 @@ const AccountInfo = () => {
             address: currentUser.detail_user.address ?? '',
             phone: currentUser.detail_user.phone ?? '',
             dob: currentUser.detail_user.birth_date ?? '',
-            role: currentUser.detail_user.role ?? t('Technician')
+            role: currentUser.grantAll ? t('Administrator') : t('Viewer')
         });
         // setGenderValue(formData.gender);
     }, []);
@@ -39,7 +39,16 @@ const AccountInfo = () => {
         { label: `${t('Female')}`, value: 'Female' },
         { label: `${t('Other')}`, value: 'Other' }
     ];
-    const currentUser = JSON.parse(localStorage.getItem('user') ?? '{}');
+    // Thiếu detail_user (đăng nhập theo đường khác, hoặc localStorage cũ) thì trang
+    // sập "Application error" — đọc an toàn.
+    const currentUser = (() => {
+        try {
+            const u = JSON.parse(localStorage.getItem('user') ?? '{}') ?? {};
+            return { ...u, detail_user: u.detail_user ?? {} };
+        } catch {
+            return { detail_user: {} } as any;
+        }
+    })();
 
     const avatarSrc = currentUser.detail_user.avatar;
     // const [genderValue, setGenderValue] = useState<string>('');
@@ -75,8 +84,10 @@ const AccountInfo = () => {
                                 }}
                             />
                         )}
-                        <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold' }}>{t('Personal Profile')}</h2>
-                        <p style={{ margin: 0, color: '#666' }}>{t('Update your account information')}</p>
+                        <h2 className="display-title" style={{ margin: 0, fontSize: '1.5rem' }}>
+                            {t('Personal Profile')}
+                        </h2>
+                        <p style={{ margin: 0, color: 'var(--text-color-secondary)' }}>{t('Update your account information')}</p>
                     </div>
                     <form style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
                         <span className="p-float-label">
@@ -109,8 +120,12 @@ const AccountInfo = () => {
                     padding: '15px',
                     border: 'none',
                     borderRadius: '30px',
-                    backgroundColor: 'linear-gradient(90deg, #6a11cb 0%, #2575fc 100%)',
-                    color: 'white',
+                    // `backgroundColor` KHÔNG nhận gradient — phải là `background`.
+                    // Trước đây khai gradient vào backgroundColor nên CSS bỏ qua
+                    // hoàn toàn: nút không có nền, chỉ còn chữ trắng nằm trên nền
+                    // trang. Trên nền sáng thì trắng-trên-trắng, mất hẳn nút.
+                    background: 'var(--primary-color)',
+                    color: 'var(--primary-color-text)',
                     fontWeight: 'bold',
                     fontSize: '16px',
                     cursor: 'pointer',
@@ -130,7 +145,7 @@ const AccountInfo = () => {
 
 const inputStyle = {
     padding: '10px',
-    border: '1px solid #ddd',
+    border: '1px solid var(--surface-border)',
     borderRadius: '8px',
     fontSize: '16px',
     width: '100%'

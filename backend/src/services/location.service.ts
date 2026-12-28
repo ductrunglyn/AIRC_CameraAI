@@ -3,6 +3,8 @@ import ConflictError from "../errors/conflict.error";
 import NotFoundError from "../errors/not-found.error";
 import { LocationRepository } from "../repositories/location.repository";
 import { CreateLocationSchema } from "../validation/location.validation";
+import { LocationModel } from "../models/location.model";
+import { withGeneratedCode } from "../utils/code-generator";
 
 const SQLParser = require("@synatic/noql");
 
@@ -43,24 +45,39 @@ export class LocationService {
 
   getLocationDropdown = async () => {
     const locations = await this.locationRepository.findAll({}, 1, 1000);
-    return locations.map(location => ({
+    // Ô chọn phải xếp theo mã cho dễ tìm (CAM001, CAM002…). findAll giờ mặc
+    // định trả mới nhất trước — đúng cho trang danh sách, nhưng lộn xộn ở đây.
+    return locations
+      .map(location => ({
       _id: location._id,
       location_display: `${location.location_code} - ${location.location_name}`
-    }));
+    }))
+      .sort((a, b) => a.location_display.localeCompare(b.location_display));
   };
 
   createLocation = async (userId: any, locationData: z.infer<typeof CreateLocationSchema>) => {
     const { location_code } = locationData;
 
-    const existingLocationCode = await this.locationRepository.findLocationByCode(location_code);
-    if (existingLocationCode) {
-      throw new ConflictError("Location code already exists");
+    // Có nhập mã thì tôn trọng lựa chọn của người dùng và kiểm tra trùng như cũ.
+    if (location_code) {
+      const existingLocationCode = await this.locationRepository.findLocationByCode(location_code);
+      if (existingLocationCode) {
+        throw new ConflictError("Location code already exists");
+      }
+      return await this.locationRepository.create({
+        ...locationData,
+        created_by: userId,
+      });
     }
 
-    return await this.locationRepository.create({
-      ...locationData,
-      created_by: userId,
-    });
+    // Bỏ trống thì máy chủ tự sinh mã tuần tự, và tự thử lại nếu đụng chỉ số duy nhất.
+    return await withGeneratedCode(LocationModel, "location_code", "LOC", (code) =>
+      this.locationRepository.create({
+        ...locationData,
+        location_code: code,
+        created_by: userId,
+      })
+    );
   };
 
   updateLocation = async (userId: any, id: string, locationData: any) => {

@@ -9,8 +9,12 @@ export async function fetchForeignKeyDropdown(endpoint: string, displayField: st
     const map: Record<string, string> = {};
     const options: { label: string; value: string }[] = [];
     data.forEach((item: any) => {
-        map[item._id] = item[displayField];
-        options.push({ label: item[displayField], value: item._id });
+        // Camera chính phải nhận ra được ở MỌI ô chọn, không chỉ ở trang quản lý
+        // camera. Ô chọn chỉ nhận nhãn là chuỗi nên gắn thẳng vào nhãn — người
+        // dùng thấy ngay mình đang lọc theo camera nào mà không phải mở trang khác.
+        const label = item.is_main ? `${item[displayField]} — MAIN` : item[displayField];
+        map[item._id] = label;
+        options.push({ label, value: item._id });
     });
     return {
         map,

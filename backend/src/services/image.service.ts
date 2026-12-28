@@ -10,6 +10,13 @@ import fs from "fs";
 import { PersonModel } from "../models/person.model";
 import { CreateImageSchema } from "../validation/image.validation";
 
+/**
+ * Ảnh mẫu của "Người cũ N" là CHÍNH ảnh mặt trong lịch sử xuất hiện (thư mục
+ * face_crops/ trên Cloudinary) — không chép thêm bản nào cho đỡ tốn hạn mức. Xoá
+ * ảnh của người đó chỉ xoá bản ghi; xoá file thì lịch sử xuất hiện mất ảnh.
+ */
+const dungChungVoiLichSu = (publicId?: string | null) => String(publicId ?? "").startsWith("face_crops/");
+
 export class ImageService {
     private readonly imageRepository: ImageRepository;
 
@@ -113,7 +120,7 @@ export class ImageService {
           throw new NotFoundError("Image not found");
         }
         
-        await cloudinary.uploader.destroy(image.public_id);
+        if (!dungChungVoiLichSu(image.public_id)) await cloudinary.uploader.destroy(image.public_id);
 
         return this.imageRepository.deleteById(image_id);
       }
@@ -125,7 +132,9 @@ export class ImageService {
           return { success: false, message: "No images found for this version" };
         }
 
-        const publicIds = images.map(img => img.image_url);
+        // Cloudinary xoá theo public_id. Đưa image_url vào thì nó không báo lỗi mà
+        // chỉ lặng lẽ bỏ qua — CSDL sạch nhưng file vẫn nằm lại chiếm dung lượng.
+        const publicIds = images.map(img => img.public_id).filter((id) => !dungChungVoiLichSu(id));
         if (publicIds.length) {
           await cloudinary.api.delete_resources(publicIds);
         }

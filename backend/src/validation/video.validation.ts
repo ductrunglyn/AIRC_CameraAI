@@ -43,5 +43,9 @@ export const UpdateVideoMetadataSchema = object({
   video_url: string({ required_error: "Video URL is required" }).url(),
   person_list: array(string({ required_error: "Person IDs is required" })),
   end_time: string({ required_error: "End time is required" }).datetime(),
+  // Kích thước thật của video trên Cloudinary. Thiếu trường này trong schema thì
+  // zod lặng lẽ loại bỏ nó khỏi body, và script dọn theo dung lượng phải hỏi
+  // Cloudinary từng video một để biết xoá bao nhiêu là đủ.
+  video_bytes: number().optional(),
 });
 

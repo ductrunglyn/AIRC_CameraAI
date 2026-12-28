@@ -41,8 +41,14 @@ const GenericButton = ({
         return null;
     }
 
-    // Xây dựng lớp CSS động
-    const buttonClassName = [className, style, rounded ? 'p-button-rounded' : '', outlined ? 'p-button-outlined' : '', text ? 'p-button-text' : '']
+    // Xây dựng lớp CSS động.
+    //
+    // `style` KHÔNG được nằm trong danh sách này: nó là object CSSProperties, nên
+    // join() biến nó thành chuỗi "[object Object]" và gắn nguyên chuỗi đó làm tên
+    // lớp. Không làm hỏng gì trông thấy nên lỗi này tồn tại lâu, nhưng nó bẩn DOM
+    // và làm hỏng mọi phép chọn theo class. `style` đã được truyền thẳng xuống
+    // thuộc tính style của Button ở dưới rồi.
+    const buttonClassName = [className, rounded ? 'p-button-rounded' : '', outlined ? 'p-button-outlined' : '', text ? 'p-button-text' : '']
         .filter(Boolean) // Loại bỏ các giá trị rỗng
         .join(' ');
 

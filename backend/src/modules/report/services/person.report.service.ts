@@ -8,9 +8,13 @@ dayjs.extend(utc);
 dayjs.extend(tz);
 
 const TZ = "Asia/Bangkok";
+// Nhãn người lạ do máy AI gán theo khuôn mặt (modules/multi_task/stranger_registry.py).
+const STRANGER_LABEL = "^Stranger [0-9]+$";
+const STRANGER_LABEL_RE = new RegExp(STRANGER_LABEL);
 // const TZ = "UTC";
 
 export type Preset =
+  | "last_24h"
   | "today_hourly"
   | "month_daily"
   | "year_monthly"
@@ -48,9 +52,32 @@ export class PersonReportService {
     // Chuẩn hoá: tạo nameTrim (string) & cờ hợp lệ nameValid
     const baseProject = {
       _id: 0,
-      // chuẩn hóa: nếu full_name null/undefined -> "" rồi trim
+      // Tên để gom: tên người quen, hoặc NHÃN NGƯỜI LẠ ("Stranger 14").
+      //
+      // Mọi lượt người lạ đều mang tên của bản ghi giữ chỗ ("Unknown"), nên trước
+      // 2/10/2026 cả chục người lạ khác nhau dồn thành MỘT cột "Unknown" 78 lượt
+      // trên biểu đồ "Người xuất hiện nhiều nhất" — không nói được gì. Nay dùng
+      // nhãn mà máy AI gán theo khuôn mặt (display_name), giống trang Lịch sử xuất
+      // hiện. Lượt cũ không có nhãn thì vẫn là "Unknown".
       nameTrim: {
-        $trim: { input: { $ifNull: ["$person_info.full_name", ""] } }
+        $let: {
+          vars: {
+            fn: { $trim: { input: { $ifNull: ["$person_info.full_name", ""] } } },
+            dn: { $ifNull: ["$display_name", ""] },
+          },
+          in: {
+            $cond: [
+              {
+                $and: [
+                  { $in: ["$$fn", ["", "Unknown", "Guest"]] },
+                  { $regexMatch: { input: "$$dn", regex: STRANGER_LABEL } },
+                ],
+              },
+              "$$dn",
+              "$$fn",
+            ],
+          },
+        },
       },
       // appearances về mảng
       ap: {
@@ -75,7 +102,7 @@ export class PersonReportService {
         { $project: baseProject },
         // tên hợp lệ: là string & không rỗng
         ...(excludeEmpty ? [{ $match: { nameTrim: { $ne: "" } } }] : []),
-        ...(!includeUnknown ? [{ $match: { nameTrim: { $ne: "Unknown" } } }] : []),
+        ...(!includeUnknown ? [{ $match: { nameTrim: { $ne: "Unknown", $not: STRANGER_LABEL_RE } } }] : []),
   
         { $unwind: "$ap" },
         // ép thời gian về Date an toàn
@@ -122,7 +149,7 @@ export class PersonReportService {
       { $project: baseProject },
       // lọc tên hợp lệ ngay từ đầu
       ...(excludeEmpty ? [{ $match: { nameTrim: { $ne: "" } } }] : []),
-      ...(!includeUnknown ? [{ $match: { nameTrim: { $ne: "Unknown" } } }] : []),
+      ...(!includeUnknown ? [{ $match: { nameTrim: { $ne: "Unknown", $not: STRANGER_LABEL_RE } } }] : []),
   
       { $unwind: "$ap" },
   
@@ -260,6 +287,28 @@ export class PersonReportService {
   } {
     const now = dayjs().tz(TZ);
     switch (params.preset) {
+      // 24 GIỜ GẦN NHẤT — cửa sổ trượt, không phải "hôm nay".
+      //
+      // "today_hourly" bắt đầu lại từ 0 giờ mỗi ngày: mở trang lúc 1 giờ sáng thì
+      // biểu đồ gần như trống dù đêm qua có đầy dữ liệu, và không so được hôm nay
+      // với hôm qua ở cùng khung giờ. Cửa sổ trượt luôn cho cùng một lượng dữ liệu
+      // bất kể xem lúc nào.
+      //
+      // Lấy tròn giờ hai đầu để các cột thẳng hàng với nhau; không làm tròn thì
+      // cột đầu và cột cuối chỉ chứa một phần giờ nên luôn thấp hơn thực tế.
+      //
+      // LÙI 24 GIỜ, KHÔNG PHẢI 23. Bản trước lùi 23 giờ rồi mới làm tròn xuống,
+      // nên cửa sổ thật chỉ dài 23–24 giờ tuỳ phút hiện tại. Hệ quả đo được ngày
+      // 27/8/2026: Do Thi Chung xuất hiện lúc 11:44:59 ngày 26/8 nhưng đến
+      // 11:00 hôm sau — mới 23 giờ 15 phút — đã rơi khỏi biểu đồ, trong khi nhãn
+      // vẫn ghi "24 giờ gần nhất". Lùi 24 giờ cho ra 25 cột: thừa tối đa một giờ
+      // còn hơn nuốt mất dữ liệu thật ngay trước mắt người xem.
+      case "last_24h":
+        return {
+          start: now.subtract(24, "hour").startOf("hour"),
+          end: now.endOf("hour"),
+          granularity: "hour",
+        };
       case "today_hourly":
       return { start: now.startOf("day"), end: now.endOf("day"), granularity: "hour" };
     case "month_daily":
