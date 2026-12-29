@@ -12,7 +12,7 @@
 #   Chạy trong screen thì kế thừa phiên đăng nhập của người dùng, vốn đã có quyền
 #   với Desktop, nên không vướng.
 #
-#   Muốn tự khởi động cùng máy thật sự, xem phần cuối OPERATIONS.md.
+#   Muốn tự khởi động cùng máy thật sự, xem phần cuối ../Tai-lieu/OPERATIONS.md.
 #
 # Dùng:  ./scripts/ops.sh
 

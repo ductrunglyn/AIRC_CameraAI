@@ -10,7 +10,7 @@ cũ đã quay lại.
   python scripts/kpi/chay-regression.py --day-du     # + giả lập mất kết nối camera mạng (~2 phút nữa)
   python scripts/kpi/chay-regression.py --ca R04 R17 # chỉ chạy vài ca
 
-Báo cáo ghi ra docs/KPI/Thang-12/regression/regression-<thời gian>.{md,json}.
+Báo cáo ghi ra ../Tai-lieu/KPI/Thang-12/regression/regression-<thời gian>.{md,json}.
 Báo cáo không chứa ảnh, tên người hay chuỗi kết nối camera.
 
 Ghi chú:
@@ -34,7 +34,9 @@ from datetime import datetime
 
 GOC = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 KPI = os.path.join(GOC, "scripts", "kpi")
-RA = os.path.join(GOC, "docs", "KPI", "Thang-12", "regression")
+# Tài liệu nội bộ nằm ở ../Tai-lieu (ngoài thư mục mã); máy khác không có thì ghi vào docs/.
+_TAI_LIEU = os.path.join(os.path.dirname(GOC), "Tai-lieu")
+RA = os.path.join(_TAI_LIEU if os.path.isdir(_TAI_LIEU) else os.path.join(GOC, "docs"), "KPI", "Thang-12", "regression")
 
 
 def T(tep, *ten):
