@@ -9,7 +9,9 @@ Chạy:  python -m unittest tests.test_greeting_batch -v
 
 import datetime
 import os
+import shutil
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -40,11 +42,18 @@ class GreetingTestBase(unittest.TestCase):
         greeting._last_spoken_at = 0.0
         greeting._history.clear()
 
+        # Sổ gặp là tệp thật của hệ thống đang chạy — bài kiểm thử phải ghi chỗ khác.
+        tam = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tam, True)
+        greeting._so_gap = {}
+        self.addCleanup(setattr, greeting, "_so_gap", None)
+
         self.spoken = []
         patches = [
             mock.patch.object(greeting, "_synthesize", lambda text, lang: None),
             mock.patch.object(greeting, "_play_local", lambda path: None),
             mock.patch.object(greeting, "SPEAK_LOCAL", False),
+            mock.patch.object(greeting, "_SO_GAP_PATH", os.path.join(tam, "so-gap.json")),
             mock.patch.object(greeting, "MIN_GAP_BETWEEN_GREETINGS", 0.0),
         ]
         for p in patches:

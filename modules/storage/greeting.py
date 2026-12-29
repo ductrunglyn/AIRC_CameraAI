@@ -24,6 +24,7 @@ File WAV vừa được phát trên loa máy chạy camera, vừa cho trình duy
 
 import hashlib
 import json
+import math
 import os
 import queue
 import random
@@ -33,11 +34,14 @@ import sys
 import threading
 import time
 import unicodedata
-from datetime import datetime
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime
 
 import requests
 
 from ..enroll import devices
+from . import greeting_phrases as phrases
 
 # ==========================  Cấu hình  ==========================
 
@@ -186,8 +190,10 @@ if LANG_DEFAULT not in LANGS:
 # bằng cách so thời lượng file, đừng suy ra bằng phép nhân.
 SPEECH_RATE = os.environ.get("GREETING_RATE", "175")
 
+# Câu chào giờ ghép từ nhiều vế nên ít khi trùng nguyên câu; bộ đệm rộng để câu hay
+# gặp vẫn dùng lại được (mỗi tệp khoảng 170 KB, đầy là chừng 170 MB).
 AUDIO_DIR = os.environ.get("GREETING_AUDIO_DIR", "greetings")
-MAX_CACHED_FILES = int(os.environ.get("GREETING_AUDIO_CACHE", "300"))
+MAX_CACHED_FILES = int(os.environ.get("GREETING_AUDIO_CACHE", "1000"))
 
 # Địa chỉ Backend để tra cứu danh sách người trong CSDL.
 API_BASE_URL = os.getenv("NEXT_PUBLIC_API_BASE_URL")
@@ -228,118 +234,7 @@ GREET_PHRASE = {
     },
 }
 
-WISHES = {
-    "vi": {
-        "morning": [
-            "một ngày mới tốt lành!",
-            "một ngày làm việc thật hiệu quả!",
-            "một buổi sáng tràn đầy năng lượng!",
-            "một ngày thật nhiều niềm vui!",
-        ],
-        "noon": [
-            "một buổi trưa nghỉ ngơi thật thoải mái!",
-            "buổi trưa vui vẻ!",
-            "một bữa trưa thật ngon miệng!",
-        ],
-        "afternoon": [
-            "một buổi chiều làm việc hiệu quả!",
-            "buổi chiều nhiều niềm vui!",
-            "một buổi chiều thật thuận lợi!",
-        ],
-        "evening": [
-            "một buổi tối vui vẻ!",
-            "buổi tối an lành!",
-            "một buổi tối thật thư giãn!",
-        ],
-    },
-    "en": {
-        "morning": [
-            "a wonderful day ahead!",
-            "a productive day!",
-            "an energetic morning!",
-        ],
-        "noon": [
-            "a pleasant lunch break!",
-            "a relaxing midday!",
-        ],
-        "afternoon": [
-            "a productive afternoon!",
-            "a pleasant afternoon!",
-        ],
-        "evening": [
-            "a pleasant evening!",
-            "a relaxing evening!",
-        ],
-    },
-}
-
-# {greet} = "Chào buổi sáng"/"Good morning" | {h} = xưng hô | {name} | {wish}
-TEMPLATES = {
-    "vi": {
-        "common": [
-            "{greet} {h} {name}, chúc {h} {wish}",
-            "{greet} {h} {name}, rất vui được gặp lại {h}!",
-            "{greet} {h} {name}, chào mừng {h} đã quay trở lại!",
-            "Xin chào {h} {name}, chúc {h} {wish}",
-        ],
-        # Chỉ dùng với xưng hô trang trọng — "Kính chào bạn Nam" nghe sai.
-        "formal": [
-            "Kính chào {h} {name}, chúc {h} {wish}",
-            "Xin kính chào {h} {name}, rất hân hạnh được gặp {h}!",
-        ],
-        "unknown": [
-            "{greet}!",
-            "{greet}, chúc bạn {wish}",
-            "Xin chào, chúc bạn {wish}",
-            "{greet}, rất vui được gặp bạn!",
-            "Xin chào, chào mừng bạn đã đến!",
-        ],
-        # "Người cũ N": người lạ quen mặt đã được duyệt vào nhận diện nhưng chưa có
-        # tên thật. Chào như người quen nhưng KHÔNG đọc "Người cũ 1" ra loa.
-        "returning": [
-            "{greet}, rất vui được gặp lại bạn!",
-            "Xin chào, chào mừng bạn quay lại!",
-            "{greet}, chúc bạn {wish}",
-        ],
-    },
-    "en": {
-        "common": [
-            "{greet}, {h}{name}. Wishing you {wish}",
-            "{greet}, {h}{name}. Good to see you again!",
-            "{greet}, {h}{name}. Welcome back!",
-            "Hello {h}{name}, wishing you {wish}",
-        ],
-        "unknown": [
-            "{greet}!",
-            "{greet}, and welcome!",
-            "Hello, welcome!",
-            "{greet}, wishing you {wish}",
-        ],
-        "returning": [
-            "{greet}! Nice to see you again.",
-            "Hello, welcome back!",
-            "{greet}, wishing you {wish}",
-        ],
-    },
-}
-
-# Mẫu câu khi có TỪ HAI NGƯỜI trở lên trong cùng một lượt chào.
-#
-# Cố ý dùng "mọi người"/"you all" thay vì lặp lại xưng hô của từng người: một nhóm
-# gồm thầy, chị và bạn thì không có xưng hô chung nào đúng cho cả ba, mà ghép kiểu
-# "chúc thầy chị bạn..." thì sai hẳn tiếng Việt.
-GROUP_TEMPLATES = {
-    "vi": [
-        "{greet} {names}, chúc mọi người {wish}",
-        "{greet} {names}, rất vui được gặp mọi người!",
-        "Xin chào {names}, chúc mọi người {wish}",
-    ],
-    "en": [
-        "{greet}, {names}. Wishing you all {wish}",
-        "{greet}, {names}. Good to see you all!",
-        "Hello {names}, wishing you all {wish}",
-    ],
-}
+# Câu chữ nằm ở greeting_phrases.py: mỗi câu = mở đầu + vế sau, chọn độc lập.
 
 # Từ nối cuối danh sách, và câu đuôi khi quá nhiều người.
 LIST_JOIN = {"vi": " và ", "en": " and "}
@@ -366,7 +261,7 @@ DEFAULT_HONORIFIC = {
     "en": {"male": "Mr. ", "female": "Ms. ", "other": ""},
 }
 
-# Chỉ tiếng Việt mới có mẫu câu trang trọng riêng.
+# Chỉ tiếng Việt mới có bộ mở đầu trang trọng riêng.
 FORMAL_HONORIFICS = {"thầy", "cô", "quý vị", "bác", "chú"}
 
 
@@ -423,7 +318,6 @@ _seen_tracks = {}           # mã bám theo -> thời điểm đã xử lý, đ�
 # Khoá gồm cả vùng loa: "local|nguyen van trung". Cùng một người xuất hiện ở hai
 # vùng khác nhau là hai lần chào ở hai chỗ khác nhau, không phải một.
 _last_greeted = {}
-_last_template = {}         # khoá -> chỉ số mẫu câu dùng lần trước, để không lặp lại
 _last_spoken_at = 0.0       # thời điểm KẾT THÚC câu chào gần nhất ở loa máy chủ
 
 _history = []               # các sự kiện chào gần đây, cũ -> mới
@@ -574,47 +468,184 @@ def person_lang(person):
 
 # ==========================  Dựng câu chào  ==========================
 
-def _pick(options, key):
-    """Chọn ngẫu nhiên nhưng không trùng với lần trước của cùng một người."""
-    if len(options) == 1:
-        return options[0]
-    previous = _last_template.get(key)
-    choices = [i for i in range(len(options)) if i != previous]
-    index = random.choice(choices)
-    _last_template[key] = index
-    return options[index]
+# ---- Chọn câu sao cho không lặp ----
+#
+# Bốc ngẫu nhiên thuần tuý vẫn lặp nhiều hơn người ta tưởng, và chỉ nhớ "lần trước
+# của riêng người này" thì không đủ: người đứng cạnh loa nghe câu chào của MỌI người.
+# Nên nhớ hai lớp: câu nào vừa phát ở loa (cho mọi người) và câu nào người này vừa
+# nghe. Luôn chọn trong nửa ít dùng gần đây nhất — vừa xoay hết kho câu, vừa không
+# thành một vòng cố định đoán trước được.
+_chon_lock = threading.Lock()
+_luot_chon = 0
+_dung_luc = {}              # (ngôn ngữ, câu) -> lượt dùng gần nhất
+_nguoi_da_nghe = {}         # khoá người nghe -> các câu nghe gần đây
+
+NHO_MOI_NGUOI = 6           # 6 vế = khoảng 3 lời chào gần nhất của người đó
 
 
-def build_greeting(person=None, lang=None, now=None):
+def _chon(options, lang, ai):
+    global _luot_chon
+    options = list(dict.fromkeys(options))
+    with _chon_lock:
+        nghe = _nguoi_da_nghe.setdefault(f"{ai}:{lang}", deque(maxlen=NHO_MOI_NGUOI))
+        con = [o for o in options if o not in nghe] or options
+        random.shuffle(con)          # để những câu chưa dùng bao giờ không ra theo thứ tự
+        con.sort(key=lambda o: _dung_luc.get((lang, o), 0))
+        cau = random.choice(con[: math.ceil(len(con) / 2)])
+        _luot_chon += 1
+        _dung_luc[(lang, cau)] = _luot_chon
+        nghe.append(cau)
+        return cau
+
+
+# ---- Hoàn cảnh gặp ----
+#
+# Sổ ghi lần cuối chào từng người, để phân biệt "gặp lần đầu hôm nay", "vừa gặp
+# xong" và "lâu lắm mới gặp". Phải ghi xuống đĩa: máy chủ AI tự khởi động lại khi
+# camera hỏng, quên sạch thì cả phòng lại được chào như mới đến buổi sáng.
+_SO_GAP_PATH = os.path.join(os.path.dirname(_SETTINGS_PATH), "greeting-last-seen.json")
+LAU_NGAY = int(os.environ.get("GREETING_LONG_ABSENCE_DAYS", "7"))
+_so_gap = None              # tên đã chuẩn hoá -> thời điểm (giây) chào lần cuối
+_so_gap_lock = threading.Lock()
+
+
+def _doc_so_gap():
+    """Gọi khi ĐANG giữ _so_gap_lock."""
+    global _so_gap
+    if _so_gap is None:
+        try:
+            with open(_SO_GAP_PATH, encoding="utf-8") as f:
+                _so_gap = {str(k): float(v) for k, v in json.load(f).items()}
+        except Exception:
+            _so_gap = {}
+    return _so_gap
+
+
+def _ghi_da_gap(people, now=None):
+    luc = (now or datetime.now()).timestamp()
+    with _so_gap_lock:
+        so = _doc_so_gap()
+        for p in people:
+            so[_norm(p["full_name"])] = luc
+        try:
+            os.makedirs(os.path.dirname(_SO_GAP_PATH), exist_ok=True)
+            tam = _SO_GAP_PATH + ".tmp"
+            with open(tam, "w", encoding="utf-8") as f:
+                json.dump(so, f, ensure_ascii=False)
+            os.replace(tam, _SO_GAP_PATH)
+        except Exception as e:
+            print(f"⚠️ Không ghi được sổ gặp: {e}")
+
+
+def _hoan_canh(person, now=None):
+    """"dau_ngay" | "gap_lai" | "lau_ngay". Chưa có trong sổ thì coi như đầu ngày —
+    không nói "lâu rồi không gặp" với người mà hệ thống chưa từng chào."""
+    with _so_gap_lock:
+        luc = _doc_so_gap().get(_norm(person["full_name"]))
+    if luc is None:
+        return "dau_ngay"
+    cach = ((now or datetime.now()).date() - datetime.fromtimestamp(luc).date()).days
+    if cach <= 0:
+        return "gap_lai"
+    return "lau_ngay" if cach >= LAU_NGAY else "dau_ngay"
+
+
+def _dip_dac_biet(ngay, person=None):
+    """(kho câu theo ngôn ngữ, có luôn dùng không) của dịp hôm nay, hoặc None."""
+    mung_mot = phrases.TET.get(ngay.year)
+    if mung_mot:
+        lech = (ngay - date(ngay.year, *mung_mot)).days
+        if -phrases.TET_TRUOC <= lech < 0:
+            return phrases.OCCASION_TET["truoc"], False
+        if 0 <= lech <= phrases.TET_SAU:
+            return phrases.OCCASION_TET["sau"], lech <= 2
+    for dip in phrases.OCCASIONS:
+        if not dip["tu"] <= (ngay.month, ngay.day) <= dip["den"]:
+            continue
+        if dip["ai"] == "nu" and (person or {}).get("gender") != "female":
+            continue
+        if dip["ai"] == "thay_co" and not (person and _honorific(person, "vi") in ("thầy", "cô")):
+            continue
+        return dip, dip["luon"]
+    return None
+
+
+MO_DAU_DAI = 56             # vế mở đầu dài hơn chừng này chữ cái thì không thêm vế sau
+
+
+def _ghep(openers, tails, lang, ai, now, gap_lai=False, person=None, trang_trong=False, **chu):
+    """Ghép mở đầu + vế sau thành một câu chào hoàn chỉnh."""
+    greet = GREET_PHRASE[lang][_period(now)]
+    mo = _chon(openers, lang, ai)
+
+    dip = None if gap_lai else _dip_dac_biet(now.date(), person)
+    # Độ dài ước chừng của vế mở đầu. Tên người tính khoảng 22 chữ cái; lời chào khách
+    # không có tên nên ngắn sẵn, không được cắt mất vế sau của nó.
+    dai = len(re.sub(r"\{\w+\}", "", mo.replace("{greet}", greet))) + (22 if "{who}" in mo else 0)
+    # Dịp kéo dài nhiều ngày mà chỉ có vài câu: chúc thưa thôi, không thì chính nó
+    # lại thành câu lặp.
+    if dip and (dip[1] or (dai <= MO_DAU_DAI and random.random() < 0.25)):
+        sau = _chon(dip[0][lang], lang, ai)
+    else:
+        # Thỉnh thoảng dừng ở vế mở đầu: độ dài thay đổi cũng là một phần của "không
+        # đơn điệu". Mở đầu quá dài thì luôn dừng — người ta vừa đi vừa nghe, trên
+        # 6 giây là đã đi khỏi.
+        if dai > MO_DAU_DAI:
+            ti_le_dung = 1.0
+        elif gap_lai:
+            ti_le_dung = 0.5
+        else:
+            ti_le_dung = 0.3 if dai > 42 or "{who}" not in mo else 0.0
+        if random.random() < ti_le_dung:
+            sau = ""
+        else:
+            if trang_trong and lang == "vi":
+                tails = [t for t in tails if "{h}" in t]
+            sau = _chon(tails, lang, ai)
+
+    cau = f"{mo} {sau}".strip().format(greet=greet, **chu)
+    return _capitalize_first(cau)
+
+
+def _ve_sau(lang, now, *them):
+    """Vế sau dùng được lúc này: cả ngày + theo buổi + theo thứ + phần riêng."""
+    tails = phrases.TAILS_ANY[lang] + phrases.TAILS_PERIOD[lang][_period(now)]
+    tails = tails + phrases.TAILS_WEEKDAY[lang].get(now.weekday(), [])
+    for t in them:
+        tails = tails + t
+    return tails
+
+
+def build_greeting(person=None, lang=None, now=None, hoan_canh=None):
     """Câu chào hoàn chỉnh. person=None nghĩa là người lạ."""
     lang = lang if lang in LANGS else LANG_DEFAULT
-    period = _period(now)
-    greet = GREET_PHRASE[lang][period]
-    wish = random.choice(WISHES[lang][period])
-    bank = TEMPLATES[lang]
+    now = now or datetime.now()
 
     if person is None:
-        template = _pick(bank["unknown"], f"__unknown__:{lang}")
-        return _capitalize_first(template.format(greet=greet, wish=wish))
+        return _ghep(
+            phrases.OPENERS_NO_NAME[lang]["nguoi_la"],
+            _ve_sau(lang, now, phrases.TAILS_GUEST[lang]),
+            lang, "__unknown__", now, h="bạn",
+        )
+
+    hoan_canh = hoan_canh or _hoan_canh(person, now)
+    gap_lai = hoan_canh == "gap_lai"
+    tails = phrases.TAILS_AGAIN[lang] if gap_lai else _ve_sau(
+        lang, now,
+        # Nghỉ nhiều ngày mới quay lại mà nghe "cảm ơn vì một ngày cố gắng" thì vô lý.
+        [] if hoan_canh == "lau_ngay" else phrases.TAILS_KNOWN[lang].get(_period(now), []))
+    ai = _norm(person["full_name"])
 
     if la_nguoi_cu(person.get("full_name")):
-        template = _pick(bank["returning"], f"__returning__:{lang}")
-        return _capitalize_first(template.format(greet=greet, wish=wish))
+        return _ghep(phrases.OPENERS_NO_NAME[lang]["nguoi_cu"], tails, lang, ai, now,
+                     gap_lai=gap_lai, h="bạn")
 
-    honorific = _honorific(person, lang)
-    templates = list(bank["common"])
-    if honorific in FORMAL_HONORIFICS:
-        templates += bank.get("formal", [])
-
-    template = _pick(templates, f'{_norm(person["full_name"])}:{lang}')
-    return _capitalize_first(
-        template.format(
-            greet=greet,
-            h=honorific,
-            name=_display_name(person["full_name"], lang),
-            wish=wish,
-        )
-    )
+    h = _honorific(person, lang)
+    trang_trong = h in FORMAL_HONORIFICS
+    openers = (phrases.OPENERS_FORMAL_VI if lang == "vi" and trang_trong
+               else phrases.OPENERS[lang])[hoan_canh]
+    return _ghep(openers, tails, lang, ai, now, gap_lai=gap_lai, person=person,
+                 trang_trong=trang_trong, who=_name_with_honorific(person, lang), h=h)
 
 
 def _name_with_honorific(person, lang):
@@ -641,7 +672,7 @@ def _join_names(parts, lang, extra=0):
     return ", ".join(items[:-1]) + LIST_JOIN[lang] + items[-1]
 
 
-def build_group_greeting(people, lang=None, now=None):
+def build_group_greeting(people, lang=None, now=None, gap_lai=False):
     """Một câu chào cho NHIỀU người. `people` là danh sách bản ghi trong CSDL.
 
     Một người thì trả về None để phía gọi dùng mẫu câu riêng lẻ — mẫu riêng lẻ có
@@ -650,22 +681,20 @@ def build_group_greeting(people, lang=None, now=None):
     if not people or len(people) < 2:
         return None
     lang = lang if lang in LANGS else LANG_DEFAULT
-    period = _period(now)
+    now = now or datetime.now()
 
     shown = people[:MAX_NAMES_SPOKEN]
     extra = len(people) - len(shown)
     names = _join_names([_name_with_honorific(p, lang) for p in shown], lang, extra)
 
-    # Khoá chọn mẫu gồm cả danh sách người: cùng một nhóm bước vào hai lần thì
-    # nghe câu khác nhau, chứ không phải lặp y hệt.
-    key = ":".join(sorted(_norm(p["full_name"]) for p in people)) + f":{lang}"
-    template = _pick(GROUP_TEMPLATES[lang], key)
-    return _capitalize_first(
-        template.format(
-            greet=GREET_PHRASE[lang][period],
-            names=names,
-            wish=random.choice(WISHES[lang][period]),
-        )
+    # Cố ý xưng "mọi người"/"you all" thay vì lặp lại xưng hô của từng người: một nhóm
+    # gồm thầy, chị và bạn thì không có xưng hô chung nào đúng cho cả ba.
+    tails = phrases.TAILS_AGAIN[lang] if gap_lai else _ve_sau(lang, now, phrases.TAILS_GROUP[lang])
+    ai = ":".join(sorted(_norm(p["full_name"]) for p in people))
+    return _ghep(
+        phrases.OPENERS_GROUP[lang]["gap_lai" if gap_lai else "dau_ngay"], tails, lang, ai, now,
+        gap_lai=gap_lai, who=names, h="mọi người",
+        trang_trong=any(_honorific(p, "vi") in FORMAL_HONORIFICS for p in people),
     )
 
 
@@ -744,6 +773,18 @@ def _synthesize(text, lang):
     return token
 
 
+def _tong_hop_cac_ban(cau):
+    """{lang: câu} -> {lang: {"text", "audio"}}, tổng hợp song song.
+
+    Loa chỉ đọc một thứ tiếng nhưng trang web cần cả hai, nên trước đây loa phải chờ
+    bản kia tạo xong rồi mới đọc. Câu mới gần như luôn phải tạo tệp mới, nên chạy
+    song song để lời chào không chậm đi (đo 29/12/2026: 0,38 giây -> 0,26 giây).
+    """
+    with ThreadPoolExecutor(max_workers=len(cau)) as pool:
+        tep = dict(zip(cau, pool.map(lambda lang: _synthesize(cau[lang], lang), cau)))
+    return {lang: {"text": cau[lang], "audio": tep[lang]} for lang in cau}
+
+
 def _build_variants(person):
     """Dựng câu chào cho từng ngôn ngữ cần thiết.
 
@@ -757,10 +798,10 @@ def _build_variants(person):
     forced = person_lang(person)
     langs = [forced] if forced else list(LANGS)
 
-    variants = {}
-    for lang in langs:
-        text = build_greeting(person, lang)
-        variants[lang] = {"text": text, "audio": _synthesize(text, lang)}
+    now = datetime.now()
+    hoan_canh = _hoan_canh(person, now) if person else None
+    variants = _tong_hop_cac_ban(
+        {lang: build_greeting(person, lang, now, hoan_canh) for lang in langs})
 
     primary = forced or LANG_DEFAULT
     if primary not in variants:
@@ -779,10 +820,10 @@ def _group_variants(people):
     uniq = set(forced)
     langs = [next(iter(uniq))] if (len(uniq) == 1 and None not in uniq) else list(LANGS)
 
-    variants = {}
-    for lang in langs:
-        text = build_group_greeting(people, lang)
-        variants[lang] = {"text": text, "audio": _synthesize(text, lang)}
+    now = datetime.now()
+    gap_lai = all(_hoan_canh(p, now) == "gap_lai" for p in people)
+    variants = _tong_hop_cac_ban(
+        {lang: build_group_greeting(people, lang, now, gap_lai) for lang in langs})
 
     primary = langs[0] if len(langs) == 1 else LANG_DEFAULT
     if primary not in variants:
@@ -991,6 +1032,9 @@ def _handle_batch(keys, group=devices.LOCAL_GROUP, speak_local=True):
         primary, variants = _group_variants(people)
         event = _record_group(people, primary, variants)
         ai = f"{len(people)} người: " + ", ".join(x["full_name"] for x in people)
+
+    if people:
+        _ghi_da_gap(people)     # sau khi dựng câu, để câu này còn biết lần gặp TRƯỚC
 
     event["speaker_group"] = group
     print(f"👋 [{group}] Chào {ai} [{primary}]: {event['text']}")

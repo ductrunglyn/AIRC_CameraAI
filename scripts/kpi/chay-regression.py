@@ -143,7 +143,9 @@ CA = [
     dict(ma="R24", nhom="Chào hỏi", ten="Nhiều người đến cùng lúc: một câu chào, không chồng tiếng",
          goc="09/2026: lời chào nhiều người chồng tiếng lên nhau",
          unit=T("greeting_batch", "TestGopNhieuNguoi", "TestNguoiQuenVaNguoiLa", "TestCuaSoGom",
-                "TestVungLoa", "TestXungHo", "TestThoiGianChaoLai")),
+                "TestVungLoa", "TestXungHo", "TestThoiGianChaoLai")
+              + T("greeting_phrases", "TestKhoCau", "TestKhongLap", "TestDoDai", "TestHoanCanh",
+                  "TestXungHoTrangTrong", "TestNgayDacBiet", "TestNhom")),
     dict(ma="R25", nhom="Ghi danh", ten="Ghi danh tự động: chỉ ở camera chính, cần quản trị viên",
          goc="10/2026: phiên ghi danh mở ở camera không phải camera chính thì nằm im, không báo lý do",
          unit=T("enroll", "TestChanCameraKhongPhaiChinh", "SessionFlow", "TestTuSanSangKhiThayAdmin",
